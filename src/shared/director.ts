@@ -30,6 +30,7 @@ const scene = z.object({
   beats: AnimationSchema.shape.beats,
 });
 const plan = z.object({
+  lang: z.enum(['en', 'zh']).optional(),
   format: z.literal('FlowStory-Director-1'),
   guide: GuideSchema.optional(),
   title: text,
@@ -203,7 +204,14 @@ export function compilePlan(input: unknown, files?: Source[]) {
   const validated = validateExplainerSpec({
     version: '1.0',
     guide: result.data.guide,
-    project: { title, summary, tagline: '项目导览', audience: '普通读者' },
+    project: {
+      title,
+      summary,
+      lang: result.data.lang,
+      ...((result.data.lang ?? (/[一-鿿]/.test(title + summary) ? 'zh' : 'en')) === 'en'
+        ? { tagline: 'Project tour', audience: 'General audience' }
+        : { tagline: '项目导览', audience: '普通读者' }),
+    },
     overview: { headline: title, description: summary, stages },
     acts: [act],
   });

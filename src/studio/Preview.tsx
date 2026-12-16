@@ -1,3 +1,4 @@
+import { useUI, useLang } from '../shared/i18n';
 import { Tracks } from './Tracks';
 import type { Edit } from './Inspector';
 import { useState } from 'react';
@@ -36,6 +37,8 @@ export function Preview({
   selected: number;
   select: (i: number) => void;
 }) {
+  const en = useLang() === 'en';
+  const ui = useUI();
   const [tracks, setTracks] = useState(false);
   const [wide, setWide] = useState(true);
   const step = bundle.spec.acts[a].steps[s];
@@ -63,7 +66,7 @@ export function Preview({
   return (
     <section className="monitor">
       <div className="monitor-heading">
-        <Film size={17} /> 第 {a + 1} 幕 <ChevronRight size={14} /> 镜头 {s + 1}{' '}
+        <Film size={17} /> {ui.actNum(a)} <ChevronRight size={14} /> {en ? 'Shot' : '镜头'} {s + 1}{' '}
         <ChevronRight size={14} />
         <strong>{title(step)}</strong>
         {step.animation?.direction && (
@@ -77,7 +80,13 @@ export function Preview({
               select(tracks ? phase : selected);
             }}
           >
-            {tracks ? '动作时间线' : '图层与关键帧'}
+            {tracks
+              ? en
+                ? 'Action timeline'
+                : '动作时间线'
+              : en
+                ? 'Layers and keys'
+                : '图层与关键帧'}
           </button>
         )}
         {step.animation?.direction && (
@@ -89,7 +98,13 @@ export function Preview({
               setWide(!wide);
             }}
           >
-            {wide ? '全景布置 · 查看运镜' : '运镜预览 · 返回布置'}
+            {wide
+              ? en
+                ? 'Preview camera'
+                : '全景布置 · 查看运镜'
+              : en
+                ? 'Edit layout'
+                : '运镜预览 · 返回布置'}
           </button>
         )}
       </div>
@@ -115,8 +130,8 @@ export function Preview({
       </div>
       <div className="transport">
         <button
-          aria-label="从头播放"
-          title="从头播放"
+          aria-label={en ? 'Replay' : '从头播放'}
+          title={en ? 'Replay' : '从头播放'}
           onClick={() => {
             p.seek(0);
             if (!p.isPlaying) p.togglePlay();
@@ -126,14 +141,14 @@ export function Preview({
         </button>
         <button
           className="play"
-          aria-label={p.isPlaying ? '暂停' : '播放当前镜头'}
+          aria-label={p.isPlaying ? (en ? 'Pause' : '暂停') : en ? 'Play shot' : '播放当前镜头'}
           onClick={p.togglePlay}
         >
           {p.isPlaying ? <Pause size={17} /> : <Play size={16} fill="currentColor" />}
         </button>
         <input
           type="range"
-          aria-label="镜头进度"
+          aria-label={en ? 'Shot progress' : '镜头进度'}
           min={0}
           max={1000}
           value={Math.round(p.stepProgress * 1000)}
@@ -142,8 +157,8 @@ export function Preview({
         />
         <output>{percent}%</output>
         <button
-          title={audio ? '切换静音' : '本镜仅字幕'}
-          aria-label="切换静音"
+          title={audio ? (en ? 'Toggle mute' : '切换静音') : en ? 'Subtitles only' : '本镜仅字幕'}
+          aria-label={en ? 'Toggle mute' : '切换静音'}
           disabled={!audio}
           onClick={p.toggleMute}
         >
@@ -163,20 +178,26 @@ export function Preview({
           }}
         />
       ) : step.animation ? (
-        <div className="beat-track" aria-label="动作时间线">
+        <div className="beat-track" aria-label={en ? 'Action timeline' : '动作时间线'}>
           {step.animation.beats.map((b, i) => (
             <button key={i} aria-pressed={beat === i} onClick={() => onBeat(i)}>
               <small>
-                0{i + 1}　{names[b.action]}
+                0{i + 1}　{en ? b.action : names[b.action]}
               </small>
               <strong>{b.title}</strong>
-              <i style={{ width: Math.max(0, Math.min(100, (p.stepProgress * 3 - i) * 100)) + '%' }} />
+              <i
+                style={{ width: Math.max(0, Math.min(100, (p.stepProgress * 3 - i) * 100)) + '%' }}
+              />
             </button>
           ))}
         </div>
       ) : (
         <div className="preset-note">
-          当前镜头使用{step.scene ? '内置场景' : '全景画布'}，可拖动进度条查看画面。
+          {en ? (
+            'Drag the timeline to preview this shot.'
+          ) : (
+            <>当前镜头使用{step.scene ? '内置场景' : '全景画布'}，可拖动进度条查看画面。</>
+          )}
         </div>
       )}
     </section>

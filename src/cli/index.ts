@@ -75,7 +75,10 @@ async function generateStory(files: Parameters<typeof directorPrompt>[0]) {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(120000),
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(key ? { Authorization: 'Bearer ' + key } : {}),
+    },
     body: JSON.stringify({ model, messages: [{ role: 'user', content: directorPrompt(files) }] }),
   });
   if (!response.ok) throw Error('模型请求失败 HTTP ' + response.status);
@@ -103,9 +106,22 @@ async function main(): Promise<void> {
     const editable = outputPath.slice(0, -5) + '.editable.json';
     if (path.resolve(editable) === path.resolve(inputPath))
       throw Error('请选择新的输出文件名，以免覆盖输入剧本');
-    const result = await compileExplainer({ inputPath, outputPath, noAudio: !voiced, autoScenes: true });
+    const result = await compileExplainer({
+      inputPath,
+      outputPath,
+      noAudio: !voiced,
+      autoScenes: true,
+    });
     await fs.writeFile(editable, JSON.stringify(withAutoScenes(spec), null, 2) + '\n');
-    console.log('已生成 ' + result.outputPath + ' 和 ' + path.resolve(editable) + '，' + result.audioClips + ' 段音频');
+    console.log(
+      '已生成 ' +
+        result.outputPath +
+        ' 和 ' +
+        path.resolve(editable) +
+        '，' +
+        result.audioClips +
+        ' 段音频',
+    );
     return;
   }
   if (command === 'storyboard' || command === 'direct') {
@@ -189,6 +205,11 @@ async function main(): Promise<void> {
 
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
+      if (
+        ['-o', '--output', '--width', '--height', '--fps', '--act'].includes(arg) &&
+        (!rest[i + 1] || rest[i + 1].startsWith('-'))
+      )
+        throw Error('Missing value for ' + arg);
       if (arg === '-o' || arg === '--output') outputPath = rest[++i];
       else if (arg === '--fps') fps = Number(rest[++i]);
       else if (arg === '--width') width = Number(rest[++i]);

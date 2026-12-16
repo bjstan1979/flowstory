@@ -178,7 +178,9 @@ function Studio() {
     step = act.steps[s];
   const [selected, setSelected] = useState(1);
   const [beat, setBeat] = useState(1);
-  const [tab, setTab] = useState<Tab>(step.animation?.stage || step.animation?.direction ? '导演' : '动作');
+  const [tab, setTab] = useState<Tab>(
+    step.animation?.stage || step.animation?.direction ? '导演' : '动作',
+  );
   const [studioLang, setStudioLang] = useState<Lang>(() => {
     try {
       const q = new URLSearchParams(window.location.search).get('lang');
@@ -200,6 +202,10 @@ function Studio() {
     }
   };
   const ui = UI[studioLang];
+  const en = studioLang === 'en';
+  useEffect(() => {
+    document.documentElement.lang = en ? 'en' : 'zh-CN';
+  }, [en]);
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
@@ -214,7 +220,7 @@ function Studio() {
   current.current = frame;
   const bundle = useMemo(() => bundleFor(doc), [doc]);
   const validation = useMemo(() => validateExplainerSpec(spec), [spec]);
-  const count = Object.keys(bundle.audioMap).filter(key => key.includes(':')).length;
+  const count = Object.keys(bundle.audioMap).filter((key) => key.includes(':')).length;
   const guideCount = Object.keys(bundle.audioMap).length - count;
   const total = spec.acts.reduce((n, a) => n + a.steps.length, 0);
   const [start, end] = pairBounds(act, s);
@@ -270,7 +276,7 @@ function Studio() {
     monitor.current?.seek(marks[1]);
     setSelected(1);
     setBeat(1);
-    const animation=next.doc.spec.acts[next.a].steps[next.s].animation;
+    const animation = next.doc.spec.acts[next.a].steps[next.s].animation;
     setTab(animation?.stage || animation?.direction ? '导演' : '动作');
     setModal(null);
   }
@@ -338,7 +344,10 @@ function Studio() {
     const next = clone(),
       na = next.spec.acts[a];
     fn(next, na, na.steps[s]);
-    commit({ ...frame, doc: next }, document.activeElement?.matches('input:not([type=file]),textarea'));
+    commit(
+      { ...frame, doc: next },
+      document.activeElement?.matches('input:not([type=file]),textarea'),
+    );
   };
   function choose(i: number) {
     if (tab !== '导演') setTab('动作');
@@ -402,7 +411,7 @@ function Studio() {
     try {
       const next = importStory(await file.text());
       change(next);
-      setNotice('已导入 ' + next.spec.project.title);
+      setNotice((en ? 'Imported ' : '已导入 ') + next.spec.project.title);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '无法打开文件');
     }
@@ -432,279 +441,383 @@ function Studio() {
       );
     }
     setModal(null);
-    setNotice('已提交浏览器下载，可在下载列表查看。');
+    setNotice(en ? 'Exported to your browser downloads.' : '已提交浏览器下载，可在下载列表查看。');
   }
   return (
     <LangContext.Provider value={studioLang}>
       <div
         className="studio"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        const dropped = e.dataTransfer.files[0];
-        if (dropped && /\.([mc]?js|tsx?|jsx)$/i.test(dropped.name))
-          void fromCode([...e.dataTransfer.files]);
-        else if (dropped) void load(dropped);
-      }}
-    >
-      <header className="top">
-        <div className="logo">
-          <Layers size={23} />
-          FlowStory <em>Studio</em> <small>V8</small>
-        </div>
-        <button onClick={() => setModal('open')}>
-          <FolderOpen size={17} />
-          {ui.studioOpen}
-        </button>
-        <button aria-label={ui.studioUndo} title={`${ui.studioUndo} Ctrl+Z`} disabled={!past.length} onClick={undo}>
-          <Undo2 size={17} />
-        </button>
-        <button aria-label={ui.studioRedo} title={`${ui.studioRedo} Ctrl+Y`} disabled={!future.length} onClick={redo}>
-          <Redo2 size={17} />
-        </button>
-        <strong>{spec.project.title}</strong>
-        <span className="draft">
-          {status === '已存本地' && <Check size={13} />}
-          {studioLang === 'en'
-            ? status === '已存本地'
-              ? 'Saved'
-              : status === '示例项目'
-                ? 'Demo'
-                : status === '本地草稿'
-                  ? 'Draft'
-                  : status === '保存中'
-                    ? 'Saving...'
-                    : status === '待修正'
-                      ? 'Needs fix'
-                      : status
-            : status}
-        </span>
-        <button className="outline" type="button" onClick={toggleStudioLang} title="Switch Studio UI Language">
-          {ui.studioLangBtn}
-        </button>
-        <button className="outline" disabled={!validation.ok} onClick={() => setModal('preview')}>
-          <Play size={14} />
-          {ui.studioPreview}
-        </button>
-        <button className="primary" disabled={!validation.ok} onClick={() => setModal('export')}>
-          <Download size={16} />
-          {ui.studioExport}
-        </button>
-      </header>
-      <div className="workspace">
-        <aside className="shots">
-          <div className="panel-head">
-            <Clapperboard size={17} />
-            {ui.studioShots} <small>{total}</small>
-            <button title={studioLang === 'en' ? 'Add shot' : '新增镜头'} aria-label={studioLang === 'en' ? 'Add shot' : '新增镜头'} onClick={() => modify('add')}>
-              <Plus size={18} />
-            </button>
-          </div>
-          <div className="shot-list">
-            {spec.acts.map((part, i) => (
-              <section key={part.id}>
-                <h3>
-                  {ui.actNum(i)}　{part.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}
-                </h3>
-                {part.steps.map((item, j) => {
-                  const st = sceneTarget(part, item);
-                  return (
-                    <button
-                      key={item.id}
-                      className="shot"
-                      aria-pressed={i === a && j === s}
-                      onClick={() => open({ doc, a: i, s: j })}
-                    >
-                      <span className="thumb">
-                        {st ? <StationArt station={st} /> : <Layers size={23} />}
-                      </span>
-                      <div>
-                        <small>
-                          {String(j + 1).padStart(2, '0')}　
-                          {item.animation?.stage ? '自定义舞台' : item.animation
-                            ? '三段动画'
-                            : item.focus.type === 'overview'
-                              ? '全景'
-                              : '场景'}{' '}
-                          {bundle.audioMap[part.id + ':' + item.id] ? (
-                            <Music2 size={12} />
-                          ) : (
-                            <VolumeX size={12} />
-                          )}
-                        </small>
-                        <strong>{title(item)}</strong>
-                      </div>
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
-          </div>
-          <div className="shot-actions">
-            <button aria-label="上移" title="上移" disabled={!start} onClick={() => modify(-1)}>
-              <ChevronUp size={18} />
-            </button>
-            <button
-              aria-label="下移"
-              title="下移"
-              disabled={end === act.steps.length}
-              onClick={() => modify(1)}
-            >
-              <ChevronDown size={18} />
-            </button>
-            <button aria-label="复制镜头" title="复制镜头" onClick={() => modify('copy')}>
-              <Copy size={16} />
-            </button>
-            <button
-              aria-label="删除镜头"
-              title="删除镜头"
-              disabled={end - start === act.steps.length}
-              onClick={() => modify('delete')}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        </aside>
-        <Preview
-          key={a + ':' + s + ':' + step.id}
-          bundle={bundle}
-          a={a}
-          s={s}
-          beat={beat}
-          onBeat={choose}
-          onPhase={setBeat}
-          selected={selected}
-          select={(i) => {
-            setSelected(i);
-            setTab('导演');
-          }}
-          edit={edit}
-          onMove={(i, pos, at) => {
-            if (!pos) return;
-            edit((_, a, s) => {
-              const d = s.animation!.direction!;
-              const actor = i < 3 ? d.actors[i] : d.layers![i - 3];
-              if (actor.keys?.length) keyAt(actor, at, pos);
-              else Object.assign(actor, pos);
-            });
-            if (i < 3) setTab('导演');
-          }}
-          monitor={monitor}
-        />
-        <Inspector
-          selected={selected}
-          {...{ doc, act, step, beat, tab, setTab, choose, edit }}
-          seek={t=>monitor.current?.seek(t)}
-          error={setNotice}
-        />
-      </div>
-      {!validation.ok && (
-        <div role="alert" className="issue">
-          请检查必填内容　{validation.errors[0].path} · {validation.errors[0].message}
-        </div>
-      )}
-      <input
-        ref={file}
-        type="file"
-        accept=".html,.json,.htm"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void load(f);
-          e.target.value = '';
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const dropped = e.dataTransfer.files[0];
+          if (dropped && /\.([mc]?js|tsx?|jsx)$/i.test(dropped.name))
+            void fromCode([...e.dataTransfer.files]);
+          else if (dropped) void load(dropped);
         }}
-      />
-      <input
-        type="file"
-        multiple
-        ref={source}
-        hidden
-        accept=".js,.ts,.jsx,.tsx,.mjs,.cjs"
-        onChange={(e) => {
-          if (e.target.files?.length) void fromCode([...e.target.files]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        hidden
-        ref={promptInput}
-        type="file"
-        multiple
-        accept=".ts,.js,.tsx,.jsx,.cjs,.mjs"
-        onChange={(e) => {
-          if (e.target.files?.length) void fromCode([...e.target.files], true);
-          e.target.value = '';
-        }}
-      />
-      <dialog ref={dialog} className={modal === 'preview' ? 'full' : ''} onCancel={() => setModal(null)}>
-        <div className="dialog-head">
-          <strong>
-            {modal === 'preview' ? '完整预览' : modal === 'open' ? '打开项目' : '导出作品'}
-          </strong>
-          <button aria-label="关闭" onClick={() => setModal(null)}>
-            <X size={20} />
+      >
+        <header className="top">
+          <div className="logo">
+            <Layers size={23} />
+            FlowStory <em>Studio</em> <small>V8</small>
+          </div>
+          <button onClick={() => setModal('open')}>
+            <FolderOpen size={17} />
+            {ui.studioOpen}
           </button>
+          <button
+            aria-label={ui.studioUndo}
+            title={`${ui.studioUndo} Ctrl+Z`}
+            disabled={!past.length}
+            onClick={undo}
+          >
+            <Undo2 size={17} />
+          </button>
+          <button
+            aria-label={ui.studioRedo}
+            title={`${ui.studioRedo} Ctrl+Y`}
+            disabled={!future.length}
+            onClick={redo}
+          >
+            <Redo2 size={17} />
+          </button>
+          <strong>{spec.project.title}</strong>
+          <span className="draft">
+            {status === '已存本地' && <Check size={13} />}
+            {studioLang === 'en'
+              ? status === '已存本地'
+                ? 'Saved'
+                : status === '示例项目'
+                  ? 'Demo'
+                  : status === '本地草稿'
+                    ? 'Draft'
+                    : status === '保存中'
+                      ? 'Saving...'
+                      : status === '待修正'
+                        ? 'Needs fix'
+                        : status
+              : status}
+          </span>
+          <button
+            className="outline"
+            type="button"
+            onClick={toggleStudioLang}
+            title="Switch Studio UI Language"
+          >
+            {ui.studioLangBtn}
+          </button>
+          <button className="outline" disabled={!validation.ok} onClick={() => setModal('preview')}>
+            <Play size={14} />
+            {ui.studioPreview}
+          </button>
+          <button className="primary" disabled={!validation.ok} onClick={() => setModal('export')}>
+            <Download size={16} />
+            {ui.studioExport}
+          </button>
+        </header>
+        <div className="workspace">
+          <aside className="shots">
+            <div className="panel-head">
+              <Clapperboard size={17} />
+              {ui.studioShots} <small>{total}</small>
+              <button
+                title={studioLang === 'en' ? 'Add shot' : '新增镜头'}
+                aria-label={studioLang === 'en' ? 'Add shot' : '新增镜头'}
+                onClick={() => modify('add')}
+              >
+                <Plus size={18} />
+              </button>
+            </div>
+            <div className="shot-list">
+              {spec.acts.map((part, i) => (
+                <section key={part.id}>
+                  <h3>
+                    {ui.actNum(i)}　{part.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}
+                  </h3>
+                  {part.steps.map((item, j) => {
+                    const st = sceneTarget(part, item);
+                    return (
+                      <button
+                        key={item.id}
+                        className="shot"
+                        aria-pressed={i === a && j === s}
+                        onClick={() => open({ doc, a: i, s: j })}
+                      >
+                        <span className="thumb">
+                          {st ? <StationArt station={st} /> : <Layers size={23} />}
+                        </span>
+                        <div>
+                          <small>
+                            {String(j + 1).padStart(2, '0')}　
+                            {item.animation?.stage
+                              ? en
+                                ? 'Custom stage'
+                                : '自定义舞台'
+                              : item.animation
+                                ? en
+                                  ? 'Sequence'
+                                  : '三段动画'
+                                : item.focus.type === 'overview'
+                                  ? en
+                                    ? 'Map'
+                                    : '全景'
+                                  : en
+                                    ? 'Scene'
+                                    : '场景'}{' '}
+                            {bundle.audioMap[part.id + ':' + item.id] ? (
+                              <Music2 size={12} />
+                            ) : (
+                              <VolumeX size={12} />
+                            )}
+                          </small>
+                          <strong>{title(item)}</strong>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+            <div className="shot-actions">
+              <button
+                aria-label={en ? 'Move up' : '上移'}
+                title={en ? 'Move up' : '上移'}
+                disabled={!start}
+                onClick={() => modify(-1)}
+              >
+                <ChevronUp size={18} />
+              </button>
+              <button
+                aria-label={en ? 'Move down' : '下移'}
+                title={en ? 'Move down' : '下移'}
+                disabled={end === act.steps.length}
+                onClick={() => modify(1)}
+              >
+                <ChevronDown size={18} />
+              </button>
+              <button
+                aria-label={en ? 'Duplicate shot' : '复制镜头'}
+                title={en ? 'Duplicate shot' : '复制镜头'}
+                onClick={() => modify('copy')}
+              >
+                <Copy size={16} />
+              </button>
+              <button
+                aria-label={en ? 'Delete shot' : '删除镜头'}
+                title={en ? 'Delete shot' : '删除镜头'}
+                disabled={end - start === act.steps.length}
+                onClick={() => modify('delete')}
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          </aside>
+          <Preview
+            key={a + ':' + s + ':' + step.id}
+            bundle={bundle}
+            a={a}
+            s={s}
+            beat={beat}
+            onBeat={choose}
+            onPhase={setBeat}
+            selected={selected}
+            select={(i) => {
+              setSelected(i);
+              setTab('导演');
+            }}
+            edit={edit}
+            onMove={(i, pos, at) => {
+              if (!pos) return;
+              edit((_, a, s) => {
+                const d = s.animation!.direction!;
+                const actor = i < 3 ? d.actors[i] : d.layers![i - 3];
+                if (actor.keys?.length) keyAt(actor, at, pos);
+                else Object.assign(actor, pos);
+              });
+              if (i < 3) setTab('导演');
+            }}
+            monitor={monitor}
+          />
+          <Inspector
+            selected={selected}
+            {...{ doc, act, step, beat, tab, setTab, choose, edit }}
+            seek={(t) => monitor.current?.seek(t)}
+            error={setNotice}
+          />
         </div>
-        {modal === 'preview' && <iframe title="作品预览" srcDoc={html} sandbox="allow-scripts" />}
-        {modal === 'open' && (
-          <div className="options">
-            <button onClick={() => file.current?.click()}>
-              <FolderOpen />
-              导入 JSON 或 FlowStory 网页<small>也可以拖放文件。导入网页可保留内嵌音轨。</small>
-            </button>
-            <button onClick={() => change(blank())}>
-              <FilePlus2 />
-              新建空白项目<small>从一个可编辑的三段动画开始</small>
-            </button>
-            <button onClick={() => change(sample)}>
-              <History />
-              载入新闻看板示例<small>收稿、分类、评分、去重、展示</small>
-            </button>
-            <button
-              onClick={() => {
-                change({ ...doc, spec: withAutoScenes(spec) });
-              }}
-            >
-              <Layers />
-              自动编排当前剧本<small>只补齐未指定动画的镜头</small>
-            </button>
-            <button onClick={() => source.current?.click()}>
-              <FileCode2 />
-              从源码生成分镜<small>本地解析 JS / TS，可多选。最多展示五个顶层函数。</small>
-            </button>
-            <button onClick={() => promptInput.current?.click()}>
-              <Layers />
-              AI 导演 · 导出任务<small>选取源码生成任务文件，模型返回的 JSON 可直接导入。</small>
-            </button>
-            <p>本地只保留最近一份草稿。切换前建议导出网页留存。</p>
+        {!validation.ok && (
+          <div role="alert" className="issue">
+            请检查必填内容　{validation.errors[0].path} · {validation.errors[0].message}
           </div>
         )}
-        {modal === 'export' && (
-          <div className="options">
-            <p>
-              {total} 个镜头 · {count} 段配音 · {total - count} 个纯字幕镜头{guideCount > 0 && ` · 例子配音 ${guideCount} 段`}
-            </p>
-            <button onClick={() => exportFile('html')}>
-              <FileVideo />
-              交互网页 HTML<small>包含有效配音，可离线播放或再次导入编辑器</small>
-            </button>
-            <button onClick={() => exportFile('silent')}>
-              <VolumeX />
-              纯字幕网页<small>移除全部音轨，按字幕长度计时</small>
-            </button>
-            <button onClick={() => exportFile('json')}>
-              <FileJson />
-              剧本 JSON<small>仅保存结构和文字，供 CLI 编译和重新配音</small>
+        <input
+          ref={file}
+          type="file"
+          accept=".html,.json,.htm"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void load(f);
+            e.target.value = '';
+          }}
+        />
+        <input
+          type="file"
+          multiple
+          ref={source}
+          hidden
+          accept=".js,.ts,.jsx,.tsx,.mjs,.cjs"
+          onChange={(e) => {
+            if (e.target.files?.length) void fromCode([...e.target.files]);
+            e.target.value = '';
+          }}
+        />
+        <input
+          hidden
+          ref={promptInput}
+          type="file"
+          multiple
+          accept=".ts,.js,.tsx,.jsx,.cjs,.mjs"
+          onChange={(e) => {
+            if (e.target.files?.length) void fromCode([...e.target.files], true);
+            e.target.value = '';
+          }}
+        />
+        <dialog
+          ref={dialog}
+          className={modal === 'preview' ? 'full' : ''}
+          onCancel={() => setModal(null)}
+        >
+          <div className="dialog-head">
+            <strong>
+              {modal === 'preview'
+                ? ui.studioPreview
+                : modal === 'open'
+                  ? en
+                    ? 'Open project'
+                    : '打开项目'
+                  : en
+                    ? 'Export story'
+                    : '导出作品'}
+            </strong>
+            <button aria-label={en ? 'Close' : '关闭'} onClick={() => setModal(null)}>
+              <X size={20} />
             </button>
           </div>
+          {modal === 'preview' && (
+            <iframe
+              title={en ? 'Story preview' : '作品预览'}
+              srcDoc={html}
+              sandbox="allow-scripts"
+            />
+          )}
+          {modal === 'open' && (
+            <div className="options">
+              <button onClick={() => file.current?.click()}>
+                <FolderOpen />
+                {en ? 'Import JSON or FlowStory HTML' : '导入 JSON 或 FlowStory 网页'}
+                <small>
+                  {en
+                    ? 'Drop a file here. HTML retains embedded audio.'
+                    : '也可以拖放文件。导入网页可保留内嵌音轨。'}
+                </small>
+              </button>
+              <button onClick={() => change(blank())}>
+                <FilePlus2 />
+                {en ? 'New project' : '新建空白项目'}
+                <small>
+                  {en ? 'Start with one editable scene.' : '从一个可编辑的三段动画开始'}
+                </small>
+              </button>
+              <button onClick={() => change(sample)}>
+                <History />
+                {en ? 'Load news dashboard demo' : '载入新闻看板示例'}
+                <small>
+                  {en
+                    ? 'Collect, classify, rank, deduplicate and display.'
+                    : '收稿、分类、评分、去重、展示'}
+                </small>
+              </button>
+              <button
+                onClick={() => {
+                  change({ ...doc, spec: withAutoScenes(spec) });
+                }}
+              >
+                <Layers />
+                {en ? 'Fill in missing animations' : '自动编排当前剧本'}
+                <small>{en ? 'Keep all existing animations.' : '只补齐未指定动画的镜头'}</small>
+              </button>
+              <button onClick={() => source.current?.click()}>
+                <FileCode2 />
+                {en ? 'Storyboard from source' : '从源码生成分镜'}
+                <small>
+                  {en
+                    ? 'Analyze JS or TS locally. Uses up to five top-level functions.'
+                    : '本地解析 JS / TS，可多选。最多展示五个顶层函数。'}
+                </small>
+              </button>
+              <button onClick={() => promptInput.current?.click()}>
+                <Layers />
+                {en ? 'Export AI director prompt' : 'AI 导演 · 导出任务'}
+                <small>
+                  {en
+                    ? 'Select source files, then import the JSON returned by your model.'
+                    : '选取源码生成任务文件，模型返回的 JSON 可直接导入。'}
+                </small>
+              </button>
+              <p>
+                {en
+                  ? 'Only the latest draft is kept locally. Export your work before switching.'
+                  : '本地只保留最近一份草稿。切换前建议导出网页留存。'}
+              </p>
+            </div>
+          )}
+          {modal === 'export' && (
+            <div className="options">
+              <p>
+                {en ? (
+                  `${total} shots · ${count} narrated · ${total - count} subtitled only · ${guideCount} guide clips`
+                ) : (
+                  <>
+                    {total} 个镜头 · {count} 段配音 · {total - count} 个纯字幕镜头
+                    {guideCount > 0 && ` · 例子配音 ${guideCount} 段`}
+                  </>
+                )}
+              </p>
+              <button onClick={() => exportFile('html')}>
+                <FileVideo />
+                {en ? 'Interactive HTML' : '交互网页 HTML'}
+                <small>
+                  {en
+                    ? 'Keep narration for offline playback and editing.'
+                    : '包含有效配音，可离线播放或再次导入编辑器'}
+                </small>
+              </button>
+              <button onClick={() => exportFile('silent')}>
+                <VolumeX />
+                {en ? 'Subtitles only' : '纯字幕网页'}
+                <small>
+                  {en ? 'Remove audio and use subtitle timing.' : '移除全部音轨，按字幕长度计时'}
+                </small>
+              </button>
+              <button onClick={() => exportFile('json')}>
+                <FileJson />
+                {en ? 'Story JSON' : '剧本 JSON'}
+                <small>
+                  {en
+                    ? 'Save text and structure for the CLI to rebuild and narrate.'
+                    : '仅保存结构和文字，供 CLI 编译和重新配音'}
+                </small>
+              </button>
+            </div>
+          )}
+          {modal && notice && <p role="alert">{notice}</p>}
+        </dialog>
+        {notice && !modal && (
+          <div className="toast" role="status">
+            {notice}
+          </div>
         )}
-        {modal && notice && <p role="alert">{notice}</p>}
-      </dialog>
-      {notice && !modal && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
       </div>
     </LangContext.Provider>
   );

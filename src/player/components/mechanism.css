@@ -140,3 +140,12 @@
     font-size: 12px;
   }
 }
+.mechanism-route span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.mechanism-route > svg { flex-shrink: 0; }
+@media (max-width: 620px) {
+  .mechanism-route > svg { width: 14px; }
+}

@@ -1,3 +1,4 @@
+import { detectSpecLang } from './language';
 import type { ExplainerBundle } from '../schema/explainer';
 export const DATA_SCRIPT_PLACEHOLDER =
   '<script id="flowstory-data" type="application/json">__FLOWSTORY_DATA__</script>';
@@ -11,9 +12,16 @@ export function escapeJsonForHtml(value: unknown) {
 }
 export function playerHtml(template: string, bundle: ExplainerBundle) {
   if (!template.includes(DATA_SCRIPT_PLACEHOLDER)) throw new Error('播放器模板缺少数据入口');
-  return template.replace(
-    DATA_SCRIPT_PLACEHOLDER,
-    () =>
-      '<script id="flowstory-data" type="application/json">' + escapeJsonForHtml(bundle) + '</script>',
-  );
+  return template
+    .replace(
+      '<html lang="zh-CN">',
+      detectSpecLang(bundle.spec) === 'en' ? '<html lang="en">' : '<html lang="zh-CN">',
+    )
+    .replace(
+      DATA_SCRIPT_PLACEHOLDER,
+      () =>
+        '<script id="flowstory-data" type="application/json">' +
+        escapeJsonForHtml(bundle) +
+        '</script>',
+    );
 }

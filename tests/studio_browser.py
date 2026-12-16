@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 EDITOR = Path(os.getenv("STUDIO", DIST / "FlowStory-Studio.html"))
 V3 = Path(os.getenv("V3", DIST / "demo-voiced.html"))
-NEWS = Path(os.getenv("NEWS", DIST / "news-dashboard.html"))
+NEWS = Path(os.getenv("NEWS", DIST / "news-dashboard-voiced.html"))
 
 with sync_playwright() as w, TemporaryDirectory() as tmp:
     browser = w.chromium.launch(executable_path="/usr/bin/google-chrome")
@@ -44,7 +44,9 @@ with sync_playwright() as w, TemporaryDirectory() as tmp:
         page = browser.new_page(offline=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(path.as_uri())
-        page.get_by_role("button",name="首页概览",exact=True).click(timeout=4000)
+        page.locator(".fs-overview").wait_for()
+        if page.locator(".walk").count():
+            page.get_by_role("button", name="首页概览", exact=True).click(timeout=4000)
         page.locator(".fs-primary-cta").wait_for(timeout=4000)
         bundle = json.loads(page.locator("#flowstory-data").text_content())
         page.close()

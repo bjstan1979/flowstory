@@ -1,3 +1,4 @@
+import { useUI, useLang } from '../../shared/i18n';
 import { pose } from '../../schema/motion';
 import { Archive, Mail, FileSearch, Radio, Settings, RotateCw, Ban } from 'lucide-react';
 import type { Action } from '../../schema/actions';
@@ -140,9 +141,13 @@ export function Director({
   onPause: () => void;
   onInspect: () => void;
 }) {
+  const ui = useUI();
+  const lang = useLang();
   const uid = useId();
   const group = useRef<SVGGElement>(null);
-  const drag = useRef<{ index: number; offset: Point; origin: Point; pointer: number } | null>(null);
+  const drag = useRef<{ index: number; offset: Point; origin: Point; pointer: number } | null>(
+    null,
+  );
   const [temp, setTemp] = useState<Point>();
   const at = Math.round(time * 1000);
   const objects = [...layout.actors, ...(layout.layers ?? [])];
@@ -155,7 +160,9 @@ export function Director({
   const active = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
   const beat = animation.beats[active];
   function point(e: PointerEvent) {
-    return new DOMPoint(e.clientX, e.clientY).matrixTransform(group.current!.getScreenCTM()!.inverse());
+    return new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      group.current!.getScreenCTM()!.inverse(),
+    );
   }
   function start(e: PointerEvent<SVGGElement>, i: number) {
     if (!onMove || e.button !== 0 || drag.current) return;
@@ -199,7 +206,11 @@ export function Director({
         </span>
         <h2>{beat.caption}</h2>
       </header>
-      <svg className="set" viewBox="0 0 900 370" aria-label="分镜舞台">
+      <svg
+        className="set"
+        viewBox="0 0 900 370"
+        aria-label={lang === 'en' ? 'Storyboard' : '分镜舞台'}
+      >
         <defs>
           <pattern id={pathId} width="90" height="45" patternUnits="userSpaceOnUse">
             <path d="M0 0L90 45M90 0L0 45" stroke="#88d9ff" strokeOpacity=".12" />
@@ -255,7 +266,7 @@ export function Director({
                 transform={'translate(' + actor.x + ' ' + actor.y + ')'}
                 role="button"
                 tabIndex={0}
-                aria-label={'定位到' + name}
+                aria-label={ui.locateTo(name)}
                 style={{ cursor: onMove ? 'grab' : 'pointer' }}
                 onPointerDown={(e) => start(e, i)}
                 onPointerMove={(e) => move(e)}
@@ -375,7 +386,7 @@ export function Director({
             {item}
           </span>
         ))}
-        {!onMove && <button onClick={onInspect}>内部原理 ↗</button>}
+        {!onMove && <button onClick={onInspect}>{ui.internalPrinciple} ↗</button>}
       </footer>
     </section>
   );

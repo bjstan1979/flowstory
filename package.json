@@ -33,23 +33,27 @@
     "skill",
     "README.md",
     "README.zh-CN.md",
-    "LICENSE"
+    "LICENSE",
+    "src/schema",
+    "STUDIO.md"
   ],
   "scripts": {
     "build:player": "vite build",
     "build:cli": "esbuild src/cli/index.ts --bundle --platform=node --format=esm --packages=external --banner:js='#!/usr/bin/env node' --outfile=dist/cli.js",
     "build:studio": "npm run build:player && vite build --mode studio",
     "build": "npm run build:player && npm run build:cli",
-    "prepublishOnly": "npm run build && npm run typecheck && npm test",
+    "prepublishOnly": "npm run typecheck && npm run build:player && npm test",
     "flowstory": "tsx src/cli/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@babel/parser": "^7.29.20",
     "@dagrejs/dagre": "^1.1.4",
     "gsap": "^3.15.1",
     "lucide-react": "^1.92.0",
+    "playwright-core": "^1.66.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^3.24.2"
@@ -60,6 +64,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",

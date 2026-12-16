@@ -71,9 +71,9 @@ export function StageDrawing({ stage, time }: { stage: Stage; time: number }) {
     const s = states.get(id)!;
     const disc = o.shape === 'disc',
       meter = o.shape === 'meter';
-    const w = (o.width ?? (disc ? 64 : 152)) * s.scale;
-    const h = (o.height ?? (disc ? w : meter ? 76 : 58)) * s.scale;
-    return [w / 2, h / 2] as const;
+    const w = o.width ?? (disc ? 64 : 152);
+    const h = o.height ?? (disc ? w : meter ? 76 : 58);
+    return [(w * s.scale) / 2, (h * s.scale) / 2] as const;
   };
   return (
     <g data-stage-time={at}>

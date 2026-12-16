@@ -50,6 +50,7 @@ export const ActTabs: React.FC<ActTabsProps> = ({
               type="button"
               className={`fs-act-tab ${active ? 'is-active' : ''}`}
               onClick={() => onSelectAct(idx)}
+              aria-label={t.actNum(idx) + ' ' + act.title}
               title={act.subtitle}
             >
               <span className="fs-act-num">{t.actNum(idx)}</span>

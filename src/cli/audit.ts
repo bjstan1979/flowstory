@@ -35,6 +35,7 @@ export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
     }
   };
 
+  check('project.audience', spec.project.audience);
   check('project.title', spec.project.title);
   check('project.tagline', spec.project.tagline);
   check('project.summary', spec.project.summary);
@@ -62,6 +63,7 @@ export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
     });
   }
   for (const act of spec.acts) {
+    act.lanes?.forEach((l) => check(`${act.id}/${l.id}.label`, l.label));
     check(`${act.id}.title`, act.title);
     check(`${act.id}.subtitle`, act.subtitle);
     check(`${act.id}.summary`, act.summary);
@@ -82,6 +84,7 @@ export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
     }
     for (const step of act.steps) {
       check(`${act.id}/${step.id}.narration`, step.narration);
+      check(`${act.id}/${step.id}.packetText`, step.packetText);
       check(`${act.id}/${step.id}.highlightNote`, step.highlightNote);
       if (step.animation) {
         check(`${act.id}/${step.id}.animation.title`, step.animation.title);
@@ -92,7 +95,9 @@ export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
         });
         step.animation.stage?.objects.forEach((o) => {
           check(`${act.id}/${step.id}.stage.${o.id}.label`, o.label);
-          o.keys?.forEach((k, i) => check(`${act.id}/${step.id}.stage.${o.id}.keys[${i}].label`, k.label));
+          o.keys?.forEach((k, i) =>
+            check(`${act.id}/${step.id}.stage.${o.id}.keys[${i}].label`, k.label),
+          );
         });
         step.animation.stage?.links?.forEach((l, i) => {
           check(`${act.id}/${step.id}.stage.links[${i}].label`, l.label);
@@ -123,7 +128,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
     for (const step of act.steps) {
       if (step.focus.type === 'overview' || (step.scene && step.scene !== 'sequence')) continue;
       const anim = step.animation;
-      if(anim?.stage) continue;
+      if (anim?.stage) continue;
       const layout = anim?.direction
         ? anim.direction.actors.map((a) => a.icon).join('/')
         : (anim?.visual ?? anim?.beats.map((b) => b.action).join('/') ?? 'network');

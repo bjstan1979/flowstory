@@ -39,3 +39,12 @@ jobs:
           node dist/cli.js validate examples/director-plan.json
           node dist/cli.js validate examples/orca.json
           node dist/cli.js validate examples/nanogpt.json
+
+      - name: Smoke-test the npm package outside the checkout
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts ./flowstory-*.tgz
+          node_modules/.bin/flowstory validate node_modules/flowstory/examples/nanogpt.json
+          node_modules/flowstory/skill/scripts/flowstory build node_modules/flowstory/examples/orca.json --no-audio -o smoke.html
+          test -s smoke.html

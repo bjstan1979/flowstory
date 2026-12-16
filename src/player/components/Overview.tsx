@@ -1,5 +1,5 @@
 import { guideKey } from '../../shared/narration';
-import { useUI } from '../../shared/i18n';
+import { useLang, useUI } from '../../shared/i18n';
 import { GuideVoice } from './GuideVoice';
 import { Guide, Structure } from './Guide';
 import './lesson.css';
@@ -40,6 +40,7 @@ export function Overview({
   onStart,
 }: Props) {
   const t = useUI();
+  const lang = useLang();
   const [silent, setSilent] = useState(muted);
   const { project, overview, acts } = spec;
   const [answer, choose] = useState<number>();
@@ -54,15 +55,27 @@ export function Overview({
     act.steps.flatMap((step, i) => {
       if (!step.scene || step.scene === 'open_html') return [];
       const title =
-        step.scene === 'sequence'
-          ? step.animation!.title
-          : step.scene === 'pack_html'
-            ? '打包厂动画'
-            : step.scene === 'arrange'
-              ? '自动排版'
-              : step.scene === 'routes'
-                ? '通道切换'
-                : LESSONS[step.scene].title;
+        lang === 'en' && step.scene !== 'sequence'
+          ? {
+              arrange: 'Auto layout',
+              routes: 'Routing',
+              pack_html: 'Packaging',
+              translate: 'Source translation',
+              validate: 'Story validation',
+              narrate: 'Narration cache',
+              sync: 'Audio sync',
+              timing: 'Subtitle timing',
+              trace: 'Source references',
+            }[step.scene]
+          : step.scene === 'sequence'
+            ? step.animation!.title
+            : step.scene === 'pack_html'
+              ? '打包厂动画'
+              : step.scene === 'arrange'
+                ? '自动排版'
+                : step.scene === 'routes'
+                  ? '通道切换'
+                  : LESSONS[step.scene].title;
       return [{ title, a, i }];
     }),
   );

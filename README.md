@@ -47,7 +47,7 @@ So you become a **rubber stamp**, reduced to two sentences: *"Looks good, go ahe
 Traditional architecture tools (UML, call graphs, dependency webs) were built for engineers who already speak the jargon. **FlowStory bridges the comprehension gap between AI-built software and humans:**
 
 - **Everyday metaphors first**: Complex systems are broken into 1–4 acts of 4–8 stations, turning opaque modules into intuitive roles (Dispatch Board, Inspection Desk, Packaging Bench).
-- **High-School Reviewer Subagent Gate**: FlowStory enforces a two-agent quality gate ([skill/REVIEWER.md](./skill/REVIEWER.md)) plus automated jargon auditing (`jargonHits`)—an independent subagent reviews every finished story and browser screenshot at a strict high-school reading level before anything reaches the user.
+- **Readability review** follows [the agent review workflow](./skill/REVIEWER.md). The CLI reports potential jargon in `jargonHits`. The host agent arranges independent review of the story and screenshots. Running the CLI alone does not verify reader comprehension.
 - **Custom animated mechanisms**: Key rules — like *dependency gates*, *retry fallbacks*, or *parallel workers* — play out on an interactive SVG stage synced with voice narration and subtitles.
 - **Source Code X-Ray (`X` key)**: Every station carries audited file paths, symbol names, and line ranges hidden by default. Toggle **X-Ray** anytime to inspect the exact code backing the story. Same artifact for both non-technical stakeholders and engineers.
 - **Single-file offline delivery**: Everything compiles into one standalone `.html` file. Double-click it offline, email it, drop it in Slack, or host it on GitHub Pages.
@@ -94,7 +94,7 @@ FlowStory ships with an Agent Skill at [skill/SKILL.md](./skill/SKILL.md) (compa
 
 ### Option 2: Run via CLI
 
-Requires **Node.js 20+**.
+Requires **Node.js 20+**. MP4 export also needs Chrome or Chromium, FFmpeg with libx264, and ffprobe. Set `CHROME_BIN` if the browser is outside the default locations. Use even dimensions and an integer frame rate from 8 to 60. HTML input reuses embedded tracks and renders validated data in the installed player. JSON input uses online narration unless you pass `--no-audio`.
 
 ```bash
 git clone https://github.com/bjstan1979/flowstory.git
@@ -115,7 +115,7 @@ To include **offline voice narration** (powered by `edge-tts` with local caching
 
 ```bash
 pip install -U edge-tts
-node dist/cli.js build examples/news-dashboard.json --auto-scenes --voice en-US-AriaNeural -o dist/news-voiced.html
+node dist/cli.js build examples/nanogpt.json --auto-scenes --voice en-US-AriaNeural -o dist/nanogpt-voiced.html
 ```
 
 > Use `--voice` with any `edge-tts` voice (e.g., `en-US-AriaNeural`, `en-US-GuyNeural`, `zh-CN-XiaoxiaoNeural`). Set `EDGE_TTS_BIN` if `edge-tts` is not on your `PATH`.
@@ -191,7 +191,7 @@ npm test              # Run unit tests
 - [x] V8 custom SVG stage engine with scrubbable keyframes
 - [x] Standalone FlowStory Studio visual editor
 - [x] Agent Skill + source-reference coverage auditor (`flowstory agent`)
-- [x] Full English & Chinese Player/Studio UI localization (auto-detects spec language)
+- [x] English and Chinese player controls with language detection and a Studio language switch. Some advanced editor panels and built-in lessons remain in Chinese.
 - [x] One-command MP4 video export (`flowstory video`) for X, YouTube, and Bilibili
 - [ ] Pure Node.js TTS providers (remove Python `edge-tts` dependency) + OpenAI/ElevenLabs TTS
 - [ ] One-command `npx flowstory explain <owner/repo>` for any GitHub repository

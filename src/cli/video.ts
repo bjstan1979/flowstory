@@ -1,3 +1,7 @@
+import { pipeline } from 'node:stream/promises';
+import { randomUUID } from 'node:crypto';
+import { playerHtml } from '../shared/html';
+import { validateExplainerSpec } from '../schema/explainer';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -6,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import type { ExplainerBundle } from '../schema/explainer';
-import { compileExplainer } from './compiler';
+import { compileExplainer, DEFAULT_TEMPLATE_PATH } from './compiler';
 
 const execFileAsync = promisify(execFile);
 
@@ -79,130 +83,41 @@ function parseBundleFromHtml(html: string): ExplainerBundle {
   if (!match) {
     throw new Error('Input HTML does not contain a FlowStory data bundle.');
   }
-  return JSON.parse(match[1]) as ExplainerBundle;
+  const data = JSON.parse(match[1]);
+  const parsed = validateExplainerSpec(data?.spec);
+  if (!parsed.ok) throw Error('Invalid FlowStory data: ' + parsed.errors[0].message);
+  const audioMap: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data.audioMap ?? {})) {
+    if (typeof value === 'string' && value.startsWith('data:audio/mpeg;base64,'))
+      audioMap[key] = value;
+  }
+  return {
+    spec: parsed.data,
+    audioMap,
+    meta: { generatedAt: new Date().toISOString(), hasAudio: Object.keys(audioMap).length > 0 },
+  };
 }
 
-class CdpClient {
-  private ws: WebSocket;
-  private nextId = 1;
-  private pending = new Map<
-    number,
-    { resolve: (value: unknown) => void; reject: (reason: Error) => void }
-  >();
-
-  private constructor(ws: WebSocket) {
-    this.ws = ws;
-    ws.addEventListener('message', (event) => {
-      const msg = JSON.parse(String(event.data)) as {
-        id?: number;
-        result?: unknown;
-        error?: { message?: string };
-      };
-      if (msg.id && this.pending.has(msg.id)) {
-        const entry = this.pending.get(msg.id)!;
-        this.pending.delete(msg.id);
-        if (msg.error) {
-          entry.reject(new Error(msg.error.message ?? 'CDP command failed'));
-        } else {
-          entry.resolve(msg.result);
-        }
-      }
-    });
-  }
-
-  static async connect(wsUrl: string): Promise<CdpClient> {
-    const ws = new WebSocket(wsUrl);
-    await new Promise<void>((resolve, reject) => {
-      ws.addEventListener('open', () => resolve(), { once: true });
-      ws.addEventListener('error', () => reject(new Error(`Failed to connect to CDP: ${wsUrl}`)), {
-        once: true,
-      });
-    });
-    return new CdpClient(ws);
-  }
-
-  send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}): Promise<T> {
-    const id = this.nextId++;
-    return new Promise<T>((resolve, reject) => {
-      this.pending.set(id, {
-        resolve: resolve as (value: unknown) => void,
-        reject,
-      });
-      this.ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  async evalJs<T = unknown>(expression: string): Promise<T> {
-    const res = await this.send<{
-      result?: { value?: T };
-      exceptionDetails?: { text?: string; exception?: { description?: string } };
-    }>('Runtime.evaluate', {
-      expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
-    if (res.exceptionDetails) {
-      throw new Error(
-        res.exceptionDetails.exception?.description ?? res.exceptionDetails.text ?? 'JS eval error',
-      );
-    }
-    return res.result?.value as T;
-  }
-
-  close(): void {
-    this.ws.close();
-  }
+// pack_html and open_html share one scrubber across two separate narrations.
+export function scrubValue(scene: string | undefined, frame: number, count: number) {
+  const fraction = frame / count;
+  if (scene === 'pack_html') return Math.min(499, Math.round(500 * fraction));
+  if (scene === 'open_html') return 500 + Math.min(500, Math.round(500 * fraction));
+  return Math.round(1000 * fraction);
 }
 
-async function launchChrome(chromeBin: string, userDataDir: string, width: number, height: number) {
-  const proc = spawn(
-    chromeBin,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--no-sandbox',
-      '--disable-dev-shm-usage',
-      '--hide-scrollbars',
-      '--mute-audio',
-      `--window-size=${width},${height}`,
-      `--user-data-dir=${userDataDir}`,
-      '--remote-debugging-port=0',
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-
-  const wsUrl = await new Promise<string>((resolve, reject) => {
-    let stderr = '';
-    const timeout = setTimeout(() => {
-      reject(new Error(`Timed out waiting for Chrome DevTools endpoint.\n${stderr}`));
-    }, 15_000);
-
-    proc.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8');
-      const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (m) {
-        clearTimeout(timeout);
-        resolve(m[1]);
-      }
-    });
-    proc.once('exit', (code) => {
-      clearTimeout(timeout);
-      reject(new Error(`Chrome exited prematurely with code ${code}.\n${stderr}`));
-    });
-  });
-
-  // Get first page target WebSocket URL
-  const httpBase = wsUrl.replace(/^ws:\/\//, 'http://').replace(/\/devtools\/browser\/.*$/, '');
-  const listRes = await fetch(`${httpBase}/json/list`);
-  const targets = (await listRes.json()) as Array<{ type: string; webSocketDebuggerUrl?: string }>;
-  const pageTarget = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-  if (!pageTarget?.webSocketDebuggerUrl) {
-    proc.kill('SIGKILL');
-    throw new Error('Could not find a Chrome page target.');
-  }
-
-  return { proc, pageWsUrl: pageTarget.webSocketDebuggerUrl };
+export function videoSettings(options: ExportVideoOptions) {
+  const { fps = 24, width = 1280, height = 720, actIndex } = options;
+  if (!Number.isInteger(fps) || fps < 8 || fps > 60)
+    throw Error('Expected an integer --fps from 8 to 60.');
+  for (const n of [width, height])
+    if (!Number.isInteger(n) || n <= 0 || n % 2)
+      throw Error('Video dimensions must be positive even integers.');
+  if (actIndex !== undefined && (!Number.isSafeInteger(actIndex) || actIndex < 0))
+    throw Error('Expected a non-negative integer --act.');
+  if (!/\.(html|json)$/i.test(options.inputPath) || !/\.mp4$/i.test(options.outputPath))
+    throw Error('Expected .html or .json input and .mp4 output.');
+  return { fps, width, height };
 }
 
 async function writeSilenceAudio(outPath: string, durationSec: number): Promise<void> {
@@ -215,14 +130,12 @@ async function writeSilenceAudio(outPath: string, durationSec: number): Promise<
     '-t',
     durationSec.toFixed(3),
     '-c:a',
-    'aac',
-    '-b:a',
-    '192k',
+    'pcm_s16le',
     outPath,
   ]);
 }
 
-async function transcodeToAac(inPath: string, outPath: string, durationSec: number): Promise<void> {
+async function decodeAudio(inPath: string, outPath: string, durationSec: number): Promise<void> {
   await execFileAsync('ffmpeg', [
     '-y',
     '-i',
@@ -236,29 +149,26 @@ async function transcodeToAac(inPath: string, outPath: string, durationSec: numb
     '-ac',
     '2',
     '-c:a',
-    'aac',
-    '-b:a',
-    '192k',
+    'pcm_s16le',
     outPath,
   ]);
 }
 
 export async function exportVideo(options: ExportVideoOptions): Promise<ExportVideoResult> {
-  const fps = Math.max(8, Math.min(60, options.fps ?? 24));
-  const width = options.width ?? 1280;
-  const height = options.height ?? 720;
+  const { fps, width, height } = videoSettings(options);
   const chromeBin = findChromeBin(options.chromeBin);
-
+  await execFileAsync('ffmpeg', ['-version']).catch(() => {
+    throw Error('FFmpeg is required for video export. Install ffmpeg and ffprobe on PATH.');
+  });
+  const { chromium } = await import('playwright-core');
+  const absOutput = path.resolve(options.outputPath);
+  const partial = path.join(path.dirname(absOutput), '.flowstory-' + randomUUID() + '.mp4');
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'flowstory-video-'));
-  const chromeProfile = path.join(tmpDir, 'chrome-profile');
-  await fs.mkdir(chromeProfile, { recursive: true });
-
-  let chromeProc: ReturnType<typeof spawn> | undefined;
-  let cdp: CdpClient | undefined;
+  let browser: import('playwright-core').Browser | undefined;
 
   try {
     let htmlPath = path.resolve(options.inputPath);
-    if (htmlPath.endsWith('.json')) {
+    if (htmlPath.toLowerCase().endsWith('.json')) {
       htmlPath = path.join(tmpDir, 'story.html');
       await compileExplainer({
         inputPath: options.inputPath,
@@ -272,15 +182,11 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
     const bundle = parseBundleFromHtml(html);
 
     const actIndices =
-      options.actIndex !== undefined
-        ? [options.actIndex]
-        : bundle.spec.acts.map((_, idx) => idx);
+      options.actIndex !== undefined ? [options.actIndex] : bundle.spec.acts.map((_, idx) => idx);
 
     for (const aIdx of actIndices) {
       if (aIdx < 0 || aIdx >= bundle.spec.acts.length) {
-        throw new Error(
-          `Act index ${aIdx} out of range (0..${bundle.spec.acts.length - 1}).`,
-        );
+        throw new Error(`Act index ${aIdx} out of range (0..${bundle.spec.acts.length - 1}).`);
       }
     }
 
@@ -292,7 +198,16 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
       audioSegmentPath: string;
     }> = [];
 
-    let hasAnyAudio = false;
+    const hasAnyAudio =
+      !options.noAudio &&
+      actIndices.some((i) => {
+        const act = bundle.spec.acts[i];
+        return act.steps.some((step) => bundle.audioMap[act.id + ':' + step.id]);
+      });
+    if (hasAnyAudio)
+      await execFileAsync('ffprobe', ['-version']).catch(() => {
+        throw Error('ffprobe is required to measure narration duration.');
+      });
     let segCounter = 0;
 
     for (const actIndex of actIndices) {
@@ -301,20 +216,22 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
         const step = act.steps[stepIndex];
         const key = `${act.id}:${step.id}`;
         const dataUri = !options.noAudio ? bundle.audioMap[key] : undefined;
-        const audioSegmentPath = path.join(tmpDir, `seg_${String(segCounter++).padStart(4, '0')}.m4a`);
+        const audioSegmentPath = path.join(
+          tmpDir,
+          `seg_${String(segCounter++).padStart(4, '0')}.wav`,
+        );
 
-        let durationSec: number;
-        if (dataUri && dataUri.includes('base64,')) {
-          hasAnyAudio = true;
-          const rawMp3 = path.join(tmpDir, `raw_${segCounter}.mp3`);
-          const base64 = dataUri.slice(dataUri.indexOf('base64,') + 7);
-          await fs.writeFile(rawMp3, Buffer.from(base64, 'base64'));
-          durationSec = (await probeAudioDuration(rawMp3)) + 0.25;
-          await transcodeToAac(rawMp3, audioSegmentPath, durationSec);
-        } else {
-          durationSec = estimateDurationSec(step.narration);
-          await writeSilenceAudio(audioSegmentPath, durationSec);
+        let rawMp3: string | undefined;
+        let seconds = estimateDurationSec(step.narration);
+        if (dataUri) {
+          rawMp3 = path.join(tmpDir, 'raw_' + segCounter + '.mp3');
+          await fs.writeFile(rawMp3, Buffer.from(dataUri.split(',')[1], 'base64'));
+          seconds = (await probeAudioDuration(rawMp3)) + 0.25;
         }
+        // Align each PCM segment to an integral number of video frames. Encode AAC only once.
+        const durationSec = Math.ceil(seconds * fps) / fps;
+        if (rawMp3) await decodeAudio(rawMp3, audioSegmentPath, durationSec);
+        else if (hasAnyAudio) await writeSilenceAudio(audioSegmentPath, durationSec);
 
         segments.push({ actIndex, stepIndex, durationSec, audioSegmentPath });
       }
@@ -326,9 +243,10 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
       const concatList = path.join(tmpDir, 'audio_concat.txt');
       await fs.writeFile(
         concatList,
-        segments.map((s) => `file '${s.audioSegmentPath.replace(/'/g, "'\\''")}'`).join('\n') + '\n',
+        segments.map((s) => `file '${s.audioSegmentPath.replace(/'/g, "'\\''")}'`).join('\n') +
+          '\n',
       );
-      mergedAudioPath = path.join(tmpDir, 'merged_audio.m4a');
+      mergedAudioPath = path.join(tmpDir, 'merged_audio.wav');
       await execFileAsync('ffmpeg', [
         '-y',
         '-f',
@@ -343,57 +261,21 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
       ]);
     }
 
-    // Launch Chrome and open the standalone HTML story
-    const launched = await launchChrome(chromeBin, chromeProfile, width, height);
-    chromeProc = launched.proc;
-    cdp = await CdpClient.connect(launched.pageWsUrl);
+    // Only render validated story data, never scripts from a supplied HTML page.
+    const renderPath = path.join(tmpDir, 'render.html');
+    const template = await fs.readFile(DEFAULT_TEMPLATE_PATH, 'utf8');
+    await fs.writeFile(renderPath, playerHtml(template, bundle));
+    browser = await chromium.launch({ executablePath: chromeBin, headless: true });
+    const page = await browser.newPage({ offline: true, viewport: { width, height } });
+    page.setDefaultTimeout(10000);
+    await page.goto(pathToFileURL(renderPath).href);
+    if (bundle.spec.guide) await page.locator('.walk-tabs button').nth(1).click();
+    await page.locator('.fs-primary-cta').click();
+    await page.locator('.fs-app:not(.is-paused) .fs-play-btn').click();
+    await page.locator('.fs-app.is-paused').waitFor();
+    await page.addStyleTag({ content: '* { transition:none!important; }' });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
 
-    await cdp.send('Page.enable');
-    await cdp.send('Runtime.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width,
-      height,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-
-    await cdp.send('Page.navigate', { url: pathToFileURL(htmlPath).href });
-    await new Promise((r) => setTimeout(r, 900));
-
-    // Enter full tour mode and pause playback so scrubber drives every frame deterministically
-    await cdp.evalJs(`(() => {
-      const startBtn = document.querySelector('.fs-primary-cta') || document.querySelector('.begin');
-      if (startBtn) startBtn.click();
-    })()`);
-    await new Promise((r) => setTimeout(r, 450));
-
-    // If landed on guide/overview first, switch to overview and launch full tour
-    const inPlayer = await cdp.evalJs<boolean>(`Boolean(document.querySelector('#fs-scrub'))`);
-    if (!inPlayer) {
-      await cdp.evalJs(`(() => {
-        const tabs = [...document.querySelectorAll('.walk-tabs button')];
-        if (tabs[1]) tabs[1].click();
-      })()`);
-      await new Promise((r) => setTimeout(r, 250));
-      await cdp.evalJs(`(() => {
-        const btn = document.querySelector('.fs-primary-cta');
-        if (btn) btn.click();
-      })()`);
-      await new Promise((r) => setTimeout(r, 450));
-    }
-
-    // Ensure paused
-    await cdp.evalJs(`(() => {
-      const app = document.querySelector('.fs-app');
-      if (app && !app.classList.contains('is-paused')) {
-        const playBtn = document.querySelector('.fs-play-btn');
-        if (playBtn) playBtn.click();
-      }
-    })()`);
-    await new Promise((r) => setTimeout(r, 150));
-
-    // Start ffmpeg encoder accepting JPEG frames on stdin
-    const absOutput = path.resolve(options.outputPath);
     await fs.mkdir(path.dirname(absOutput), { recursive: true });
 
     const ffmpegArgs = [
@@ -427,94 +309,84 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
     } else {
       ffmpegArgs.push('-an');
     }
-    ffmpegArgs.push(absOutput);
+    ffmpegArgs.push(partial);
 
     const ffmpegProc = spawn('ffmpeg', ffmpegArgs, {
       stdio: ['pipe', 'ignore', 'pipe'],
     });
-    let ffmpegStderr = '';
-    ffmpegProc.stderr.on('data', (d: Buffer) => {
-      ffmpegStderr += d.toString('utf8');
+    let stderr = '';
+    ffmpegProc.stderr.on('data', (d) => {
+      stderr = (stderr + d).slice(-2000);
     });
-
-    const ffmpegDone = new Promise<void>((resolve, reject) => {
+    const done = new Promise<void>((resolve, reject) => {
       ffmpegProc.once('error', reject);
-      ffmpegProc.once('exit', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`ffmpeg exited with code ${code}:\n${ffmpegStderr.slice(-1000)}`));
-      });
-    });
-
-    let totalFrames = 0;
-    let totalDuration = 0;
-    let currentAct = -1;
-
-    for (let idx = 0; idx < segments.length; idx++) {
-      const seg = segments[idx];
-      if (seg.actIndex !== currentAct) {
-        await cdp.evalJs(`(() => {
-          const acts = document.querySelectorAll('.fs-act-tab');
-          if (acts[${seg.actIndex}]) acts[${seg.actIndex}].click();
-        })()`);
-        await new Promise((r) => setTimeout(r, 250));
-        currentAct = seg.actIndex;
-      }
-
-      // Jump to step and ensure paused
-      await cdp.evalJs(`(() => {
-        const segs = document.querySelectorAll('.fs-progress-segment');
-        if (segs[${seg.stepIndex}]) segs[${seg.stepIndex}].click();
-        const app = document.querySelector('.fs-app');
-        if (app && !app.classList.contains('is-paused')) {
-          const playBtn = document.querySelector('.fs-play-btn');
-          if (playBtn) playBtn.click();
-        }
-      })()`);
-      await new Promise((r) => setTimeout(r, 120));
-
-      const frameCount = Math.max(2, Math.round(seg.durationSec * fps));
-      totalDuration += seg.durationSec;
-
-      for (let f = 0; f < frameCount; f++) {
-        const scrubVal = Math.round((f / Math.max(1, frameCount - 1)) * 995);
-        await cdp.evalJs(`(() => {
-          const el = document.querySelector('#fs-scrub');
-          if (!el) return;
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${scrubVal});
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-        })()`);
-        // Let React + SVG settle one paint frame
-        await cdp.evalJs(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
-
-        const shot = await cdp.send<{ data: string }>('Page.captureScreenshot', {
-          format: 'jpeg',
-          quality: 92,
-        });
-        const buf = Buffer.from(shot.data, 'base64');
-        if (!ffmpegProc.stdin.write(buf)) {
-          await new Promise<void>((resolve) => ffmpegProc.stdin.once('drain', resolve));
-        }
-        totalFrames++;
-      }
-
-      console.log(
-        `  [Video ${idx + 1}/${segments.length}] Act ${seg.actIndex + 1} Step ${seg.stepIndex + 1} (${seg.durationSec.toFixed(1)}s, ${frameCount} frames)`,
+      ffmpegProc.once('close', (code) =>
+        code === 0 ? resolve() : reject(Error('ffmpeg failed: ' + stderr)),
       );
+    });
+    let frames = 0;
+    async function* capture() {
+      let active = -1;
+      for (const seg of segments) {
+        if (active !== seg.actIndex) {
+          active = seg.actIndex;
+          await page
+            .locator('.fs-act-tab')
+            .nth(active)
+            .evaluate((el: HTMLElement) => el.click());
+          await page.waitForFunction(
+            (i) => document.querySelectorAll('.fs-act-tab')[i]?.classList.contains('is-active'),
+            active,
+          );
+        }
+        const step = bundle.spec.acts[active].steps[seg.stepIndex];
+        const button = page.locator('.fs-progress-segment').nth(seg.stepIndex);
+        await button.evaluate((el: HTMLElement) => el.click());
+        await page.waitForFunction(
+          (i) =>
+            document.querySelectorAll('.fs-progress-segment')[i]?.classList.contains('is-current'),
+          seg.stepIndex,
+        );
+        const count = Math.round(seg.durationSec * fps);
+        for (let f = 0; f < count; f++) {
+          await page.evaluate(
+            async (value) => {
+              const input = document.querySelector<HTMLInputElement>('#fs-scrub');
+              if (!input) throw Error('Player scrubber unavailable');
+              Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+                input,
+                value,
+              );
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            },
+            scrubValue(step.scene, f, count),
+          );
+          yield await page.screenshot({ type: 'jpeg', quality: 92 });
+          frames++;
+        }
+        console.log(
+          '  [Video] Act ' +
+            (active + 1) +
+            ' Step ' +
+            (seg.stepIndex + 1) +
+            ' · ' +
+            count +
+            ' frames',
+        );
+      }
     }
-
-    ffmpegProc.stdin.end();
-    await ffmpegDone;
-
-    const stat = await fs.stat(absOutput);
-    return {
-      outputPath: absOutput,
-      durationSec: totalDuration,
-      frames: totalFrames,
-      bytes: stat.size,
-    };
+    try {
+      await Promise.all([done, pipeline(capture(), ffmpegProc.stdin)]);
+    } finally {
+      if (ffmpegProc.exitCode === null) ffmpegProc.kill();
+    }
+    const stat = await fs.stat(partial);
+    await fs.rename(partial, absOutput);
+    return { outputPath: absOutput, durationSec: frames / fps, frames, bytes: stat.size };
   } finally {
-    cdp?.close();
-    chromeProc?.kill('SIGKILL');
+    await browser?.close().catch(() => {});
+    await fs.rm(partial, { force: true }).catch(() => {});
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
 }

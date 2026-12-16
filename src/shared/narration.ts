@@ -1,3 +1,4 @@
+import { detectSpecLang } from './language';
 import type { ExplainerSpec } from '../schema/explainer';
 
 // Guide keys never contain the colon used by act:step tracks.
@@ -12,6 +13,7 @@ export function narrationJobs(spec: ExplainerSpec) {
   );
   const guide = spec.guide;
   if (guide) {
+    const en = detectSpecLang(spec) === 'en';
     const { steps, quiz } = guide;
     const lines = steps.map((step, i) => [
       ...(i ? [] : [guide.question, guide.situation]),
@@ -21,13 +23,17 @@ export function narrationJobs(spec: ExplainerSpec) {
       step.why,
     ]);
     lines.push(
-      [quiz.question, '选项一，' + quiz.choices[0], '选项二，' + quiz.choices[1]],
+      [
+        quiz.question,
+        (en ? 'Option one, ' : '选项一，') + quiz.choices[0],
+        (en ? 'Option two, ' : '选项二，') + quiz.choices[1],
+      ],
       [quiz.explanation, guide.takeaway],
     );
     lines.forEach((parts, i) =>
       jobs.push({
         key: guideKey(i),
-        text: parts.map((s) => (/[。？！.!?]$/.test(s) ? s : s + '。')).join(' '),
+        text: parts.map((s) => (/[。？！.!?]$/.test(s) ? s : s + (en ? '.' : '。'))).join(' '),
       }),
     );
   }
