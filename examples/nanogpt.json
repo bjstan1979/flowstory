@@ -90,7 +90,7 @@
   "acts": [
     {
       "id": "act-encode",
-      "title": "Act 1: Turning Text Into Context",
+      "title": "Act 1: Text to Context",
       "subtitle": "Tokenization, embeddings, causal attention, and MLP refinement",
       "summary": "A prompt enters as plain text, gets converted into positioned vectors, and passes through stacked Transformer blocks where each token gathers context from earlier tokens.",
       "stations": [
@@ -156,7 +156,7 @@
         },
         {
           "id": "attention",
-          "metaphorTitle": "Blindfolded Roundtable",
+          "metaphorTitle": "Masked Roundtable",
           "roleBadge": "Causal Attention",
           "icon": "brain",
           "color": "purple",
@@ -382,7 +382,7 @@
     },
     {
       "id": "act-generate",
-      "title": "Act 2: Picking the Next Word",
+      "title": "Act 2: Next-Word Loop",
       "subtitle": "Context cropping, vocabulary logits, temperature sampling, and autoregressive loop",
       "summary": "During generation, nanoGPT only scores the final position, reshapes probabilities with temperature and top-k, draws one token, and loops.",
       "stations": [
@@ -418,7 +418,7 @@
         },
         {
           "id": "scoreboard",
-          "metaphorTitle": "50,000-Word Scoreboard",
+          "metaphorTitle": "Vocab Scoreboard",
           "roleBadge": "LM Head",
           "icon": "sorting-desk",
           "color": "blue",
@@ -664,7 +664,7 @@
     },
     {
       "id": "act-train",
-      "title": "Act 3: How Training Tunes the Weights",
+      "title": "Act 3: Training Weights",
       "subtitle": "Memory-mapped batches, cross-entropy loss, gradient updates, and checkpoints",
       "summary": "Before a model can write anything sensible, train.py feeds millions of offset token pairs, grades every guess, and nudges weights with AdamW.",
       "stations": [

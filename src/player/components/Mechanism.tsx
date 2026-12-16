@@ -25,6 +25,7 @@ import {
 import type { ActSpec, AnimationSpec, StationSpec, TourStepSpec } from '../../schema/explainer';
 import { StationArt } from './StationArt';
 import { PALETTE } from '../theme';
+import { useLang } from '../../shared/i18n';
 import './mechanism.css';
 
 type Props = {
@@ -43,6 +44,7 @@ const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
 // All motion is derived from the narration clock, including backward seeks.
 export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: Props) {
+  const lang = useLang();
   const { accent, tint, badgeText } = PALETTE[station.color];
   const { visual, beats } = animation;
   const incoming = act.edges.filter(
@@ -53,13 +55,27 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
   const p = clamp((t - 0.1) / 0.77);
   const q = clamp((p - 0.29) * 2.1);
   const r = clamp((p - 0.6) * 3);
-  const shorten = (text: string, n: number) =>
-    text.length > n ? text.slice(0, n - 1) + '…' : text;
-  const label = (i: number, x: number, y: number, w = 140) => {
-    const text = beats[i].items[0];
+  const visualLen = (text: string) =>
+    Array.from(text).reduce((n, c) => n + (c.charCodeAt(0) < 128 ? 0.56 : 1), 0);
+  const fitFont = (text: string, maxW: number, maxFont: number, minFont = 11) =>
+    Math.max(minFont, Math.min(maxFont, maxW / Math.max(1, visualLen(text))));
+  const shorten = (text: string, maxUnits: number) => {
+    if (visualLen(text) <= maxUnits) return text;
+    let acc = 0;
+    let out = '';
+    for (const ch of Array.from(text)) {
+      const w = ch.charCodeAt(0) < 128 ? 0.56 : 1;
+      if (acc + w > maxUnits - 0.8) return out.trimEnd() + '…';
+      acc += w;
+      out += ch;
+    }
+    return text;
+  };
+  const label = (i: number, x: number, y: number, w = 148) => {
+    const text = shorten(beats[i].items[0], 16);
     return (
-      <text x={x} y={y} fill={ink} fontSize={Math.min(21, w / Math.min(12, text.length))}>
-        {shorten(text, 12)}
+      <text x={x} y={y} fill={ink} fontSize={fitFont(text, w, 19, 11)}>
+        {text}
       </text>
     );
   };
@@ -420,12 +436,12 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
             const y = 163 + (i - (ids.length - 1) / 2) * h;
             return (
               <g key={i} opacity={phase === side ? 1 : 0.72}>
-                {side === 0 ? wire(x + 50, y, 257, 160, q) : wire(345, 160, x - 50, y, r)}
-                <svg x={x - h * 0.42} y={y - h * 0.48} width={h * 0.84} height={h * 0.8}>
+                {side === 0 ? wire(x + 56, y, 206, 148, q) : wire(394, 148, x - 56, y, r)}
+                <svg x={x - h * 0.4} y={y - h * 0.46} width={h * 0.8} height={h * 0.76}>
                   <StationArt station={lookup(id)} />
                 </svg>
-                <text x={x} y={y + h * 0.46} fontSize={Math.min(20, h * 0.2)}>
-                  {shorten(lookup(id).metaphorTitle, 8)}
+                <text x={x} y={y + h * 0.48} fontSize={fitFont(lookup(id).metaphorTitle, 168, 17, 11)}>
+                  {shorten(lookup(id).metaphorTitle, 16)}
                 </text>
               </g>
             );
@@ -446,16 +462,16 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
             <circle
               cx="300"
               cy="145"
-              r={94 + q * 10}
+              r={90 + q * 8}
               fill={tint}
               stroke={accent}
               opacity={phase === 1 ? 0.85 : 0.2}
             />
-            <svg x="194" y="34" width="212" height="212">
+            <svg x="200" y="40" width="200" height="200">
               <StationArt station={station} />
             </svg>
-            <text x="300" y="266" fontSize="23">
-              {shorten(station.metaphorTitle, 9)}
+            <text x="300" y="268" fontSize={fitFont(station.metaphorTitle, 240, 22, 13)}>
+              {shorten(station.metaphorTitle, 20)}
             </text>
           </>
         );
@@ -472,7 +488,7 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
       <div className="mechanism-route">
         {!!incoming.length && (
           <>
-            <span>{incoming.map((e) => lookup(e.from).metaphorTitle).join('、')}</span>
+            <span>{incoming.map((e) => lookup(e.from).metaphorTitle).join(lang === 'en' ? ', ' : '、')}</span>
             <ArrowRight />
           </>
         )}
@@ -483,7 +499,7 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
         {!!outgoing.length && (
           <>
             <ArrowRight />
-            <span>{outgoing.map((e) => lookup(e.to).metaphorTitle).join('、')}</span>
+            <span>{outgoing.map((e) => lookup(e.to).metaphorTitle).join(lang === 'en' ? ', ' : '、')}</span>
           </>
         )}
       </div>

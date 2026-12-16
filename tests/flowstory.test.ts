@@ -158,8 +158,10 @@ describe('Illustrated tour layout', () => {
       for (const { edge, points } of layout.edges) {
         const a = layout.stationMap[edge.from];
         const b = layout.stationMap[edge.to];
-        expect(points[0]).toEqual({ x: a.cx, y: a.cy });
-        expect(points.at(-1)).toEqual({ x: b.cx, y: b.cy });
+        const start = points[0];
+        const end = points.at(-1)!;
+        expect(Math.hypot(start.x - a.cx, start.y - a.cy)).toBeGreaterThan(30);
+        expect(Math.hypot(end.x - b.cx, end.y - b.cy)).toBeGreaterThan(30);
         expect(mode === 'portrait' ? b.cy - a.cy : b.cx - a.cx).toBeGreaterThan(0);
       }
     }

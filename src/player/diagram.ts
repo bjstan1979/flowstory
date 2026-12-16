@@ -20,7 +20,14 @@ const DECISION_ICONS = new Set<MetaphorIconName>([
 
 const STORAGE_ICONS = new Set<MetaphorIconName>(['warehouse', 'book']);
 
-export function classifyDiagramNodes(act: ActSpec): Record<string, DiagramNodeMeta> {
+export function classifyDiagramNodes(
+  act: ActSpec,
+  lang: 'en' | 'zh' = 'zh',
+): Record<string, DiagramNodeMeta> {
+  const tags =
+    lang === 'en'
+      ? { start: 'Start', end: 'Output', storage: 'Store', branch: 'Branch', check: 'Check' }
+      : { start: '起点', end: '产出', storage: '存储', branch: '分流', check: '检查' };
   const inDeg = new Map<string, number>();
   const targets = new Map<string, Set<string>>();
 
@@ -47,15 +54,15 @@ export function classifyDiagramNodes(act: ActSpec): Record<string, DiagramNodeMe
     }
 
     if (incoming === 0) {
-      result[station.id] = { kind: 'start', tag: '起点', width: 252, height: 112, order };
+      result[station.id] = { kind: 'start', tag: tags.start, width: 252, height: 112, order };
     } else if (outgoing === 0) {
-      result[station.id] = { kind: 'end', tag: '产出', width: 252, height: 118, order };
+      result[station.id] = { kind: 'end', tag: tags.end, width: 252, height: 118, order };
     } else if (STORAGE_ICONS.has(station.icon)) {
-      result[station.id] = { kind: 'storage', tag: '存储', width: 248, height: 132, order };
+      result[station.id] = { kind: 'storage', tag: tags.storage, width: 248, height: 132, order };
     } else if (outgoing >= 2 || DECISION_ICONS.has(station.icon)) {
       result[station.id] = {
         kind: 'decision',
-        tag: outgoing >= 2 ? '分流' : '检查',
+        tag: outgoing >= 2 ? tags.branch : tags.check,
         width: 258,
         height: 126,
         order,

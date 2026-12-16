@@ -76,25 +76,41 @@ function getMidPoint(points: Array<{ x: number; y: number }>): { x: number; y: n
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
+function clipPointToEllipse(
+  cx: number,
+  cy: number,
+  tx: number,
+  ty: number,
+  rx: number,
+  ry: number,
+): { x: number; y: number } {
+  const dx = tx - cx;
+  const dy = ty - cy;
+  const norm = Math.hypot(dx / rx, dy / ry);
+  if (norm < 1e-4) return { x: cx, y: cy };
+  return { x: cx + dx / norm, y: cy + dy / norm };
+}
+
 export const diagramLabelWidth = (label: string) =>
   Math.min(164, Math.max(60, Array.from(label).length * 13 + 24));
 export function computeActLayout(
   act: ActSpec,
   mode: 'diagram' | 'vertical' | 'scene' | 'portrait' = 'diagram',
+  lang: 'en' | 'zh' = 'zh',
 ): ActLayout {
   const scene = mode === 'portrait' || mode === 'scene';
   const portrait = mode === 'portrait' || mode === 'vertical';
-  const diagramMap = !scene ? classifyDiagramNodes(act) : null;
-  const nodeW = scene ? 190 : STATION_WIDTH;
-  const nodeH = portrait ? 130 : scene ? 210 : STATION_HEIGHT;
+  const diagramMap = !scene ? classifyDiagramNodes(act, lang) : null;
+  const nodeW = scene ? 220 : STATION_WIDTH;
+  const nodeH = portrait ? 136 : scene ? 216 : STATION_HEIGHT;
   const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({
     rankdir: portrait ? 'TB' : 'LR',
-    nodesep: scene ? 42 : 82,
-    ranksep: scene ? (portrait ? 14 : 72) : 54,
-    edgesep: scene ? 38 : 46,
-    marginx: scene ? 22 : 84,
-    marginy: scene ? 28 : 88,
+    nodesep: scene ? 48 : 82,
+    ranksep: scene ? (portrait ? 28 : 118) : 64,
+    edgesep: scene ? 42 : 46,
+    marginx: scene ? 34 : 84,
+    marginy: scene ? 34 : 88,
   });
   g.setDefaultEdgeLabel(() => ({}));
 
@@ -186,8 +202,28 @@ export function computeActLayout(
     if (scene && edge.from !== edge.to) {
       const a = stationMap[edge.from],
         b = stationMap[edge.to];
-      const route = rawPoints.length > 3 ? rawPoints.slice(1, -1) : [];
-      rawPoints.splice(0, rawPoints.length, { x: a.cx, y: a.cy }, ...route, { x: b.cx, y: b.cy });
+      // Anchor scene edges to the visual perimeter of each isometric icon so lines never pass under icons.
+      const aCy = portrait ? a.cy - 10 : a.y + 72;
+      const bCy = portrait ? b.cy - 10 : b.y + 72;
+      const rx = portrait ? 52 : 90;
+      const ry = portrait ? 44 : 62;
+      const isBackEdge = !portrait && a.cx > b.cx + 40;
+
+      if (isBackEdge) {
+        const belowY = Math.max(...stations.map((s) => s.y + s.height)) + 34;
+        const startPt = { x: a.cx, y: a.y + a.height + 6 };
+        const endPt = { x: b.cx, y: b.y + b.height + 6 };
+        const ctrlA = { x: a.cx - 24, y: belowY };
+        const ctrlB = { x: b.cx + 24, y: belowY };
+        rawPoints.splice(0, rawPoints.length, startPt, ctrlA, ctrlB, endPt);
+      } else {
+        const route = rawPoints.length > 3 ? rawPoints.slice(1, -1) : [];
+        const firstTarget = route[0] ?? { x: b.cx, y: bCy };
+        const lastSource = route[route.length - 1] ?? { x: a.cx, y: aCy };
+        const startPt = clipPointToEllipse(a.cx, aCy, firstTarget.x, firstTarget.y, rx, ry);
+        const endPt = clipPointToEllipse(b.cx, bCy, lastSource.x, lastSource.y, rx, ry);
+        rawPoints.splice(0, rawPoints.length, startPt, ...route, endPt);
+      }
     }
     for (const pt of rawPoints) {
       maxX = Math.max(maxX, pt.x);

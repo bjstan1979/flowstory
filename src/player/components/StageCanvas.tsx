@@ -10,7 +10,7 @@ import {
   type PositionedStation,
 } from '../layout';
 import { PALETTE } from '../theme';
-import { useUI } from '../../shared/i18n';
+import { useLang, useUI } from '../../shared/i18n';
 
 interface StageCanvasProps {
   scene: boolean;
@@ -113,6 +113,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   scene,
   setScene,
 }) => {
+  const lang = useLang();
   const t = useUI();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({});
@@ -129,7 +130,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
 
   const vertical = viewport.width < 680 && viewport.height > viewport.width;
   const mode = !scene ? (vertical ? 'vertical' : 'diagram') : vertical ? 'portrait' : 'scene';
-  const layout = useMemo(() => computeActLayout(act, mode), [act, mode]);
+  const layout = useMemo(() => computeActLayout(act, mode, lang), [act, mode, lang]);
 
   useEffect(() => {
     const el = containerRef.current;
