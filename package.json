@@ -1,0 +1,35 @@
+{
+  "name": "flowstory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn complex codebases into interactive, voice-narrated, high-school-friendly visual explainers.",
+  "scripts": {
+    "build:player": "vite build",
+    "build:studio": "npm run build:player && vite build --mode studio",
+    "flowstory": "tsx src/cli/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.20",
+    "@dagrejs/dagre": "^1.1.4",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.92.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@babel/types": "^7.29.20",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vite-plugin-singlefile": "^2.2.0",
+    "vitest": "^3.0.8"
+  }
+}

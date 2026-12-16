@@ -1,0 +1,493 @@
+{
+  "version": "1.0",
+  "project": {
+    "title": "新闻看板 · 一篇报道的旅程",
+    "tagline": "从新闻订阅到读者时间线",
+    "audience": "普通读者",
+    "summary": "看新闻看板怎样收集、整理和展示多家媒体的报道。"
+  },
+  "overview": {
+    "headline": "新闻看板怎样减少重复报道？",
+    "description": "新闻看板把多个来源的报道汇集到一起。跟着一篇来稿，看看它如何被分类、打分、去重，最后出现在你的时间线上。",
+    "stages": [
+      {
+        "actId": "news",
+        "stationId": "feeds",
+        "title": "收集报道",
+        "caption": "从多个订阅源取回新闻。"
+      },
+      {
+        "actId": "news",
+        "stationId": "tags",
+        "title": "分类打分",
+        "caption": "匹配主题，评估新闻价值。"
+      },
+      {
+        "actId": "news",
+        "stationId": "archive",
+        "title": "识别重复",
+        "caption": "刷新旧稿，保存新稿。"
+      },
+      {
+        "actId": "news",
+        "stationId": "screen",
+        "title": "浏览热点",
+        "caption": "按兴趣筛选，阅读时间线。"
+      }
+    ]
+  },
+  "acts": [
+    {
+      "id": "news",
+      "title": "一篇报道的旅程",
+      "summary": "从采集到浏览的五个环节",
+      "subtitle": "从订阅源到新闻时间线",
+      "stations": [
+        {
+          "id": "feeds",
+          "metaphorTitle": "订阅收件箱",
+          "roleBadge": "采集员",
+          "icon": "mailroom",
+          "color": "blue",
+          "summary": "从到期的订阅源取回报道。",
+          "detail": {
+            "analogy": "报社每天会收到多家通讯社的来稿。收件员先检查信封上有没有标题和回信地址。",
+            "internalSteps": [
+              {
+                "title": "选择到期来源",
+                "description": "考虑轮询间隔和失败后的等待时间，跳过暂时不能抓取的来源。"
+              },
+              {
+                "title": "解析订阅条目",
+                "description": "把订阅内容拆成单篇报道。缺少标题或链接的条目会被跳过。"
+              }
+            ]
+          },
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/collectors/rss.py",
+              "symbol": "poll_sources",
+              "lines": "893–915"
+            },
+            {
+              "file": "mvp/backend/app/collectors/rss.py",
+              "symbol": "_poll_source",
+              "lines": "497–538"
+            }
+          ]
+        },
+        {
+          "id": "tags",
+          "metaphorTitle": "主题分拣台",
+          "roleBadge": "分类员",
+          "icon": "sorting-desk",
+          "color": "purple",
+          "summary": "根据标题和摘要匹配主题。",
+          "detail": {
+            "analogy": "图书管理员可以同时给一本书贴上技术和心理学标签。",
+            "internalSteps": [
+              {
+                "title": "提取关键词",
+                "description": "匹配标题和摘要的前 500 个字符。一篇报道可以命中多个主题。"
+              },
+              {
+                "title": "过滤纯噪声",
+                "description": "只有噪声标签的条目才会在这一步被丢弃。"
+              }
+            ]
+          },
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/classifier.py",
+              "symbol": "classify",
+              "lines": "63–72"
+            },
+            {
+              "file": "mvp/backend/app/classifier.py",
+              "symbol": "should_drop",
+              "lines": "75–77"
+            }
+          ]
+        },
+        {
+          "id": "score",
+          "metaphorTitle": "新闻评估室",
+          "roleBadge": "值班编辑",
+          "icon": "brain",
+          "color": "amber",
+          "summary": "综合时效和相关报道等信号打分。",
+          "detail": {
+            "analogy": "值班编辑会看稿件有多新，以及同一件事有多少相关报道，再决定推荐顺序。",
+            "internalSteps": [
+              {
+                "title": "归拢同题报道",
+                "description": "按标题计算本批次中的同组数量。"
+              },
+              {
+                "title": "综合评分",
+                "description": "调用评分函数，传入发布时间、来源、同组数量、标题和摘要。没有发布时间时使用抓取时间。"
+              }
+            ]
+          },
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "enrich_items",
+              "lines": "83–117"
+            },
+            {
+              "file": "mvp/backend/app/importance.py",
+              "symbol": "importance",
+              "lines": "116"
+            }
+          ]
+        },
+        {
+          "id": "archive",
+          "metaphorTitle": "去重档案馆",
+          "roleBadge": "档案员",
+          "icon": "warehouse",
+          "color": "teal",
+          "summary": "判断是更新旧稿、跳过重复稿，还是保存新稿。",
+          "detail": {
+            "analogy": "同一场比赛的直播稿更新了比分，档案员要替换旧内容，而不是在架子上多放一份。",
+            "internalSteps": [
+              {
+                "title": "对照身份",
+                "description": "检查文章标识和规范化链接。已知页面可刷新原记录，同一批里的重复页面不再新增。"
+              },
+              {
+                "title": "比较内容",
+                "description": "再比较内容指纹，跳过近似重复稿。通过检查的新稿才会进入待写入列表。"
+              }
+            ]
+          },
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "ingest_items",
+              "lines": "259–383"
+            },
+            {
+              "file": "mvp/backend/app/dedup.py",
+              "symbol": "SignatureIndex.matches",
+              "lines": "91–99"
+            }
+          ]
+        },
+        {
+          "id": "screen",
+          "metaphorTitle": "热点看板",
+          "roleBadge": "读者窗口",
+          "icon": "book",
+          "color": "orange",
+          "summary": "按条件取出新闻并展示时间线。",
+          "detail": {
+            "analogy": "读者选定想看的版面，编辑把相似报道收拢，再交出一张新闻清单。",
+            "internalSteps": [
+              {
+                "title": "筛选时间和主题",
+                "description": "普通新闻流会考虑时间范围、最低分数和所选主题。"
+              },
+              {
+                "title": "整理展示",
+                "description": "后端从候选结果中合并相似内容并控制展示数量。前端请求新闻流和话题统计。"
+              }
+            ]
+          },
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "fetch_stream",
+              "lines": "440–528"
+            },
+            {
+              "file": "mvp/backend/app/main.py",
+              "symbol": "stream",
+              "lines": "83–121"
+            },
+            {
+              "file": "mvp/frontend/components/Dashboard.tsx",
+              "symbol": "Dashboard",
+              "lines": "250–260"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "e0",
+          "from": "feeds",
+          "to": "tags",
+          "label": "新闻条目",
+          "packetLabel": "新闻条目",
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/classifier.py",
+              "symbol": "classify",
+              "lines": "63–72"
+            }
+          ]
+        },
+        {
+          "id": "e1",
+          "from": "tags",
+          "to": "score",
+          "label": "已分类稿件",
+          "packetLabel": "已分类稿件",
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "enrich_items",
+              "lines": "83–117"
+            }
+          ]
+        },
+        {
+          "id": "e2",
+          "from": "score",
+          "to": "archive",
+          "label": "带评分的稿件",
+          "packetLabel": "带评分的稿件",
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "ingest_items",
+              "lines": "259–383"
+            }
+          ]
+        },
+        {
+          "id": "e3",
+          "from": "archive",
+          "to": "screen",
+          "label": "入库新闻",
+          "packetLabel": "入库新闻",
+          "sourceRefs": [
+            {
+              "file": "mvp/backend/app/storage.py",
+              "symbol": "fetch_stream",
+              "lines": "440–528"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "start",
+          "narration": "同一件事，很多媒体都在报道，怎样减少首页上的重复消息？跟着一篇报道，去看它从收件箱走到热点看板的过程。",
+          "focus": {
+            "type": "overview"
+          }
+        },
+        {
+          "id": "feeds",
+          "narration": "收件员从不同的订阅源取回报道。一篇来稿如果连标题或链接都没有，就不会被送进下一站。",
+          "focus": {
+            "type": "station",
+            "stationId": "feeds"
+          },
+          "scene": "sequence",
+          "animation": {
+            "title": "收取来稿",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "收集订阅",
+                "caption": "从到期的来源收取新稿",
+                "items": [
+                  "订阅源甲",
+                  "订阅源乙",
+                  "订阅源丙"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "拆开信封",
+                "caption": "检查每条报道的标题和链接",
+                "items": [
+                  "标题",
+                  "链接"
+                ]
+              },
+              {
+                "action": "reject",
+                "title": "跳过残缺稿",
+                "caption": "缺少标题或链接的稿件在这里停下",
+                "items": [
+                  "缺少标题",
+                  "缺少链接"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tags",
+          "narration": "分拣员查看标题和摘要。一篇讲人工智能与心理学的报道，可以同时拿到两张标签。",
+          "focus": {
+            "type": "station",
+            "stationId": "tags"
+          },
+          "scene": "sequence",
+          "animation": {
+            "title": "一稿多签",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "读一篇报道",
+                "caption": "例如一篇讨论人工智能与心理学的稿件",
+                "items": [
+                  "AI 与心理学"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "识别主题",
+                "caption": "在标题和摘要里寻找关键词",
+                "items": [
+                  "AI",
+                  "心理学"
+                ]
+              },
+              {
+                "action": "split",
+                "title": "贴上标签",
+                "caption": "同一篇稿件可以归入两个主题",
+                "items": [
+                  "人工智能",
+                  "心理学"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "score",
+          "narration": "编辑先把同一批里标题相近的报道归组，再结合发布时间、来源等信号给新闻打分。",
+          "focus": {
+            "type": "station",
+            "stationId": "score"
+          },
+          "scene": "sequence",
+          "animation": {
+            "title": "新闻评分",
+            "beats": [
+              {
+                "action": "merge",
+                "title": "统计同组稿件",
+                "caption": "根据标题归组，统计本批相关稿件",
+                "items": [
+                  "报道甲",
+                  "报道乙",
+                  "报道丙"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "综合信号",
+                "caption": "结合时效、来源和同组数量等信息",
+                "items": [
+                  "时效",
+                  "来源",
+                  "同组数量"
+                ]
+              },
+              {
+                "action": "rank",
+                "title": "计算分数",
+                "caption": "分数参与后续的新闻排序",
+                "items": [
+                  "稿件甲",
+                  "稿件乙",
+                  "稿件丙"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "archive",
+          "narration": "如果同一页面改了标题，档案员会刷新旧记录。碰到近似重复的稿件就跳过，真正的新稿才单独保存。",
+          "focus": {
+            "type": "station",
+            "stationId": "archive"
+          },
+          "scene": "sequence",
+          "animation": {
+            "title": "去重与更新",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "核对身份",
+                "caption": "先看文章标识和网页地址",
+                "items": [
+                  "文章标识",
+                  "规范链接"
+                ]
+              },
+              {
+                "action": "split",
+                "title": "分开处理",
+                "caption": "旧页面可刷新，近似重复稿跳过",
+                "items": [
+                  "刷新旧稿",
+                  "跳过重复",
+                  "保留新稿"
+                ]
+              },
+              {
+                "action": "store",
+                "title": "保存新稿",
+                "caption": "只有新稿才需要新增一条记录",
+                "items": [
+                  "新稿"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "screen",
+          "narration": "当你打开看板，系统会按时间、分数和你选择的主题筛选，把相似报道收拢，最后列出一份新闻清单。",
+          "focus": {
+            "type": "station",
+            "stationId": "screen"
+          },
+          "scene": "sequence",
+          "animation": {
+            "title": "生成时间线",
+            "beats": [
+              {
+                "action": "retrieve",
+                "title": "取出候选",
+                "caption": "按时间范围、分数和主题筛选",
+                "items": [
+                  "候选报道"
+                ]
+              },
+              {
+                "action": "merge",
+                "title": "合并同题",
+                "caption": "相似报道收拢为代表稿件",
+                "items": [
+                  "同一事件甲",
+                  "同一事件乙"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "显示新闻",
+                "caption": "把整理后的结果送到读者的时间线",
+                "items": [
+                  "最新进展",
+                  "相关报道"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

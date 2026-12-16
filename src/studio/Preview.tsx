@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import type { MoveActor } from '../player/components/Director';
+import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { Play, Pause, RotateCcw, Volume2, VolumeX, Film, ChevronRight } from 'lucide-react';
+import { TourStage } from '../player/App';
+import { useTourPlayer } from '../player/hooks/useTourPlayer';
+import type { ExplainerBundle } from '../schema/explainer';
+import { title, names } from './project';
+
+export type Monitor = { pause: () => void; seek: (t: number) => void };
+export const marks = [0.31, 0.61, 0.87];
+export function Preview({
+  bundle,
+  a,
+  s,
+  beat,
+  onBeat,
+  onPhase,
+  monitor,
+  onMove,
+}: {
+  bundle: ExplainerBundle;
+  a: number;
+  s: number;
+  beat: number;
+  onBeat: (index: number) => void;
+  onPhase: (index: number) => void;
+  monitor: Ref<Monitor>;
+  onMove: MoveActor;
+}) {
+  const [wide, setWide] = useState(true);
+  const step = bundle.spec.acts[a].steps[s];
+  const p = useTourPlayer(bundle, {
+    act: a,
+    step: s,
+    progress: step.animation ? marks[beat] : step.scene === 'arrange' ? 0.83 : 0.56,
+  });
+  const audio = !!bundle.audioMap[p.currentAct.id + ':' + step.id];
+  const percent = Math.round(p.stepProgress * 100);
+  useImperativeHandle(monitor, () => ({
+    pause: p.pause,
+    seek(t) {
+      p.pause();
+      p.seek(t);
+    },
+  }));
+  useEffect(() => {
+    p.pause();
+  }, [bundle]);
+  const phase = p.stepProgress < 0.34 ? 0 : p.stepProgress < 0.65 ? 1 : 2;
+  useEffect(() => {
+    if (step.animation) onPhase(phase);
+  }, [phase, step.animation, onPhase]);
+  return (
+    <section className="monitor">
+      <div className="monitor-heading">
+        <Film size={17} /> 第 {a + 1} 幕 <ChevronRight size={14} /> 镜头 {s + 1}{' '}
+        <ChevronRight size={14} />
+        <strong>{title(step)}</strong>
+        {step.animation?.direction && (
+          <button
+            className="wide-toggle"
+            aria-pressed={wide}
+            onClick={() => {
+              p.pause();
+              setWide(!wide);
+            }}
+          >
+            {wide ? '全景布置 · 查看运镜' : '运镜预览 · 返回布置'}
+          </button>
+        )}
+      </div>
+      <div className={'screen ' + (p.isPlaying ? '' : 'is-paused')}>
+        <TourStage
+          player={p}
+          bundle={bundle}
+          editing
+          onMove={onMove}
+          wide={wide && !p.isPlaying}
+          resetSignal={0}
+          onBeat={(t) => onBeat(t < 0.34 ? 0 : t < 0.65 ? 1 : 2)}
+        />
+        <div className="spoken">{step.narration}</div>
+      </div>
+      <div className="transport">
+        <button
+          aria-label="从头播放"
+          title="从头播放"
+          onClick={() => {
+            p.seek(0);
+            if (!p.isPlaying) p.togglePlay();
+          }}
+        >
+          <RotateCcw size={17} />
+        </button>
+        <button
+          className="play"
+          aria-label={p.isPlaying ? '暂停' : '播放当前镜头'}
+          onClick={p.togglePlay}
+        >
+          {p.isPlaying ? <Pause size={17} /> : <Play size={16} fill="currentColor" />}
+        </button>
+        <input
+          type="range"
+          aria-label="镜头进度"
+          min={0}
+          max={1000}
+          value={Math.round(p.stepProgress * 1000)}
+          onPointerDown={p.pause}
+          onChange={(e) => p.seek(+e.target.value / 1000)}
+        />
+        <output>{percent}%</output>
+        <button
+          title={audio ? '切换静音' : '本镜仅字幕'}
+          aria-label="切换静音"
+          disabled={!audio}
+          onClick={p.toggleMute}
+        >
+          {audio && !p.isMuted ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        </button>
+      </div>
+      {step.animation ? (
+        <div className="beat-track" aria-label="动作时间线">
+          {step.animation.beats.map((b, i) => (
+            <button key={i} aria-pressed={beat === i} onClick={() => onBeat(i)}>
+              <small>
+                0{i + 1}　{names[b.action]}
+              </small>
+              <strong>{b.title}</strong>
+              <i style={{ width: Math.max(0, Math.min(100, (p.stepProgress * 3 - i) * 100)) + '%' }} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="preset-note">
+          当前镜头使用{step.scene ? '内置场景' : '全景画布'}，可拖动进度条查看画面。
+        </div>
+      )}
+    </section>
+  );
+}

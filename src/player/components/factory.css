@@ -1,0 +1,196 @@
+.factory {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(ellipse, #fff 0%, #ffffff33 75%),
+    radial-gradient(#a9c7e755 1px, transparent 1.3px) 0 0/20px 20px,
+    linear-gradient(145deg, #e1edff, #e4f6f3);
+  color: #193550;
+}
+.factory-tools {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  align-self: flex-end;
+  padding: 0 18px;
+}
+.factory button,
+.fs-scene-cta,
+.scene-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: white;
+  border: 1px solid #cedeed;
+  color: #1b4164;
+  border-radius: 11px;
+  font: 600 14px system-ui;
+  padding: 8px 13px;
+  cursor: pointer;
+}
+.factory button:hover,
+.fs-scene-cta:hover,
+.scene-replay:hover {
+  border-color: #6a94be;
+}
+.factory-title {
+  text-align: center;
+}
+.factory-title b {
+  color: #32628c;
+  font-size: 14px;
+}
+.factory-title h2 {
+  margin: 7px 0;
+  font-size: clamp(18px, 2.2vw, 32px);
+  letter-spacing: -0.03em;
+}
+.factory-drawing {
+  flex: 1;
+  width: min(96%, 1180px);
+  min-height: 0;
+  text-anchor: middle;
+  fill: #183651;
+  font-weight: 650;
+}
+.factory-drawing .material {
+  cursor: pointer;
+}
+.factory-drawing .material:hover rect:nth-child(2),
+.factory-drawing .material:focus rect:nth-child(2) {
+  stroke-width: 4;
+}
+.factory-foot {
+  color: #43617f;
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  font-size: 14px;
+  width: min(92%, 760px);
+  padding-bottom: 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.factory-foot button {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ov-launch {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.ov-launch .fs-scene-cta {
+  background: white;
+  color: #21476b;
+  font-weight: 650;
+}
+.fs-app.is-paused .fs-world * {
+  animation-play-state: paused;
+}
+.fs-transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.fs-transport input {
+  flex: 1;
+  min-width: 50px;
+  cursor: pointer;
+  appearance: none;
+  background: linear-gradient(90deg, #ed6a29 var(--played), #dce7f1 var(--played)) center/100% 5px
+    no-repeat;
+  margin: 0;
+  height: 20px;
+  touch-action: none;
+}
+.fs-transport output {
+  font: 600 12px var(--fs-font-mono);
+  color: #415c79;
+  min-width: 34px;
+}
+.fs-transport button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #345777;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 2px;
+}
+.fs-transport label {
+  font-size: 12px;
+  color: #486080;
+}
+@media (max-width: 760px) {
+  .factory-tools {
+    align-self: center;
+    gap: 5px;
+    padding: 0;
+  }
+  .factory-tools button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .factory-foot {
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .ov-launch {
+    gap: 6px;
+  }
+  .ov-launch button.fs-primary-cta,
+  .ov-launch button.fs-scene-cta {
+    font-size: 14px;
+    padding: 11px 13px;
+  }
+  .fs-transport {
+    gap: 6px;
+  }
+  .fs-transport label {
+    display: none;
+  }
+}
+@media (max-height: 550px) {
+  .factory-tools {
+    margin: 3px 0;
+  }
+  .factory-title b,
+  .factory-foot span {
+    display: none;
+  }
+  .factory-title h2 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .factory-foot {
+    min-height: 0;
+    padding: 0;
+  }
+}
+
+.fs-transport input::-webkit-slider-thumb {
+  appearance: none;
+  background: #ed6829;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #a4422555;
+}
+.fs-transport input::-moz-range-thumb {
+  background: #ed6829;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+}

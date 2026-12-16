@@ -1,0 +1,594 @@
+{
+  "version": "1.0",
+  "project": {
+    "title": "FlowStory：把复杂代码变成会讲故事的动画片",
+    "tagline": "从硬核源码到高中生也能一眼看懂的交互图解",
+    "audience": "高中生及非技术读者",
+    "summary": "带你亲眼看看一套复杂的代码库，是如何先被翻译成生活化剧本、经过严格安检、配上真人语音，最后打包成一个双击就能播的独立网页。",
+    "voice": "zh-CN-XiaoxiaoNeural"
+  },
+  "overview": {
+    "headline": "把复杂代码变成会讲故事的互动网页",
+    "description": "不用读代码，跟着动画和旁白就能看懂项目如何运转。想深入了解，还可以逐站查看原理和源码出处。",
+    "stages": [
+      { "actId": "act-pipeline", "stationId": "repo", "title": "读懂源码", "caption": "找出项目入口，理清各个模块怎样协作。" },
+      { "actId": "act-pipeline", "stationId": "translator", "title": "写成故事", "caption": "AI 用生活中的角色和场景解释代码逻辑。" },
+      { "actId": "act-pipeline", "stationId": "packager", "title": "配音打包", "caption": "把图解、字幕和语音装进一个 HTML 文件。" },
+      { "actId": "act-pipeline", "stationId": "cinema", "title": "打开就能看", "caption": "双击网页，离线听讲解，随时暂停看细节。" }
+    ]
+  },
+  "acts": [
+    {
+      "id": "act-pipeline",
+      "title": "第1幕：代码是怎么变成故事网页的？",
+      "subtitle": "两段式流水线：先写剧本，再拍成独立放映网页",
+      "summary": "展示 AI 翻译官如何把复杂源码转成结构化剧本，再由本地工厂配音并打包成单文件 HTML。",
+      "lanes": [
+        {
+          "id": "lane-upstream",
+          "label": "第一段：读懂代码并写剧本",
+          "color": "blue"
+        },
+        {
+          "id": "lane-factory",
+          "label": "第二段：配音与单文件打包工厂",
+          "color": "orange"
+        }
+      ],
+      "stations": [
+        {
+          "id": "repo",
+          "metaphorTitle": "原始代码仓库",
+          "roleBadge": "原料库",
+          "icon": "warehouse",
+          "color": "blue",
+          "laneId": "lane-upstream",
+          "summary": "堆满专业术语和几十个文件夹的复杂项目原貌。",
+          "detail": {
+            "analogy": "就像一间塞满机械图纸和专业名词的工厂档案室，外行一推门就会头晕。",
+            "internalSteps": [
+              {
+                "title": "分散在各处的文件",
+                "description": "程序逻辑拆在配置、核心算法、界面和脚本里，直接看目录很难知道数据从哪进、到哪出。"
+              },
+              {
+                "title": "藏着真实分工",
+                "description": "虽然表面晦涩，但每份文件其实都在扮演守门、分拣、加工或派送的角色。"
+              }
+            ],
+            "keyTakeaway": "展示层不直接把源码甩给读者，而是先提取出真正的主线故事。"
+          },
+          "sourceRefs": [
+            {
+              "file": "skill/SKILL.md",
+              "note": "指导 AI 助手按主线场景与生活隐喻拆解目标代码库"
+            }
+          ]
+        },
+        {
+          "id": "translator",
+          "metaphorTitle": "AI 科普翻译官",
+          "roleBadge": "编剧",
+          "icon": "brain",
+          "color": "purple",
+          "laneId": "lane-upstream",
+          "summary": "读懂源码分工，把晦涩模块改写成生活化剧本。",
+          "detail": {
+            "analogy": "就像把厚厚的医学论文改写成科普纪录片旁白的科学编辑，既要让人听懂，又不能编造事实。",
+            "internalSteps": [
+              {
+                "title": "拆分 1 到 4 幕剧情",
+                "description": "把正常流程、出错兜底或特殊模式分幕讲述，防止一张图里塞进太多线条。"
+              },
+              {
+                "title": "起个一听就懂的外号",
+                "description": "把校验器叫作安检门，把缓存叫作随身备忘录，再附上一段通俗旁白。"
+              },
+              {
+                "title": "悄悄夹带真实页码",
+                "description": "在后台记下每个站点对应的真实代码文件路径，方便工程师随时核对真伪。"
+              }
+            ],
+            "keyTakeaway": "前端画图和后端读代码彻底解耦，双方靠一份标准 JSON 剧本对接。"
+          },
+          "sourceRefs": [
+            {
+              "file": "skill/SKILL.md",
+              "note": "规定站点隐喻、分幕原则与源码溯源格式"
+            }
+          ]
+        },
+        {
+          "id": "gatekeeper",
+          "metaphorTitle": "剧本格式安检门",
+          "roleBadge": "安检门",
+          "icon": "security-gate",
+          "color": "teal",
+          "laneId": "lane-factory",
+          "summary": "逐条核对剧本字段、连线两端和镜头目标，绝不让断头路混过去。",
+          "detail": {
+            "analogy": "就像游乐园入口的安检员，不光检查门票有没有漏填，还要确认地图上写的每个车站都真实存在。",
+            "internalSteps": [
+              {
+                "title": "核对必填字段",
+                "description": "检查项目标题、每一幕的站点、连线和图标名称是否符合规范。"
+              },
+              {
+                "title": "排查悬空连线",
+                "description": "确认每一条连线的起点和终点都能在当前这一幕里找到对应站点，没有重名编号。"
+              },
+              {
+                "title": "校对镜头焦点",
+                "description": "确保每个导览镜头指向的站点或连线真实存在，发现错误立刻给出精准修改提示。"
+              }
+            ],
+            "keyTakeaway": "有严格安检兜底，AI 写错一个字母也能当场抓出来并自动修正。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/schema/explainer.ts",
+              "symbol": "validateExplainerSpec",
+              "note": "Zod 结构校验与跨字段引用检查"
+            }
+          ]
+        },
+        {
+          "id": "layout-artist",
+          "metaphorTitle": "自动排版师",
+          "roleBadge": "舞台设计师",
+          "icon": "compass",
+          "color": "amber",
+          "laneId": "lane-factory",
+          "summary": "自动算出每个站点的舒适坐标与弧形连线，不压字不打架。",
+          "detail": {
+            "analogy": "就像展览馆的布展设计师，不用写死坐标，就能根据展台数量自动摆出从左到右最顺眼的参观动线。",
+            "internalSteps": [
+              {
+                "title": "按流向自动分层",
+                "description": "根据谁连向谁，把上下游站点从左到右依次排开，并留足呼吸间距。"
+              },
+              {
+                "title": "绘制平滑弯曲线路",
+                "description": "为每条连线算出平滑的贝塞尔曲线和标签中点，让数据包能沿着弧线滑动。"
+              }
+            ],
+            "keyTakeaway": "AI 只需描述谁连着谁，不需要自己心算屏幕像素坐标。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/layout.ts",
+              "symbol": "computeActLayout",
+              "note": "基于 @dagrejs/dagre 自动计算节点坐标与曲线路径"
+            }
+          ]
+        },
+        {
+          "id": "studio",
+          "metaphorTitle": "配音录音棚",
+          "roleBadge": "配音室",
+          "icon": "megaphone",
+          "color": "rose",
+          "laneId": "lane-factory",
+          "summary": "把每步大白话旁白合成为自然人声，并做本地缓存省时省力。",
+          "detail": {
+            "analogy": "就像把剧本一页页送进录音棚配音，录过的台词还会存进抽屉，下次微调其它页时不用重录。",
+            "internalSteps": [
+              {
+                "title": "按内容算指纹缓存",
+                "description": "给每句台词和音色算出唯一指纹，已经录好的声音直接从本地缓存秒取。"
+              },
+              {
+                "title": "并发合成 MP3 音轨",
+                "description": "调用微软神经语音合成自然人声，再转成 Base64 文本准备封进网页。"
+              }
+            ],
+            "keyTakeaway": "用真实音轨时长驱动动画，做到话音刚落、镜头刚好滑到下一站。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/cli/tts.ts",
+              "symbol": "synthesizeSpecAudio",
+              "note": "并发调用 edge-tts 并以 SHA-256 缓存 MP3"
+            }
+          ]
+        },
+        {
+          "id": "packager",
+          "metaphorTitle": "单文件打包厂",
+          "roleBadge": "总装车间",
+          "icon": "assembly-line",
+          "color": "orange",
+          "laneId": "lane-factory",
+          "summary": "把播放器界面、剧本和所有声音压进同一个 HTML 文件。",
+          "detail": {
+            "analogy": "就像把整部电影、字幕和放映机一起封进一个 U 盘盒子，别人拿到手不需要装任何软件，双击就能看。",
+            "internalSteps": [
+              {
+                "title": "安全转义防串味",
+                "description": "把剧本里的尖括号和特殊换行符安全编码，防止嵌入网页时把代码结构弄乱。"
+              },
+              {
+                "title": "注入预制播放器外壳",
+                "description": "把整包剧本和音频直接塞进预先构建好的 React 单文件模板里。"
+              },
+              {
+                "title": "输出零依赖网页",
+                "description": "最终只交付一个独立的 HTML 文件，断网直接双击就能播放。"
+              }
+            ],
+            "keyTakeaway": "一份文件带走画面、动画和全套配音，发给任何人都能零门槛打开。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/cli/compiler.ts",
+              "symbol": "compileExplainer",
+              "note": "安全转义并注入 dist/player-template.html"
+            }
+          ]
+        },
+        {
+          "id": "cinema",
+          "metaphorTitle": "浏览器交互放映厅",
+          "roleBadge": "放映厅",
+          "icon": "book",
+          "color": "teal",
+          "laneId": "lane-factory",
+          "summary": "自动运镜跟随发光数据包，随时可暂停点开任意站点看原理。",
+          "detail": {
+            "analogy": "就像坐上博物馆的自动导览小车，导游边走边讲，你随时能喊停下车，凑近看清某台机器的内部结构。",
+            "internalSteps": [
+              {
+                "title": "电影感自动运镜",
+                "description": "镜头自动在全景、单站特写和连线追踪之间平滑缩放切换。"
+              },
+              {
+                "title": "发光数据包沿线滑行",
+                "description": "小光球严格按照声音进度从起点滑向终点，直观展示什么信息正在传递。"
+              }
+            ],
+            "keyTakeaway": "让看不见的数据流动变成一眼能盯住的连续画面。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/hooks/useTourPlayer.ts",
+              "symbol": "useTourPlayer",
+              "note": "音频时间轴同步与播放控制"
+            },
+            {
+              "file": "src/player/components/StageCanvas.tsx",
+              "symbol": "StageCanvas",
+              "note": "镜头自动聚焦与 SVG 路径数据包动画"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "e-repo-translator",
+          "from": "repo",
+          "to": "translator",
+          "label": "源码结构与逻辑",
+          "packetLabel": "复杂源码",
+          "kind": "normal"
+        },
+        {
+          "id": "e-translator-gatekeeper",
+          "from": "translator",
+          "to": "gatekeeper",
+          "label": "结构化剧本 JSON",
+          "packetLabel": "explainer.json",
+          "kind": "normal",
+          "sourceRefs": [
+            {
+              "file": "src/cli/compiler.ts",
+              "symbol": "loadAndValidateSpec"
+            }
+          ]
+        },
+        {
+          "id": "e-gatekeeper-layout",
+          "from": "gatekeeper",
+          "to": "layout-artist",
+          "label": "通过校验的剧本",
+          "packetLabel": "合法剧本",
+          "kind": "normal"
+        },
+        {
+          "id": "e-gatekeeper-studio",
+          "from": "gatekeeper",
+          "to": "studio",
+          "label": "逐句旁白台词",
+          "packetLabel": "旁白文本",
+          "kind": "async"
+        },
+        {
+          "id": "e-layout-packager",
+          "from": "layout-artist",
+          "to": "packager",
+          "label": "舞台排版能力",
+          "packetLabel": "播放器内核",
+          "kind": "normal"
+        },
+        {
+          "id": "e-studio-packager",
+          "from": "studio",
+          "to": "packager",
+          "label": "内联 MP3 音轨",
+          "packetLabel": "语音数据包",
+          "kind": "normal"
+        },
+        {
+          "id": "e-packager-cinema",
+          "from": "packager",
+          "to": "cinema",
+          "label": "独立 HTML 网页",
+          "packetLabel": "explainer.html",
+          "kind": "normal"
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1-overview",
+          "scene": "arrange",
+          "narration": "欢迎来到第一幕。让我们看看一堆让人头疼的复杂代码，是怎么一步步变成高中生也能看懂的动画故事网页的。",
+          "focus": {
+            "type": "overview"
+          }
+        },
+        {
+          "id": "s2-repo-to-translator",
+          "scene": "translate",
+          "narration": "故事从堆满专业文件的原始代码库开始，AI 科普翻译官会先读透里面的分工，把抽象模块改写成生活化角色。",
+          "focus": {
+            "type": "edge",
+            "edgeId": "e-repo-translator"
+          },
+          "packetText": "提炼主线故事"
+        },
+        {
+          "id": "s3-to-gatekeeper",
+          "scene": "validate",
+          "narration": "翻译官写好一份 JSON 剧本后，第一关先经过安检门。它会把格式写错、连线断头或者镜头指错地方的问题全部拦下。",
+          "focus": {
+            "type": "edge",
+            "edgeId": "e-translator-gatekeeper"
+          },
+          "packetText": "送检剧本 JSON"
+        },
+        {
+          "id": "s4-studio",
+          "scene": "narrate",
+          "narration": "安检通过后，旁白台词会被送进配音录音棚，合成为自然清晰的语音，并自动缓存在本地防止重复录音。",
+          "focus": {
+            "type": "station",
+            "stationId": "studio"
+          },
+          "highlightNote": "语音合成与缓存"
+        },
+        {
+          "id": "s5-zoom-packager",
+          "scene": "pack_html",
+          "narration": "接下来镜头拉近，看看最关键的单文件打包厂：它把剧本、语音和播放器模板安全地封进同一个文件里。",
+          "focus": {
+            "type": "zoom_station",
+            "stationId": "packager"
+          },
+          "highlightNote": "核心总装步骤"
+        },
+        {
+          "id": "s6-to-cinema",
+          "scene": "open_html",
+          "narration": "最后，一个零依赖的独立网页诞生了。无论发给谁，双击打开就能跟着镜头和配音开启导览。",
+          "focus": {
+            "type": "edge",
+            "edgeId": "e-packager-cinema"
+          },
+          "packetText": "生成单文件网页"
+        }
+      ]
+    },
+    {
+      "id": "act-fallback-and-xray",
+      "title": "第2幕：无声兜底与“技术透视”",
+      "subtitle": "没网也能平稳播放，工程师也能一键核对源码",
+      "summary": "展示播放器在没有音频时如何靠字数自动控速，以及如何用技术透视开关在科普层和代码层之间切换。",
+      "stations": [
+        {
+          "id": "director",
+          "metaphorTitle": "导览总控台",
+          "roleBadge": "总导演",
+          "icon": "switchboard",
+          "color": "orange",
+          "summary": "统一管理播放、暂停、倍速，并决定用音轨还是计时器推进剧情。",
+          "detail": {
+            "analogy": "就像剧场后台的灯光与字幕总控台，手里攥着麦克风开关和秒表。",
+            "internalSteps": [
+              {
+                "title": "检查手头有没有录音",
+                "description": "每进入一步，先查这一步是否带着配音数据且没有被用户静音。"
+              },
+              {
+                "title": "切换前清理旧声音",
+                "description": "一旦用户按暂停或跳步，立刻掐断上一句声音，绝对不让两段人声叠在一起。"
+              }
+            ],
+            "keyTakeaway": "不管中途怎么快进、暂停或切幕，声音与画面进度条永远严丝合缝。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/hooks/useTourPlayer.ts",
+              "symbol": "useTourPlayer",
+              "note": "管理播放状态并确保切换步骤时立即清理旧 Audio 实例"
+            }
+          ]
+        },
+        {
+          "id": "audio-sync",
+          "metaphorTitle": "音轨节拍器",
+          "roleBadge": "声画同步",
+          "icon": "bell",
+          "color": "teal",
+          "summary": "实时读取 MP3 播放秒数，让发光数据包和语音同频到达终点。",
+          "detail": {
+            "analogy": "就像指挥家看着乐谱和歌手嘴型挥动指挥棒，唱到第几拍，灯就亮到第几拍。",
+            "internalSteps": [
+              {
+                "title": "每秒刷新几十次进度",
+                "description": "用浏览器动画帧不断对比当前播放秒数和总时长，算出精确百分比。"
+              },
+              {
+                "title": "播完自动翻页",
+                "description": "声音自然结束时，自动把进度推满并切到下一个导览镜头。"
+              }
+            ],
+            "keyTakeaway": "有声音时，动画听语音的指挥。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/hooks/useTourPlayer.ts",
+              "symbol": "useTourPlayer",
+              "note": "通过 audio.currentTime / audio.duration 驱动进度"
+            }
+          ]
+        },
+        {
+          "id": "silent-clock",
+          "metaphorTitle": "智能阅读计时器",
+          "roleBadge": "兜底时钟",
+          "icon": "clock",
+          "color": "amber",
+          "summary": "没有配音或静音时，根据每句字幕长短自动估算恰当停留时间。",
+          "detail": {
+            "analogy": "就像带计时提醒的无声字幕机，字少停留三秒半，字多就多留一会儿让观众从容读完。",
+            "internalSteps": [
+              {
+                "title": "按字数算阅读时长",
+                "description": "根据台词长度和当前倍速，算出一个既不拖沓也不匆忙的停留毫秒数。"
+              },
+              {
+                "title": "顺滑推进光球和进度条",
+                "description": "即便没有声音，动画光球依然保持匀速滑动，体验完全不打折。"
+              }
+            ],
+            "keyTakeaway": "哪怕编译时开启了无声模式，故事片依然能顺畅自动播放。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/hooks/useTourPlayer.ts",
+              "symbol": "getFallbackStepDurationMs",
+              "note": "无音频或静音时的兜底时长估算"
+            }
+          ]
+        },
+        {
+          "id": "xray-lens",
+          "metaphorTitle": "技术透视眼镜",
+          "roleBadge": "双视角开关",
+          "icon": "key",
+          "color": "purple",
+          "summary": "平时隐藏全部源码路径让外行轻松看懂，按下开关才显现真实代码出处。",
+          "detail": {
+            "analogy": "就像博物馆里的 AR 透视镜：不戴时只看通俗有趣的文物故事，戴上立刻看见背后的考古编号和文献出处。",
+            "internalSteps": [
+              {
+                "title": "默认保持极简科普",
+                "description": "高中生打开页面时，不会看到任何 scary 的文件名或英文函数符号。"
+              },
+              {
+                "title": "一键亮出源码坐标",
+                "description": "点击右上角技术透视按钮或按 X 键，卡片和详情里立刻标出真实源码文件与函数名。"
+              }
+            ],
+            "keyTakeaway": "一份图解同时满足外行看懂原理和程序员核验真实性。"
+          },
+          "sourceRefs": [
+            {
+              "file": "src/player/components/ActTabs.tsx",
+              "symbol": "ActTabs",
+              "note": "右上角技术透视开关"
+            },
+            {
+              "file": "src/player/components/StationModal.tsx",
+              "symbol": "StationModal",
+              "note": "透视开启时展示 sourceRefs 源码出处"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "e-dir-audio",
+          "from": "director",
+          "to": "audio-sync",
+          "label": "有声且未静音",
+          "packetLabel": "播放 MP3 音轨",
+          "kind": "normal"
+        },
+        {
+          "id": "e-dir-silent",
+          "from": "director",
+          "to": "silent-clock",
+          "label": "静音或无声模式兜底",
+          "packetLabel": "启动兜底时钟",
+          "kind": "fallback"
+        },
+        {
+          "id": "e-audio-xray",
+          "from": "audio-sync",
+          "to": "xray-lens",
+          "label": "随时可按 X 键透视",
+          "packetLabel": "切换代码视角",
+          "kind": "async"
+        },
+        {
+          "id": "e-silent-xray",
+          "from": "silent-clock",
+          "to": "xray-lens",
+          "label": "同样支持技术透视",
+          "packetLabel": "按字数控速",
+          "kind": "async"
+        }
+      ],
+      "steps": [
+        {
+          "id": "a2-s1-overview",
+          "scene": "routes",
+          "narration": "来到第二幕，我们看看播放器自己有哪些贴心设计：如果用户点静音，或者想核对这套动画有没有胡编乱造，该怎么办？",
+          "focus": {
+            "type": "overview"
+          }
+        },
+        {
+          "id": "a2-s2-audio",
+          "scene": "sync",
+          "narration": "正常情况下，总控台会走主通道，把音轨交给声画同步节拍器，让光球和进度条跟着人声一起走。",
+          "focus": {
+            "type": "edge",
+            "edgeId": "e-dir-audio"
+          },
+          "packetText": "启用语音节拍"
+        },
+        {
+          "id": "a2-s3-fallback",
+          "scene": "timing",
+          "narration": "如果遇到离线无声编译或者点击了静音，总控台会自动切换虚线兜底路径，按照每句字幕的长度智能计算停留秒数。",
+          "focus": {
+            "type": "edge",
+            "edgeId": "e-dir-silent"
+          },
+          "packetText": "无声兜底计时"
+        },
+        {
+          "id": "a2-s4-xray",
+          "scene": "trace",
+          "narration": "最后来看看技术透视眼镜。平时它把代码藏在幕后，但如果你是开发者，随时点击右上角按钮就能核验每一站对应的真实源码。",
+          "focus": {
+            "type": "zoom_station",
+            "stationId": "xray-lens"
+          },
+          "highlightNote": "按 X 键试试看"
+        }
+      ]
+    }
+  ]
+}

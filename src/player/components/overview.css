@@ -1,0 +1,392 @@
+.fs-overview {
+  height: 100%;
+  overflow: auto;
+  color: #172e4d;
+  background:
+    radial-gradient(ellipse at 50% 20%, #fff 10%, transparent 65%),
+    linear-gradient(155deg, #eaf3ff, #f5faff 58%, #e2f5f1);
+}
+.fs-overview button,
+.fs-home-link {
+  cursor: pointer;
+  font-family: inherit;
+}
+.fs-overview header,
+.ov-logo,
+.ov-volume,
+.ov-actions,
+.ov-actions button,
+.ov-chapters button,
+.fs-home-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.fs-overview header {
+  height: 64px;
+  background: #ffffffc9;
+  border-bottom: 1px solid #deebf5;
+  padding: 0 4%;
+  font-size: 14px;
+  color: #50657d;
+}
+.ov-logo {
+  font: bold 21px system-ui;
+  letter-spacing: -0.8px;
+  color: #182f50;
+  border-right: 1px solid #d7e1ec;
+  padding-right: 18px;
+  margin-right: 8px;
+}
+.ov-logo svg {
+  color: #f26726;
+  stroke-width: 2.6;
+}
+.ov-volume,
+.fs-home-link {
+  border: 1px solid #dce6f1;
+  color: #27486c;
+  background: white;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.ov-volume {
+  margin-left: auto;
+}
+.ov-volume:hover,
+.fs-home-link:hover {
+  background: #edf6ff;
+}
+.ov-body {
+  width: min(1180px, 94%);
+  margin: auto;
+  text-align: center;
+  padding: clamp(24px, 6vh, 78px) 0 32px;
+}
+.ov-intro h1 {
+  font-size: clamp(26px, 3.3vw, 48px);
+  letter-spacing: -0.04em;
+  margin: 0;
+  text-wrap: balance;
+  line-height: 1.3;
+}
+.ov-intro p {
+  font-size: 17px;
+  max-width: 620px;
+  margin: 14px auto 0;
+  line-height: 1.75;
+  color: #526780;
+  text-wrap: balance;
+}
+.ov-journey {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: clamp(18px, 4vh, 58px) auto 0;
+  padding: 0;
+}
+.ov-journey li {
+  position: relative;
+  flex: 1 1 18%;
+  max-width: 340px;
+  min-width: 0;
+}
+.ov-journey button {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: 20px;
+}
+.ov-journey button:hover,
+.ov-journey button:focus-visible {
+  background: #ffffff88;
+  box-shadow: 0 12px 32px #1e568310;
+}
+.ov-art {
+  width: min(81%, 24vh, 224px);
+  margin: auto;
+  transition: transform 0.25s;
+}
+.ov-art svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 12px 9px #25497724);
+}
+.ov-journey button:hover .ov-art {
+  transform: translateY(-5px);
+}
+.ov-route li:not(:last-child):after {
+  content: '';
+  position: absolute;
+  left: 78%;
+  top: min(12.5vh, 9vw, 117px);
+  width: 44%;
+  height: 13px;
+  background: linear-gradient(90deg, #bbd1e9 15%, #718fb4 55%, #bbd1e9 85%) 0 0 / 200% 100%;
+  clip-path: polygon(0 42%, 90% 42%, 90% 0, 100% 50%, 90% 100%, 90% 58%, 0 58%);
+  animation: ov-pass 3s linear infinite;
+}
+.ov-journey h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 13px 0 6px;
+  font-size: clamp(18px, 1.55vw, 23px);
+}
+.ov-journey h2 span {
+  font: 700 15px var(--fs-font-mono);
+}
+.ov-journey p {
+  color: #526780;
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 16em;
+  margin: auto;
+  text-wrap: balance;
+}
+.ov-more {
+  display: none;
+}
+.ov-actions {
+  flex-direction: column;
+  margin: clamp(18px, 4vh, 52px) auto 0;
+  color: #5f7187;
+  font-size: 13px;
+  gap: 14px;
+}
+.ov-actions button {
+  padding: 14px 30px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+.ov-chapters {
+  margin: clamp(24px, 5vh, 60px) auto 0;
+  max-width: 1020px;
+  text-align: left;
+}
+.ov-chapters h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.ov-chapters div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+}
+.ov-chapters button {
+  border: 1px solid #d9e5f1;
+  border-radius: 14px;
+  background: #ffffffda;
+  color: inherit;
+  padding: 17px;
+  text-align: left;
+  font-size: 15px;
+}
+.ov-chapters button:hover {
+  border-color: #96acc8;
+  box-shadow: 0 4px 14px #25416912;
+}
+.ov-chapters span {
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 8px;
+  background: #eaf3ff;
+  color: #285995;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.ov-chapters small {
+  margin-left: auto;
+  color: #5b6d83;
+  white-space: nowrap;
+}
+.ov-chapters svg {
+  flex-shrink: 0;
+}
+@keyframes ov-pass {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ov-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes ov-pack {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(31px, 12px);
+  }
+}
+@keyframes ov-play {
+  to {
+    transform: translateX(63px);
+  }
+}
+@keyframes ov-sound {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+.fs-eyes,
+.fs-sound {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ov-blink 4s infinite;
+}
+.fs-sound {
+  animation: ov-sound 0.55s infinite alternate;
+}
+.fs-boxes {
+  animation: ov-pack 2.5s linear infinite;
+}
+.fs-playhead {
+  animation: ov-play 4s linear infinite alternate;
+}
+@media (max-width: 760px) {
+  .fs-overview header {
+    height: 52px;
+    font-size: 12px;
+  }
+  .ov-logo {
+    font-size: 17px;
+    padding-right: 10px;
+    margin: 0;
+  }
+  .ov-volume,
+  .fs-home-link {
+    font-size: 12px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .ov-body {
+    width: 92%;
+    padding-top: 22px;
+  }
+  .ov-intro h1 {
+    font-size: clamp(21px, 5.6vw, 30px);
+  }
+  .ov-intro p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin-top: 9px;
+    text-wrap: pretty;
+  }
+  .ov-journey {
+    display: block;
+    margin: 12px auto;
+    max-width: 470px;
+  }
+  .ov-journey li {
+    max-width: none;
+  }
+  .ov-journey button {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    padding: 5px;
+  }
+  .ov-art {
+    flex: 0 0 24%;
+    margin: 0;
+  }
+  .ov-more {
+    display: block;
+    flex-shrink: 0;
+    color: #7489a3;
+    margin-left: auto;
+  }
+  .ov-journey h2 {
+    font-size: 16px;
+    justify-content: start;
+    margin: 0 0 4px;
+  }
+  .ov-journey p {
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: none;
+    text-wrap: pretty;
+  }
+  .ov-route li:not(:last-child):after {
+    top: 100%;
+    left: calc(12% - 6px);
+    width: 20px;
+    height: 8px;
+    transform: rotate(90deg) translateX(-50%);
+  }
+  .ov-chapters button {
+    font-size: 14px;
+    padding: 12px 9px;
+    gap: 6px;
+  }
+  .ov-chapters small {
+    display: none;
+  }
+  .ov-chapters svg {
+    margin-left: auto;
+  }
+  .ov-actions {
+    margin-top: 10px;
+    gap: 10px;
+  }
+  .ov-actions button {
+    font-size: 15px;
+    padding: 11px 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-art {
+    transition: none;
+  }
+  .ov-route li:not(:last-child):after,
+  .fs-eyes,
+  .fs-sound,
+  .fs-boxes,
+  .fs-playhead {
+    animation: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 810px) {
+  .ov-body {
+    padding-top: 24px;
+  }
+  .ov-journey,
+  .ov-chapters {
+    margin-top: 20px;
+  }
+  .ov-actions {
+    margin-top: 15px;
+  }
+  .ov-art {
+    width: min(81%, 22vh);
+  }
+}
+.ov-journey h2,
+.ov-journey p,
+.ov-body h1 {
+  overflow-wrap: anywhere;
+}

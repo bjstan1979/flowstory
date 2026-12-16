@@ -1,0 +1,606 @@
+import { storyboard } from '../shared/storyboard';
+import { FileCode2 } from 'lucide-react';
+import { direct } from '../schema/direction';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  Layers,
+  FolderOpen,
+  Undo2,
+  Redo2,
+  Play,
+  Download,
+  Plus,
+  Copy,
+  ChevronUp,
+  ChevronDown,
+  Trash2,
+  FileJson,
+  FileVideo,
+  X,
+  Music2,
+  Clapperboard,
+  History,
+  Check,
+  VolumeX,
+  FilePlus2,
+} from 'lucide-react';
+import { withAutoScenes } from '../schema/actions';
+import { validateExplainerSpec, type ExplainerSpec } from '../schema/explainer';
+import { playerHtml } from '../shared/html';
+import { StationArt } from '../player/components/StationArt';
+import '../player/styles.css';
+import {
+  addShot,
+  bundleFor,
+  importStory,
+  pairBounds,
+  reorder,
+  sceneTarget,
+  title,
+  type Project,
+  type Selection,
+} from './project';
+import { Inspector, type Edit, type Tab } from './Inspector';
+import { Preview, marks, type Monitor } from './Preview';
+import './studio.css';
+
+const decode = (id: string) =>
+  new TextDecoder().decode(
+    Uint8Array.from(atob(document.getElementById(id)!.textContent!), (c) => c.charCodeAt(0)),
+  );
+const template = decode('studio-player');
+const sample = importStory(decode('studio-demo'));
+for (const act of sample.spec.acts)
+  act.steps.forEach((step, i) => {
+    if (!step.animation) return;
+    const d = direct(step.animation);
+    if (i === 2) {
+      d.camera = 'push';
+      d.zoom = 1.25;
+      d.actors[0].y = 120;
+      d.actors[2].y = 120;
+      d.actors[1].y = 212;
+    }
+    if (i === 3) {
+      d.camera = 'pull';
+      d.zoom = 1.32;
+      d.actors.forEach((a, i) => (a.y = 238 - i * 66));
+    }
+    step.animation.direction = d;
+  });
+const storageKey = 'flowstory.studio.v5';
+type Frame = Selection & { doc: Project };
+function initial(doc: Project): Frame {
+  const first = doc.spec.acts[0].steps.findIndex((step) => step.animation);
+  return { doc, a: 0, s: Math.max(0, first) };
+}
+function blank(): Project {
+  const spec: ExplainerSpec = {
+    version: '1.0',
+    project: {
+      title: '新故事',
+      tagline: '流程讲解',
+      audience: '所有读者',
+      summary: '在这里介绍你的项目。',
+    },
+    acts: [
+      {
+        id: 'act-1',
+        title: '第一幕',
+        summary: '故事概览',
+        subtitle: '一个任务的三个环节',
+        edges: [],
+        stations: [
+          {
+            id: 'station-1',
+            metaphorTitle: '处理中心',
+            roleBadge: '处理员',
+            icon: 'brain',
+            color: 'purple',
+            summary: '将输入材料转换为结果。',
+            detail: {
+              analogy: '就像一间小工厂，原料从一端进入，成品从另一端送出。',
+              internalSteps: [
+                { title: '接收材料', description: '收取输入。' },
+                { title: '转换内容', description: '按规则处理。' },
+                { title: '输出结果', description: '展示成果。' },
+              ],
+            },
+          },
+        ],
+        steps: [
+          {
+            id: 'step-1',
+            narration: '我们一起看看，材料是怎样变成结果的。',
+            focus: { type: 'station', stationId: 'station-1' },
+          },
+        ],
+      },
+    ],
+  };
+  const prepared = withAutoScenes(spec);
+  const anim = prepared.acts[0].steps[0].animation!;
+  anim.direction = direct(anim);
+  return { spec: prepared, tracks: {} };
+}
+function download(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function saved(): Frame | null {
+  try {
+    const value = localStorage.getItem(storageKey);
+    if (!value) return null;
+    const restored = JSON.parse(value);
+    if (
+      !validateExplainerSpec(restored.doc.spec).ok ||
+      !restored.doc.spec.acts[restored.a]?.steps[restored.s]
+    )
+      return null;
+    return restored;
+  } catch {
+    return null;
+  }
+}
+function Studio() {
+  const [frame, setFrame] = useState<Frame>(
+    () => saved() ?? { doc: sample, a: 0, s: Math.min(4, sample.spec.acts[0].steps.length - 1) },
+  );
+  const { doc, a, s } = frame;
+  const spec = doc.spec,
+    act = spec.acts[a],
+    step = act.steps[s];
+  const [beat, setBeat] = useState(1);
+  const [tab, setTab] = useState<Tab>(step.animation?.direction ? '导演' : '动作');
+  const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
+  const [notice, setNotice] = useState('');
+  const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
+  const [past, setPast] = useState<Frame[]>([]),
+    [future, setFuture] = useState<Frame[]>([]);
+  const source = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null),
+    monitor = useRef<Monitor>(null);
+  const lastEdit = useRef<{ field: Element | null; time: number } | null>(null);
+  const current = useRef(frame);
+  current.current = frame;
+  const bundle = useMemo(() => bundleFor(doc), [doc]);
+  const validation = useMemo(() => validateExplainerSpec(spec), [spec]);
+  const count = Object.keys(bundle.audioMap).length;
+  const total = spec.acts.reduce((n, a) => n + a.steps.length, 0);
+  const [start, end] = pairBounds(act, s);
+  useEffect(() => {
+    const reveal = () =>
+      document
+        .querySelector('.shot[aria-pressed=true]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    reveal();
+    window.addEventListener('resize', reveal);
+    return () => window.removeEventListener('resize', reveal);
+  }, [a, s, step.id]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (doc === sample && !past.length && !future.length) return;
+    if (!validation.ok) {
+      setStatus('待修正');
+      return;
+    }
+    setStatus('保存中');
+    const persist = () => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(frame));
+        setStatus('已存本地');
+      } catch {
+        setStatus('草稿未保存，请导出');
+      }
+    };
+    const timer = setTimeout(persist, 350);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', persist);
+    };
+  }, [frame, validation]);
+  useEffect(() => {
+    if (modal) {
+      setNotice('');
+      monitor.current?.pause();
+      dialog.current?.showModal();
+    } else dialog.current?.close();
+  }, [modal]);
+  useEffect(() => {
+    if (notice) {
+      const timer = setTimeout(() => setNotice(''), 3800);
+      return () => clearTimeout(timer);
+    }
+  }, [notice]);
+  function open(next: Frame) {
+    lastEdit.current = null;
+    monitor.current?.pause();
+    setFrame(next);
+    monitor.current?.seek(marks[1]);
+    setBeat(1);
+    setTab(next.doc.spec.acts[next.a].steps[next.s].animation?.direction ? '导演' : '动作');
+    setModal(null);
+  }
+  function commit(next: Frame, typing = false) {
+    const field = document.activeElement,
+      now = performance.now();
+    if (
+      !typing ||
+      !lastEdit.current ||
+      lastEdit.current.field !== field ||
+      now - lastEdit.current.time > 800
+    ) {
+      setPast((items) => [...items.slice(-49), frame]);
+    }
+    lastEdit.current = typing ? { field, time: now } : null;
+    setFuture([]);
+    setFrame(next);
+  }
+  function change(next: Project) {
+    const f = initial(next);
+    commit(f);
+    open(f);
+  }
+  function undo() {
+    if (past.length) {
+      setFuture([frame, ...future]);
+      setPast(past.slice(0, -1));
+      open(past.at(-1)!);
+    }
+  }
+  function redo() {
+    if (future.length) {
+      setPast([...past, frame]);
+      setFuture(future.slice(1));
+      open(future[0]);
+    }
+  }
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (modal || (!e.ctrlKey && !e.metaKey) || e.isComposing) return;
+      if (e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+      if (e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+      }
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setModal('export');
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  });
+  const clone = (): Project => ({ spec: structuredClone(doc.spec), tracks: { ...doc.tracks } });
+  const edit: Edit = (fn) => {
+    if (current.current !== frame) {
+      setNotice('镜头已改变，请重新选择文件。');
+      return;
+    }
+    const next = clone(),
+      na = next.spec.acts[a];
+    fn(next, na, na.steps[s]);
+    commit({ ...frame, doc: next }, document.activeElement?.matches('input:not([type=file]),textarea'));
+  };
+  function choose(i: number) {
+    if (tab !== '导演') setTab('动作');
+    setBeat(i);
+    monitor.current?.seek(marks[i]);
+  }
+  function modify(command: 'add' | 'copy' | 'delete' | number) {
+    const next = clone(),
+      na = next.spec.acts[a];
+    let index = s;
+    if (command === 'add') index = addShot(na, s);
+    else if (command === 'delete') {
+      const removed = na.steps.splice(start, end - start);
+      for (const t of removed) delete next.tracks[na.id + ':' + t.id];
+      index = Math.min(start, na.steps.length - 1);
+    } else if (command === 'copy') {
+      const copy = structuredClone(na.steps.slice(start, end));
+      for (const item of copy) {
+        const original = next.tracks[na.id + ':' + item.id];
+        do {
+          item.id += '-copy';
+        } while (na.steps.some((t) => t.id === item.id));
+        if (original) next.tracks[na.id + ':' + item.id] = original;
+      }
+      na.steps.splice(end, 0, ...copy);
+      index = end;
+    } else index = reorder(na, s, command);
+    const target = { a, s: index, doc: next };
+    commit(target);
+    open(target);
+  }
+  async function fromCode(files: File[]) {
+    try {
+      if (files.some((f) => !/[.](?:[mc]?js|jsx|tsx?)$/i.test(f.name)))
+        throw Error('请选择 JS、TS、JSX 或 TSX 源码文件。');
+      if (files.reduce((n, f) => n + f.size, 0) > 2000000)
+        throw Error('请分批选择源码，每批最多 2 MB。');
+      const spec = storyboard(
+        await Promise.all(files.map(async (f) => ({ name: f.name, source: await f.text() }))),
+      );
+      change({ spec, tracks: {} });
+      setNotice('已生成 ' + spec.acts[0].steps.length + ' 个镜头，请核对动作和旁白。');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '无法解析源码');
+    }
+  }
+  async function load(file: File) {
+    try {
+      const next = importStory(await file.text());
+      change(next);
+      setNotice('已导入 ' + next.spec.project.title);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '无法打开文件');
+    }
+  }
+  const filename = spec.project.title.replace(/[\\/:*?"<>|]/g, '-').slice(0, 65) || 'FlowStory';
+  const html = useMemo(
+    () =>
+      modal === 'preview' && validation.ok
+        ? playerHtml(template, { ...bundle, spec: validation.data })
+        : '',
+    [modal, bundle, validation],
+  );
+  function exportFile(kind: 'json' | 'html' | 'silent') {
+    if (!validation.ok) return;
+    const data = { ...bundle, spec: validation.data };
+    if (kind === 'json')
+      download(filename + '.json', JSON.stringify(data.spec, null, 2), 'application/json');
+    else {
+      if (kind === 'silent') {
+        data.audioMap = {};
+        data.meta = { ...data.meta, hasAudio: false };
+      }
+      download(
+        filename + (kind === 'silent' ? '-字幕' : '') + '.html',
+        playerHtml(template, data),
+        'text/html',
+      );
+    }
+    setModal(null);
+    setNotice('已提交浏览器下载，可在下载列表查看。');
+  }
+  return (
+    <div
+      className="studio"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const dropped = e.dataTransfer.files[0];
+        if (dropped && /\.([mc]?js|tsx?|jsx)$/i.test(dropped.name))
+          void fromCode([...e.dataTransfer.files]);
+        else if (dropped) void load(dropped);
+      }}
+    >
+      <header className="top">
+        <div className="logo">
+          <Layers size={23} />
+          FlowStory <em>Studio</em> <small>V5</small>
+        </div>
+        <button onClick={() => setModal('open')}>
+          <FolderOpen size={17} />
+          打开
+        </button>
+        <button aria-label="撤销" title="撤销 Ctrl+Z" disabled={!past.length} onClick={undo}>
+          <Undo2 size={17} />
+        </button>
+        <button aria-label="重做" title="重做 Ctrl+Y" disabled={!future.length} onClick={redo}>
+          <Redo2 size={17} />
+        </button>
+        <strong>{spec.project.title}</strong>
+        <span className="draft">
+          {status === '已存本地' && <Check size={13} />}
+          {status}
+        </span>
+        <button className="outline" disabled={!validation.ok} onClick={() => setModal('preview')}>
+          <Play size={14} />
+          完整预览
+        </button>
+        <button className="primary" disabled={!validation.ok} onClick={() => setModal('export')}>
+          <Download size={16} />
+          导出
+        </button>
+      </header>
+      <div className="workspace">
+        <aside className="shots">
+          <div className="panel-head">
+            <Clapperboard size={17} />
+            镜头列表 <small>{total}</small>
+            <button title="新增镜头" aria-label="新增镜头" onClick={() => modify('add')}>
+              <Plus size={18} />
+            </button>
+          </div>
+          <div className="shot-list">
+            {spec.acts.map((part, i) => (
+              <section key={part.id}>
+                <h3>
+                  第 {i + 1} 幕　{part.title.replace(/^第\d+幕[：:]\s*/, '')}
+                </h3>
+                {part.steps.map((item, j) => {
+                  const st = sceneTarget(part, item);
+                  return (
+                    <button
+                      key={item.id}
+                      className="shot"
+                      aria-pressed={i === a && j === s}
+                      onClick={() => open({ doc, a: i, s: j })}
+                    >
+                      <span className="thumb">
+                        {st ? <StationArt station={st} /> : <Layers size={23} />}
+                      </span>
+                      <div>
+                        <small>
+                          {String(j + 1).padStart(2, '0')}　
+                          {item.animation
+                            ? '三段动画'
+                            : item.focus.type === 'overview'
+                              ? '全景'
+                              : '场景'}{' '}
+                          {bundle.audioMap[part.id + ':' + item.id] ? (
+                            <Music2 size={12} />
+                          ) : (
+                            <VolumeX size={12} />
+                          )}
+                        </small>
+                        <strong>{title(item)}</strong>
+                      </div>
+                    </button>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+          <div className="shot-actions">
+            <button aria-label="上移" title="上移" disabled={!start} onClick={() => modify(-1)}>
+              <ChevronUp size={18} />
+            </button>
+            <button
+              aria-label="下移"
+              title="下移"
+              disabled={end === act.steps.length}
+              onClick={() => modify(1)}
+            >
+              <ChevronDown size={18} />
+            </button>
+            <button aria-label="复制镜头" title="复制镜头" onClick={() => modify('copy')}>
+              <Copy size={16} />
+            </button>
+            <button
+              aria-label="删除镜头"
+              title="删除镜头"
+              disabled={end - start === act.steps.length}
+              onClick={() => modify('delete')}
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        </aside>
+        <Preview
+          key={a + ':' + s + ':' + step.id}
+          bundle={bundle}
+          a={a}
+          s={s}
+          beat={beat}
+          onBeat={choose}
+          onPhase={setBeat}
+          onMove={(i, pos) => {
+            edit((_, a, s) => Object.assign(s.animation!.direction!.actors[i], pos));
+            setTab('导演');
+            setBeat(i);
+            monitor.current?.seek(marks[i]);
+          }}
+          monitor={monitor}
+        />
+        <Inspector {...{ doc, act, step, beat, tab, setTab, choose, edit }} error={setNotice} />
+      </div>
+      {!validation.ok && (
+        <div role="alert" className="issue">
+          请检查必填内容　{validation.errors[0].path} · {validation.errors[0].message}
+        </div>
+      )}
+      <input
+        ref={file}
+        type="file"
+        accept=".html,.json,.htm"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void load(f);
+          e.target.value = '';
+        }}
+      />
+      <input
+        type="file"
+        multiple
+        ref={source}
+        hidden
+        accept=".js,.ts,.jsx,.tsx,.mjs,.cjs"
+        onChange={(e) => {
+          if (e.target.files?.length) void fromCode([...e.target.files]);
+          e.target.value = '';
+        }}
+      />
+      <dialog ref={dialog} className={modal === 'preview' ? 'full' : ''} onCancel={() => setModal(null)}>
+        <div className="dialog-head">
+          <strong>
+            {modal === 'preview' ? '完整预览' : modal === 'open' ? '打开项目' : '导出作品'}
+          </strong>
+          <button aria-label="关闭" onClick={() => setModal(null)}>
+            <X size={20} />
+          </button>
+        </div>
+        {modal === 'preview' && <iframe title="作品预览" srcDoc={html} sandbox="allow-scripts" />}
+        {modal === 'open' && (
+          <div className="options">
+            <button onClick={() => file.current?.click()}>
+              <FolderOpen />
+              导入 JSON 或 FlowStory 网页<small>也可以拖放文件。导入网页可保留内嵌音轨。</small>
+            </button>
+            <button onClick={() => change(blank())}>
+              <FilePlus2 />
+              新建空白项目<small>从一个可编辑的三段动画开始</small>
+            </button>
+            <button onClick={() => change(sample)}>
+              <History />
+              载入新闻看板示例<small>收稿、分类、评分、去重、展示</small>
+            </button>
+            <button
+              onClick={() => {
+                change({ ...doc, spec: withAutoScenes(spec) });
+              }}
+            >
+              <Layers />
+              自动编排当前剧本<small>只补齐未指定动画的镜头</small>
+            </button>
+            <button onClick={() => source.current?.click()}>
+              <FileCode2 />
+              从源码生成分镜<small>本地解析 JS / TS，可多选。最多展示五个顶层函数。</small>
+            </button>
+            <p>本地只保留最近一份草稿。切换前建议导出网页留存。</p>
+          </div>
+        )}
+        {modal === 'export' && (
+          <div className="options">
+            <p>
+              {total} 个镜头 · {count} 段配音 · {total - count} 个纯字幕镜头
+            </p>
+            <button onClick={() => exportFile('html')}>
+              <FileVideo />
+              交互网页 HTML<small>包含有效配音，可离线播放或再次导入编辑器</small>
+            </button>
+            <button onClick={() => exportFile('silent')}>
+              <VolumeX />
+              纯字幕网页<small>移除全部音轨，按字幕长度计时</small>
+            </button>
+            <button onClick={() => exportFile('json')}>
+              <FileJson />
+              剧本 JSON<small>仅保存结构和文字，供 CLI 编译和重新配音</small>
+            </button>
+          </div>
+        )}
+        {modal && notice && <p role="alert">{notice}</p>}
+      </dialog>
+      {notice && !modal && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById('root')!).render(<Studio />);
