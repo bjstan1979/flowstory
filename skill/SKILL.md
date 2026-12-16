@@ -24,6 +24,18 @@ description: 为代码仓库、新项目或业务流程制作 FlowStory 分层�
 - guide 独立讲清一个例子。question 是读者关心的结果，situation 给出人物和限制。用三到五个变化跟踪同一件东西，before、after 是可见状态，why 用一句话说清触发变化的规则。每步连回真实 actId 和 stationId。导演稿用 story 和 station-1 等编号。保留所有完整场景和分支。
 - quiz 换一个条件让读者预测，两个合理选项，correct 是 0 或 1。explanation 解释因果，takeaway 回答开头的问题。避免术语堆叠，数字注明来源或说明是例子。旁白一次解释一个变化，图片标签尽量短。
 
+## 为关键机制原创动画
+
+先找一个单靠箭头说不清的因果，例如两项都完成才能放行、同一条意见退回原工位、没有变化就提前结束。挑一个真实任务，用动作表现规则。画面说明与旁白同步，举例中的假设和实际规则分开。对象的状态、位置或去向应让人静音时也能回答“为什么”。优先用 stage 讲这些关键机制，普通站点可按下一节编排。
+
+参考 SKILL/../examples/director-plan.json 的「网页装配台」和 SKILL/../src/schema/stage.ts。导演稿在 scenes[i] 写 stage，原生稿在 scene 为 sequence 的 step.animation 写 stage，不同时填 visual 或 direction。保留 title 和三个 beats 作为解说段落，画面里的对象和事件数量独立。只写数据，不写脚本。
+
+- stage.objects 按从背景到前景的顺序排列。每个对象有唯一 id、中心 x/y、shape。画布 600 × 336，常用宽高 152 × 58。shape 可用 card、meter、box、disc、diamond、text 或 polygon。polygon 用 points 指定至少三个局部坐标对，各分量在 0 到 1 之间。
+- 可选 label、glyph、color、width、height、scale、turn（度）、opacity、progress。glyph 取 GLYPHS，颜色取 ACCENT_COLORS。标签尽量少于七字。meter 的 progress、透明度取 0 到 1。
+- 每个对象的 keys 按 at 从 0 到 1000 严格递增，约在 300、700 切换解说段。只写要变的属性。位置、大小比例、透明度、旋转和进度分别插值。要等到某一刻才开始移动，就在那一刻给出未移动的位置。目标帧 ease 可取 smooth、linear 或 hold。文字、图标、颜色到点切换。
+- stage.links 用 from、to 引用对象，start < end 指定传递时间。可选 color、label 和 via 二次贝塞尔控制点 [x,y]。连线只表达视觉关系，仍须保留项目真实 edges。不要让传递早于前置事件。不同对象的动画可以重叠。
+- 用 validate 检查字段、引用和时序。浏览器跳到关键帧前后，检查遮挡、截字、流向和旁白。用手机宽度再看一次。审查时间先后是否忠实于实际代码。
+
 ## 逐站设计下钻画面
 
 先问“这里发生了什么独特的变化”。总指挥把一件事拆成多张卡，工位让几条进度同时推进，汇报把多路结果收成一份。避免反复画“起点、角色、送往下一站”。同一对象在不同站点保持同名，示意数量要标明。给站点和边的目标都检查一次。

@@ -115,7 +115,92 @@
             "单文件网页"
           ]
         }
-      ]
+      ],
+      "stage": {
+        "objects": [
+          {
+            "id": "shell",
+            "shape": "card",
+            "x": 132,
+            "y": 82,
+            "label": "播放器",
+            "color": "blue",
+            "glyph": "code",
+            "width": 190
+          },
+          {
+            "id": "story",
+            "shape": "card",
+            "x": 132,
+            "y": 168,
+            "label": "剧本",
+            "color": "purple",
+            "glyph": "file",
+            "width": 190
+          },
+          {
+            "id": "sound",
+            "shape": "card",
+            "x": 132,
+            "y": 254,
+            "label": "配音",
+            "color": "orange",
+            "glyph": "chat",
+            "width": 190
+          },
+          {
+            "id": "web",
+            "shape": "meter",
+            "x": 442,
+            "y": 168,
+            "label": "打包中",
+            "color": "blue",
+            "glyph": "gear",
+            "width": 222,
+            "height": 110,
+            "keys": [
+              {
+                "at": 230,
+                "progress": 0.33
+              },
+              {
+                "at": 540,
+                "progress": 0.66
+              },
+              {
+                "at": 875,
+                "progress": 1,
+                "label": "独立网页",
+                "color": "teal",
+                "glyph": "check"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "from": "shell",
+            "to": "web",
+            "start": 0,
+            "end": 230,
+            "color": "blue"
+          },
+          {
+            "from": "story",
+            "to": "web",
+            "start": 250,
+            "end": 540,
+            "color": "purple"
+          },
+          {
+            "from": "sound",
+            "to": "web",
+            "start": 565,
+            "end": 875,
+            "color": "orange"
+          }
+        ]
+      }
     },
     {
       "title": "同步放映厅",

@@ -1,3 +1,4 @@
+import { ACCENT_COLORS, StageSchema } from './stage';
 import { ACTIONS } from './actions';
 import { LESSONS, type Lesson } from './lessons';
 import { z } from 'zod';
@@ -23,7 +24,7 @@ export const METAPHOR_ICONS = [
 
 export type MetaphorIconName = (typeof METAPHOR_ICONS)[number];
 
-export const ACCENT_COLORS = ['orange', 'teal', 'blue', 'purple', 'amber', 'rose'] as const;
+export { ACCENT_COLORS };
 
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
@@ -127,6 +128,7 @@ export const VISUALS = [
 ] as const;
 
 export const AnimationSchema = z.object({
+  stage: StageSchema.optional(),
   visual: z.enum(VISUALS).optional(),
   title: label,
   direction: DirectionSchema.optional(),
@@ -327,6 +329,8 @@ export function validateExplainerSpec(input: unknown): ValidationResult {
           path: `${actPath}.steps[${stepIdx}].animation`,
           message: 'A sequence scene and its animation must be provided together.',
         });
+      if (step.animation?.stage && (step.animation.visual || step.animation.direction))
+        errors.push({ path: focusPath.replace(/focus$/, 'animation.stage'), message:'自定义舞台不能同时指定 visual 或 direction' });
       if (step.scene === 'sequence') {
         if (type === 'overview')
           errors.push({ path: focusPath, message: 'A sequence needs a station or edge target.' });

@@ -36,7 +36,7 @@ def check(browser, file, width):
             expect(page.locator('#fs-scrub')).to_have_value('890')
             page.get_by_role('button', name='返回全景').click()
     assert not errors, errors
-    assert seen == {s['animation']['visual'] for a in spec['acts'] for s in a['steps'] if s.get('animation')}
+    assert seen == {('custom' if s['animation'].get('stage') else s['animation']['visual']) for a in spec['acts'] for s in a['steps'] if s.get('animation')}
     print(file, width, len(seen), 'visuals OK', flush=True)
     page.close()
 

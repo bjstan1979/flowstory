@@ -1,3 +1,4 @@
+import { StageEditor } from './StageEditor';
 import { direct } from '../schema/direction';
 import type { Direction } from '../schema/explainer';
 import { useRef } from 'react';
@@ -89,6 +90,7 @@ export function Inspector({
   choose,
   edit,
   error,
+  seek,
 }: {
   selected: number;
   doc: Project;
@@ -99,6 +101,7 @@ export function Inspector({
   setTab: (tab: Tab) => void;
   choose: (i: number) => void;
   edit: Edit;
+  seek: (time: number) => void;
   error: (msg: string) => void;
 }) {
   const targets = doc.spec.acts.flatMap((a, index) =>
@@ -149,7 +152,17 @@ export function Inspector({
       </nav>
       <section className="fields" key={tab + step.id}>
         {tab === '导演' &&
-          (anim && direction && actor ? (
+          (anim?.stage ? (
+            <StageEditor
+              stage={anim.stage}
+              seek={seek}
+              update={(next) =>
+                edit((_, a, s) => {
+                  s.animation!.stage = next;
+                })
+              }
+            />
+          ) : anim && direction && actor ? (
             <>
               <label className="field">
                 <span>运镜方式</span>
@@ -241,6 +254,32 @@ export function Inspector({
             </>
           ) : anim ? (
             <>
+              <p>自定义舞台支持多个对象、独立关键帧和路径。可粘贴 Agent 写好的舞台 JSON。</p>
+              <button
+                className="wide"
+                onClick={() =>
+                  edit((_, a, s) => {
+                    const animation = s.animation!;
+                    delete animation.visual;
+                    animation.stage = {
+                      objects: animation.beats.map((b, i) => ({
+                        id: 'item' + i,
+                        shape: 'card',
+                        x: 98 + i * 202,
+                        y: 168,
+                        label: b.items[0].slice(0, 12),
+                        color: ACCENT_COLORS[i],
+                      })),
+                      links: [
+                        { from: 'item0', to: 'item1', start: 100, end: 450 },
+                        { from: 'item1', to: 'item2', start: 520, end: 910 },
+                      ],
+                    };
+                  })
+                }
+              >
+                新建自定义舞台
+              </button>
               <p>把三个动作呈现为可拖动的角色，原有文字与配音会保留。</p>
               <button
                 className="wide"
@@ -260,7 +299,7 @@ export function Inspector({
                 value={anim.title}
                 onChange={(v) => edit((_, a, s) => (s.animation!.title = v))}
               />
-              {!direction && (
+              {!direction && !anim.stage && (
                 <label className="field">
                   <span>演示方式</span>
                   <select
@@ -287,7 +326,9 @@ export function Inspector({
                   </button>
                 ))}
               </div>
-              {anim.visual && !direction ? (
+              {anim.stage ? (
+                <p>在「导演」中编辑舞台对象、路径和关键帧。</p>
+              ) : anim.visual && !direction ? (
                 <p>演示画面由上方的演示方式决定。选择“三段动作”可逐段设置动作类型。</p>
               ) : (
                 <label className="field">
@@ -319,12 +360,14 @@ export function Inspector({
                 value={b.caption}
                 onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].caption = v))}
               />
-              <Field
-                area
-                label="图中标签 · 每行一个，最多三行"
-                value={b.items.join('\n')}
-                onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].items = lines(v)))}
-              />
+              {!anim.stage && (
+                <Field
+                  area
+                  label="图中标签 · 每行一个，最多三行"
+                  value={b.items.join('\n')}
+                  onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].items = lines(v)))}
+                />
+              )}
               <div className="swap">
                 {[-1, 1].map((delta) => (
                   <button

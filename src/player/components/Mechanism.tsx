@@ -1,3 +1,4 @@
+import { StageDrawing } from './StageDrawing';
 import type { CSSProperties } from 'react';
 import {
   ArrowRight,
@@ -465,7 +466,7 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
     <section
       className="mechanism"
       aria-label={animation.title}
-      data-visual={visual}
+      data-visual={animation.stage ? 'custom' : visual}
       style={{ '--tone': badgeText, '--wash': tint } as CSSProperties}
     >
       <div className="mechanism-route">
@@ -493,7 +494,7 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
           role="img"
           aria-label={beats[phase].caption}
         >
-          {drawing()}
+          {animation.stage ? <StageDrawing stage={animation.stage} time={t}/> : drawing()}
         </svg>
         <div className="mechanism-list">
           {beats.map((beat, i) => (

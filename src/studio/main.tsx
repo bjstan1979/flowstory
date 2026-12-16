@@ -177,7 +177,7 @@ function Studio() {
     step = act.steps[s];
   const [selected, setSelected] = useState(1);
   const [beat, setBeat] = useState(1);
-  const [tab, setTab] = useState<Tab>(step.animation?.direction ? '导演' : '动作');
+  const [tab, setTab] = useState<Tab>(step.animation?.stage || step.animation?.direction ? '导演' : '动作');
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
@@ -248,7 +248,8 @@ function Studio() {
     monitor.current?.seek(marks[1]);
     setSelected(1);
     setBeat(1);
-    setTab(next.doc.spec.acts[next.a].steps[next.s].animation?.direction ? '导演' : '动作');
+    const animation=next.doc.spec.acts[next.a].steps[next.s].animation;
+    setTab(animation?.stage || animation?.direction ? '导演' : '动作');
     setModal(null);
   }
   function commit(next: Frame, typing = false) {
@@ -287,6 +288,7 @@ function Studio() {
   }
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement && e.target.dataset.stageDraft) return;
       if (modal || (!e.ctrlKey && !e.metaKey) || e.isComposing) return;
       if (e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -481,7 +483,7 @@ function Studio() {
                       <div>
                         <small>
                           {String(j + 1).padStart(2, '0')}　
-                          {item.animation
+                          {item.animation?.stage ? '自定义舞台' : item.animation
                             ? '三段动画'
                             : item.focus.type === 'overview'
                               ? '全景'
@@ -554,6 +556,7 @@ function Studio() {
         <Inspector
           selected={selected}
           {...{ doc, act, step, beat, tab, setTab, choose, edit }}
+          seek={t=>monitor.current?.seek(t)}
           error={setNotice}
         />
       </div>

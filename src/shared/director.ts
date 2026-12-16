@@ -1,3 +1,4 @@
+import { GLYPHS } from '../schema/stage';
 import { z } from 'zod';
 import { direct } from '../schema/direction';
 import { ACTIONS } from '../schema/actions';
@@ -24,7 +25,8 @@ const scene = z.object({
   file: text,
   symbol: text,
   visual: AnimationSchema.shape.visual,
-  camera: z.enum(['follow', 'wide', 'push', 'pull']),
+  stage: AnimationSchema.shape.stage,
+  camera: z.enum(['follow', 'wide', 'push', 'pull']).default('wide'),
   beats: AnimationSchema.shape.beats,
 });
 const plan = z.object({
@@ -49,6 +51,31 @@ export function directorPrompt(files: Source[]) {
     '面向没有编程背景的普通大众，按项目的真实用途选例子，用平等自然的成人口吻。理解难度以高中生能复述为准，避免为了降低难度而套用校园场景。先讲看得见的变化，再讲原因，必要术语随用随解释。',
     '保留完整的场景和分支。guide.steps 只选 3 到 5 个关键变化，追踪同一实例，stationId 用 station- 加场景编号，正确答案从 0 计数。请设计多个场景，每个场景恰好三个动作，旁白 25 至 70 字，图中标签简短。引用实际文件名和源码中存在的符号。links 按真实数据流连接场景，编号从 1 开始。',
     '按每站真实机制设计动作，禁止连续套用起点、角色、送往下一站。可选 visual 代替运镜，三个 beats 的首个 item 分别标示图中的三个对象，每项不超过六个字。divide 在第二段列出分支，collect 在第一段列出来源。没有合适机制时省略 visual。',
+    '遇到并行后等待、回流、状态联动等具体因果，优先在 scene 上原创 stage，省略 visual 和 camera。不要强行把每一站套成三件物品。beats 仍然是三段解说，舞台可以有更多动作。不要输出可执行代码。',
+    'stage.objects 按图层从后到前。坐标为中心，画布 600×336，shape 可取 card、meter、box、text、disc、diamond、polygon。可设置 width、height、glyph、color、label、progress、opacity、turn、scale。polygon 需 points 为 0 到 1 的局部坐标对。keys 按 at 递增，时间 0 到 1000，解说分界约 300、700。数字属性补间，label、glyph、color 到点切换。links 的 from 和 to 引用对象 id，start、end 控制传递时间，via 可填贝塞尔控制点 [x,y]。',
+    '原创舞台示例 ' +
+      JSON.stringify({
+        objects: [
+          {
+            id: 'job',
+            shape: 'meter',
+            x: 128,
+            y: 168,
+            label: '准备材料',
+            keys: [{ at: 500, progress: 1, label: '材料齐备' }],
+          },
+          {
+            id: 'gate',
+            shape: 'card',
+            x: 450,
+            y: 168,
+            label: '等待',
+            glyph: 'lock',
+            keys: [{ at: 800, label: '放行', glyph: 'open', color: 'teal' }],
+          },
+        ],
+        links: [{ from: 'job', to: 'gate', start: 500, end: 800 }],
+      }),
     '每个场景按此结构填写，示例中 beats 的三个动作均需展开。',
     JSON.stringify({
       format: 'FlowStory-Director-1',
@@ -98,6 +125,8 @@ export function directorPrompt(files: Source[]) {
     }),
     '可用值 ' +
       JSON.stringify({
+        glyph: GLYPHS,
+        color: ACCENT_COLORS,
         visual: VISUALS,
         action: ACTIONS,
         icon: METAPHOR_ICONS,
@@ -131,7 +160,9 @@ export function compilePlan(input: unknown, files?: Source[]) {
     if (files && !files.some((f) => f.name === s.file && f.source.includes(s.symbol)))
       throw Error('无法核对源码引用 ' + s.file + ' · ' + s.symbol);
     const animation: AnimationSpec = { title: s.title, beats: s.beats };
-    if (s.visual) animation.visual = s.visual;
+    if (s.stage && s.visual) throw Error(s.title + ' 请在 stage 和 visual 中选择一种演示方式');
+    if (s.stage) animation.stage = s.stage;
+    else if (s.visual) animation.visual = s.visual;
     else {
       animation.direction = direct(animation);
       animation.direction.camera = s.camera;

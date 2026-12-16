@@ -573,8 +573,8 @@ export function LessonScene({
   const bars = usePeaks(kind === 'narrate' || kind === 'sync' ? audio : undefined);
   const phase = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const t = reduced ? [0.29, 0.58, 0.88][phase] : time;
-  const panels: Panel[] = animation?.visual
+  const t = reduced ? (animation?.stage ? [0.33,0.64,0.89] : [0.29,0.58,0.88])[phase] : time;
+  const panels: Panel[] = (animation?.visual || animation?.stage)
     ? []
     : kind === 'sequence'
       ? animation!.beats.map((beat, i) => [
@@ -615,7 +615,7 @@ export function LessonScene({
           内部原理
         </button>
       </div>
-      {animation?.visual ? (
+      {(animation?.visual || animation?.stage) ? (
         <Mechanism {...{ act, focus, station, animation, phase, t, onSeek }} />
       ) : (
         <>

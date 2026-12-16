@@ -22,6 +22,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
     for (const step of act.steps) {
       if (step.focus.type === 'overview' || (step.scene && step.scene !== 'sequence')) continue;
       const anim = step.animation;
+      if(anim?.stage) continue;
       const layout = anim?.direction
         ? anim.direction.actors.map((a) => a.icon).join('/')
         : (anim?.visual ?? anim?.beats.map((b) => b.action).join('/') ?? 'network');
