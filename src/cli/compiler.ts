@@ -3,6 +3,7 @@ import { DATA_SCRIPT_PLACEHOLDER, playerHtml } from '../shared/html';
 export { escapeJsonForHtml } from '../shared/html';
 
 import { withAutoScenes } from '../schema/actions';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +16,10 @@ import {
 import { DEFAULT_VOICE, synthesizeSpecAudio, type TtsProvider } from './tts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BUNDLED_TEMPLATE_PATH = path.join(__dirname, 'player-template.html');
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-const DEFAULT_TEMPLATE_PATH = path.join(PROJECT_ROOT, 'dist', 'player-template.html');
+const DEV_TEMPLATE_PATH = path.join(PROJECT_ROOT, 'dist', 'player-template.html');
+const DEFAULT_TEMPLATE_PATH = existsSync(BUNDLED_TEMPLATE_PATH) ? BUNDLED_TEMPLATE_PATH : DEV_TEMPLATE_PATH;
 
 export class SpecValidationError extends Error {
   readonly issues: ValidationIssue[];

@@ -221,6 +221,11 @@ export function Overview({
           )}
         </section>
       </dialog>
+      <footer className="ov-credit">
+        <a href="https://github.com/bjstan1979/flowstory" target="_blank" rel="noopener noreferrer">
+          Built with FlowStory
+        </a>
+      </footer>
     </main>
   );
 }

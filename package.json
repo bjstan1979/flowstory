@@ -1,12 +1,46 @@
 {
   "name": "flowstory",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Turn complex codebases into interactive, voice-narrated, high-school-friendly visual explainers.",
+  "license": "MIT",
+  "description": "Turn complex codebases into interactive, voice-narrated, single-file HTML stories with source-code X-Ray.",
+  "homepage": "https://bjstan1979.github.io/flowstory/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bjstan1979/flowstory.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bjstan1979/flowstory/issues"
+  },
+  "keywords": [
+    "codebase",
+    "explainer",
+    "visualization",
+    "ai-agents",
+    "vibe-coding",
+    "storytelling",
+    "single-file-html",
+    "architecture",
+    "developer-tools"
+  ],
+  "bin": {
+    "flowstory": "./dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js",
+    "dist/player-template.html",
+    "examples",
+    "skill",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build:player": "vite build",
+    "build:cli": "esbuild src/cli/index.ts --bundle --platform=node --format=esm --packages=external --banner:js='#!/usr/bin/env node' --outfile=dist/cli.js",
     "build:studio": "npm run build:player && vite build --mode studio",
+    "build": "npm run build:player && npm run build:cli",
+    "prepublishOnly": "npm run build && npm run typecheck && npm test",
     "flowstory": "tsx src/cli/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

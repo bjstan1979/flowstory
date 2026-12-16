@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build player template
+        run: npm run build:player
+
+      - name: Build CLI
+        run: npm run build:cli
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Validate bundled examples
+        run: |
+          node dist/cli.js validate examples/flowstory-self.json
+          node dist/cli.js validate examples/news-dashboard.json
+          node dist/cli.js validate examples/director-plan.json
+          node dist/cli.js validate examples/orca.json

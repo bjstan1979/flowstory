@@ -1,0 +1,1664 @@
+{
+  "acts": [
+    {
+      "edges": [
+        {
+          "from": "order",
+          "id": "d0",
+          "label": "大活",
+          "packetLabel": "大活",
+          "to": "chief"
+        },
+        {
+          "from": "chief",
+          "id": "d1",
+          "label": "拆好的任务卡",
+          "packetLabel": "任务卡",
+          "to": "board"
+        },
+        {
+          "from": "board",
+          "id": "d2",
+          "label": "派工",
+          "packetLabel": "派工单",
+          "to": "stations"
+        },
+        {
+          "from": "stations",
+          "id": "d3",
+          "label": "各路结果",
+          "packetLabel": "结果",
+          "to": "collect"
+        }
+      ],
+      "id": "dispatch",
+      "stations": [
+        {
+          "color": "blue",
+          "detail": {
+            "analogy": "像给装修队下单：要改哪间房、改成什么样，先说清楚，后面才好分工。",
+            "internalSteps": [
+              {
+                "description": "你自己的订阅就能用，Claude Code、Codex 等三十多种命令行助手都支持。",
+                "title": "选一个助手"
+              },
+              {
+                "description": "同一个对话可以在聊天界面和原始终端之间来回切换，不丢上下文。",
+                "title": "聊天或终端"
+              }
+            ]
+          },
+          "icon": "mailroom",
+          "id": "order",
+          "metaphorTitle": "你的工单",
+          "roleBadge": "老板",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "note": "stablyai/orca 仓库说明",
+              "symbol": "Chat or Terminal / Supported Agents"
+            }
+          ],
+          "summary": "你在聊天窗口或终端里，把想做的事说清楚。"
+        },
+        {
+          "color": "orange",
+          "detail": {
+            "analogy": "包工头不亲自砌墙。他看图纸，分活，盯进度，最后把成品交到你手上。",
+            "internalSteps": [
+              {
+                "description": "把一件大活拆成几个互不打架的小任务。",
+                "title": "拆分大活"
+              },
+              {
+                "description": "工人干完、卡住、提问，都先报到总指挥这里。",
+                "title": "盯着工人"
+              }
+            ]
+          },
+          "icon": "compass",
+          "id": "chief",
+          "metaphorTitle": "总指挥",
+          "roleBadge": "包工头",
+          "sourceRefs": [
+            {
+              "file": "skills/orchestration/SKILL.md",
+              "note": "协调者与工人的分工说明",
+              "symbol": "orchestration"
+            },
+            {
+              "file": "README.md",
+              "symbol": "Orchestrate Agents"
+            }
+          ],
+          "summary": "一个助手当总指挥，负责拆活、派活、收活。"
+        },
+        {
+          "color": "purple",
+          "detail": {
+            "analogy": "像工地排班表：先打地基，再砌墙。哪张卡等哪张卡，一眼看清。",
+            "internalSteps": [
+              {
+                "description": "待办、就绪、已派、完成、失败、卡住，每张卡都有明确状态。",
+                "title": "任务有状态"
+              },
+              {
+                "description": "前置任务没完成，后面的卡不会提前开工。",
+                "title": "依赖排顺序"
+              }
+            ]
+          },
+          "icon": "sorting-desk",
+          "id": "board",
+          "metaphorTitle": "任务看板",
+          "roleBadge": "排班表",
+          "sourceRefs": [
+            {
+              "file": "src/cli/orchestration/tasks/task-handlers.ts",
+              "lines": "28–80",
+              "symbol": "ORCHESTRATION_TASK_HANDLERS"
+            }
+          ],
+          "summary": "每个小任务写成一张卡，标明先后和依赖。"
+        },
+        {
+          "color": "teal",
+          "detail": {
+            "analogy": "每个工人一间自己的样板间，在里面随便改。改坏了不影响别人，改好了再合并。",
+            "internalSteps": [
+              {
+                "description": "每个任务开一个独立工作区，配一个工人助手和自己的终端。",
+                "title": "一人一工位"
+              },
+              {
+                "description": "派工时能指定用哪个模型、花多少力气，难活派强将。",
+                "title": "可以换模型"
+              }
+            ]
+          },
+          "icon": "warehouse",
+          "id": "stations",
+          "metaphorTitle": "隔离工位",
+          "roleBadge": "工人",
+          "sourceRefs": [
+            {
+              "file": "src/cli/orchestration/workers/worker-launch-handler.ts",
+              "lines": "35–80",
+              "symbol": "ORCHESTRATION_WORKER_LAUNCH_HANDLER"
+            },
+            {
+              "file": "README.md",
+              "symbol": "Parallel Worktrees"
+            }
+          ],
+          "summary": "每个工人一份独立的代码副本，互不干扰地并行干。"
+        },
+        {
+          "color": "amber",
+          "detail": {
+            "analogy": "各工位把成品摆到交活台，总指挥清点一遍，再向你汇报。",
+            "internalSteps": [
+              {
+                "description": "每个工人完成时正式报到，附上自己的结果。",
+                "title": "逐个报完"
+              },
+              {
+                "description": "总指挥把几路结果收拢成一份汇报，你不用逐个追问。",
+                "title": "汇总汇报"
+              }
+            ]
+          },
+          "icon": "assembly-line",
+          "id": "collect",
+          "metaphorTitle": "交活台",
+          "roleBadge": "验收员",
+          "sourceRefs": [
+            {
+              "file": "skills/orchestration/SKILL.md",
+              "note": "worker_done 与结果回收",
+              "symbol": "orchestration"
+            }
+          ],
+          "summary": "工人干完把结果交回来，总指挥汇总给你。"
+        }
+      ],
+      "steps": [
+        {
+          "focus": {
+            "type": "overview"
+          },
+          "id": "d-start",
+          "narration": "一个 AI 助手一次只能干一件事，开很多个又互相打架。Orca 的办法是组一支队伍，你只对总指挥说话。",
+          "scene": "arrange"
+        },
+        {
+          "focus": {
+            "stationId": "order",
+            "type": "station"
+          },
+          "id": "d-order",
+          "narration": "你先下单，把想做的事说清楚。用的是你自己的订阅，三十多种助手都能进队。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "compose",
+            "title": "你的工单",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "选择常用助手",
+                "caption": "可以使用自己已有的助手订阅。",
+                "items": [
+                  "选助手"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "用习惯的界面交代任务",
+                "caption": "聊天和终端可以切换，对话能接得上。",
+                "items": [
+                  "聊天或终端"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "把需求交给总指挥",
+                "caption": "先说清想改什么、希望得到什么结果。",
+                "items": [
+                  "说清需求"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "chief",
+            "type": "station"
+          },
+          "id": "d-chief",
+          "narration": "接活的是总指挥。它不亲自写代码，专管拆活、派活、收活。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "divide",
+            "title": "总指挥",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "读懂整件事",
+                "caption": "总指挥先收下你交代的目标。",
+                "items": [
+                  "一件大活"
+                ]
+              },
+              {
+                "action": "split",
+                "title": "拆成多张任务卡",
+                "caption": "能各自完成的部分分开派，图中以三张卡为例。",
+                "items": [
+                  "任务 A",
+                  "任务 B",
+                  "任务 C"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "有人卡住就跟进",
+                "caption": "工人完成、提问或遇到困难，都向总指挥报告。",
+                "items": [
+                  "跟踪进度"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "board",
+            "type": "zoom_station"
+          },
+          "id": "d-board",
+          "narration": "比如做一个登录页，页面和接口可以同时开工。页面先做好了，接口还没好，两边还不能一起试。等接口也完成，联调这张卡才会解锁。",
+          "scene": "sequence",
+          "animation": {
+            "title": "任务看板",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "两张卡一起开工",
+                "caption": "假设要做一个登录页，页面和接口可以分别交给两位助手。",
+                "items": [
+                  "前置任务"
+                ]
+              },
+              {
+                "action": "rank",
+                "title": "只完成一张还不够",
+                "caption": "页面先做好了，接口还没好。联调要把两边接起来，所以得等。",
+                "items": [
+                  "等待解锁"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "两张卡都好，才解锁",
+                "caption": "两项前置任务都交齐，联调卡才变成可派工。",
+                "items": [
+                  "后续任务"
+                ]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "heading",
+                  "shape": "text",
+                  "x": 300,
+                  "y": 32,
+                  "label": "登录页 · 三张任务卡",
+                  "color": "blue",
+                  "width": 350
+                },
+                {
+                  "id": "page",
+                  "shape": "meter",
+                  "x": 123,
+                  "y": 108,
+                  "label": "做页面",
+                  "color": "blue",
+                  "glyph": "code",
+                  "width": 206,
+                  "keys": [
+                    {
+                      "at": 285,
+                      "progress": 1,
+                      "color": "teal",
+                      "label": "页面完成",
+                      "glyph": "check"
+                    }
+                  ]
+                },
+                {
+                  "id": "api",
+                  "shape": "meter",
+                  "x": 123,
+                  "y": 248,
+                  "label": "写接口",
+                  "color": "purple",
+                  "width": 206,
+                  "glyph": "database",
+                  "keys": [
+                    {
+                      "at": 655,
+                      "progress": 1,
+                      "color": "teal",
+                      "label": "接口完成",
+                      "glyph": "check",
+                      "ease": "linear"
+                    }
+                  ]
+                },
+                {
+                  "id": "join",
+                  "shape": "disc",
+                  "x": 324,
+                  "y": 178,
+                  "label": "0/2",
+                  "color": "orange",
+                  "width": 66,
+                  "keys": [
+                    {
+                      "at": 410,
+                      "label": "1/2"
+                    },
+                    {
+                      "at": 735,
+                      "label": "2/2",
+                      "color": "teal"
+                    }
+                  ]
+                },
+                {
+                  "id": "test",
+                  "shape": "card",
+                  "x": 492,
+                  "y": 178,
+                  "label": "联调等待",
+                  "color": "amber",
+                  "width": 176,
+                  "glyph": "lock",
+                  "keys": [
+                    {
+                      "at": 870,
+                      "label": "联调就绪",
+                      "glyph": "open",
+                      "color": "teal",
+                      "scale": 1
+                    },
+                    {
+                      "at": 925,
+                      "scale": 1.08
+                    },
+                    {
+                      "at": 1000,
+                      "scale": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "hint",
+                  "shape": "text",
+                  "x": 480,
+                  "y": 249,
+                  "label": "等待两项",
+                  "color": "amber",
+                  "width": 202,
+                  "keys": [
+                    {
+                      "at": 410,
+                      "label": "还差接口"
+                    },
+                    {
+                      "at": 735,
+                      "label": "条件满足",
+                      "color": "teal"
+                    },
+                    {
+                      "at": 870,
+                      "label": "可以派工"
+                    }
+                  ]
+                }
+              ],
+              "links": [
+                {
+                  "from": "page",
+                  "to": "join",
+                  "start": 285,
+                  "end": 410,
+                  "color": "teal",
+                  "via": [
+                    324,
+                    108
+                  ]
+                },
+                {
+                  "from": "api",
+                  "to": "join",
+                  "start": 655,
+                  "end": 735,
+                  "color": "teal",
+                  "via": [
+                    324,
+                    248
+                  ]
+                },
+                {
+                  "from": "join",
+                  "to": "test",
+                  "start": 735,
+                  "end": 870,
+                  "color": "teal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "focus": {
+            "stationId": "stations",
+            "type": "station"
+          },
+          "id": "d-stations",
+          "narration": "每个工人领一张卡，进自己的隔离工位。几个人同时干，改坏了也不连累别人。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "parallel",
+            "title": "隔离工位",
+            "beats": [
+              {
+                "action": "split",
+                "title": "各自领一份代码",
+                "caption": "每个任务都有自己的工作区，图中以三位工人为例。",
+                "items": [
+                  "工位 A"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "在独立终端里工作",
+                "caption": "大家同时改代码，也不会互相覆盖。",
+                "items": [
+                  "工位 B"
+                ]
+              },
+              {
+                "action": "merge",
+                "title": "分别交回结果",
+                "caption": "各人进度可以不同，完成后向总指挥交活。",
+                "items": [
+                  "工位 C"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "edgeId": "d3",
+            "packetText": "结果汇总",
+            "type": "edge"
+          },
+          "id": "d-collect",
+          "narration": "干完的逐个报到，总指挥把几路结果收拢，汇总成一份汇报交给你。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "collect",
+            "title": "交活台",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "工人分别报到",
+                "caption": "每个人交代自己做完了什么。",
+                "items": [
+                  "结果 A",
+                  "结果 B",
+                  "结果 C"
+                ]
+              },
+              {
+                "action": "merge",
+                "title": "总指挥收拢结果",
+                "caption": "把几路成果放到一起核对。",
+                "items": [
+                  "汇总"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "你看一份汇报",
+                "caption": "不用再挨个窗口追问进度。",
+                "items": [
+                  "一份汇报"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "subtitle": "下单、拆活、派工",
+      "summary": "从你开口，到一队工人同时开工",
+      "title": "一件大活怎么分下去"
+    },
+    {
+      "edges": [
+        {
+          "from": "ask",
+          "id": "c0",
+          "label": "拿不准的事",
+          "packetLabel": "请拍板",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "id": "c1",
+          "label": "放行",
+          "packetLabel": "继续干",
+          "to": "watch"
+        },
+        {
+          "from": "watch",
+          "id": "c2",
+          "label": "干完的活",
+          "packetLabel": "待验收",
+          "to": "review"
+        },
+        {
+          "from": "review",
+          "id": "c3",
+          "label": "验收通过",
+          "packetLabel": "出货",
+          "to": "ship"
+        }
+      ],
+      "id": "control",
+      "stations": [
+        {
+          "color": "blue",
+          "detail": {
+            "analogy": "工地上拿不准的尺寸，工人举手问工长，而不是自己瞎猜一个数。",
+            "internalSteps": [
+              {
+                "description": "问题可以问总指挥，也可以直接问你，带选项方便拍板。",
+                "title": "问题有去向"
+              },
+              {
+                "description": "提问后可以等回答，超时了还能接着原来的问题继续等。",
+                "title": "等答复再继续"
+              }
+            ]
+          },
+          "icon": "bell",
+          "id": "ask",
+          "metaphorTitle": "举手提问",
+          "roleBadge": "工人",
+          "sourceRefs": [
+            {
+              "file": "src/cli/orchestration/messages/question-handler.ts",
+              "lines": "39–80",
+              "symbol": "ORCHESTRATION_QUESTION_HANDLER"
+            }
+          ],
+          "summary": "工人拿不准时举手提问，问题送到该回答的人面前。"
+        },
+        {
+          "color": "rose",
+          "detail": {
+            "analogy": "承重墙动不动，先停工等你签字。门不开，后面的活不许抢跑。",
+            "internalSteps": [
+              {
+                "description": "需要拍板的事做成一道门，问题和选项都写在门上。",
+                "title": "决定先挂牌"
+              },
+              {
+                "description": "你给出决定，门打开，被拦住的任务继续推进。",
+                "title": "你批了才开门"
+              }
+            ]
+          },
+          "icon": "security-gate",
+          "id": "gate",
+          "metaphorTitle": "拍板门",
+          "roleBadge": "你",
+          "sourceRefs": [
+            {
+              "file": "src/cli/orchestration/gates/gate-handlers.ts",
+              "lines": "13–80",
+              "symbol": "ORCHESTRATION_GATE_HANDLERS"
+            }
+          ],
+          "summary": "重要决定设一道门，你点头了，活才能往下走。"
+        },
+        {
+          "color": "teal",
+          "detail": {
+            "analogy": "像调度室的大屏幕，每条线亮着自己的灯。哪盏变红，先处理哪盏。",
+            "internalSteps": [
+              {
+                "description": "助手、终端、浏览器、改动对比，可以任意拼在同一屏。",
+                "title": "分屏并排看"
+              },
+              {
+                "description": "每个账号的额度用了多少、什么时候重置，都能看见。",
+                "title": "用量也上墙"
+              }
+            ]
+          },
+          "icon": "switchboard",
+          "id": "watch",
+          "metaphorTitle": "进度墙",
+          "roleBadge": "监工",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Split Anything / Usage & Accounts"
+            }
+          ],
+          "summary": "所有工位排在一面墙上，谁在干、谁卡住，一眼看清。"
+        },
+        {
+          "color": "amber",
+          "detail": {
+            "analogy": "验收时拿红笔在图纸上圈：这一行不对。圈完直接退回施工队，不用开会转述。",
+            "internalSteps": [
+              {
+                "description": "在改动的具体行上留言，意见精确送回对应的助手。",
+                "title": "逐行批注"
+              },
+              {
+                "description": "自动检查没过、评审有意见，都能一键发回让助手修。",
+                "title": "检查失败也送回"
+              }
+            ]
+          },
+          "icon": "filter",
+          "id": "review",
+          "metaphorTitle": "验收桌",
+          "roleBadge": "你",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Review AI Output / Git Integration"
+            }
+          ],
+          "summary": "改动逐行摆在你面前，批注直接发回给工人改。"
+        },
+        {
+          "color": "orange",
+          "detail": {
+            "analogy": "成品打包贴单，附上说明，送进正式仓库的大门。",
+            "internalSteps": [
+              {
+                "description": "根据改动内容起草提交说明和合并请求。",
+                "title": "自动写说明"
+              },
+              {
+                "description": "GitHub 和 Linear 的任务能直接变成一个工位开工。",
+                "title": "任务从工单来"
+              }
+            ]
+          },
+          "icon": "truck",
+          "id": "ship",
+          "metaphorTitle": "出货口",
+          "roleBadge": "发货员",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Git Integration / GitHub & Linear, Native"
+            }
+          ],
+          "summary": "验收通过的改动，整理成提交和合并请求正式出货。"
+        }
+      ],
+      "steps": [
+        {
+          "focus": {
+            "type": "overview"
+          },
+          "id": "c-start",
+          "narration": "队伍开工之后，你不用盯着每一个人。Orca 把管人的事分成三件：提问、拍板、验收。",
+          "scene": "arrange"
+        },
+        {
+          "focus": {
+            "stationId": "ask",
+            "type": "station"
+          },
+          "id": "c-ask",
+          "narration": "工人拿不准就举手提问，问题送到该回答的人面前，不许自己瞎猜。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "dialogue",
+            "title": "举手提问",
+            "beats": [
+              {
+                "action": "publish",
+                "title": "说清卡在哪里",
+                "caption": "工人把拿不准的事提出来。",
+                "items": [
+                  "遇到疑问"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "找能决定的人",
+                "caption": "问题可以交给总指挥，也能直接问你。",
+                "items": [
+                  "给出选项"
+                ]
+              },
+              {
+                "action": "receive",
+                "title": "等到答复再继续",
+                "caption": "即使等到超时，也可以接着等原问题的答复。",
+                "items": [
+                  "得到答复"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "gate",
+            "type": "zoom_station"
+          },
+          "id": "c-gate",
+          "narration": "重要决定设一道拍板门。你点头，门才开，后面的活才能往下走。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "approval",
+            "title": "拍板门",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "列出待决定的事",
+                "caption": "把问题和可选方案摆到你面前。",
+                "items": [
+                  "待决定"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "决定前先停下",
+                "caption": "需要批准的任务不能自行越过这道门。",
+                "items": [
+                  "你来拍板"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "同意后放行",
+                "caption": "你给出许可，被拦住的任务才能继续。",
+                "items": [
+                  "继续执行"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "watch",
+            "type": "station"
+          },
+          "id": "c-watch",
+          "narration": "所有工位排在一面进度墙上，谁在干、谁卡住、额度剩多少，一眼看清。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "monitor",
+            "title": "进度墙",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "多个工位同屏",
+                "caption": "把终端、浏览器和助手窗口放在一起。",
+                "items": [
+                  "终端"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "找出卡住的任务",
+                "caption": "对照进度和改动，不用来回切窗口。",
+                "items": [
+                  "改动对比"
+                ]
+              },
+              {
+                "action": "rank",
+                "title": "顺手查看用量",
+                "caption": "还能查账号剩余额度和重置时间。",
+                "items": [
+                  "账号用量"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "review",
+            "type": "station"
+          },
+          "id": "c-review",
+          "narration": "验收时，你发现登录按钮上有个错别字。直接在写错的那一行，批注该怎么改。意见会发回负责页面的助手，做接口的助手不用返工。",
+          "scene": "sequence",
+          "animation": {
+            "title": "验收桌",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "找到有问题的一行",
+                "caption": "例如，登录按钮的文字写错了。这部分改动来自页面工位。",
+                "items": [
+                  "逐行看改动"
+                ]
+              },
+              {
+                "action": "reject",
+                "title": "把批注钉在这一行",
+                "caption": "在对应行写下修改意见，助手能看清具体要改哪里。",
+                "items": [
+                  "写下批注"
+                ]
+              },
+              {
+                "action": "retry",
+                "title": "只退回对应的工位",
+                "caption": "意见送回页面助手。接口助手的工作不需要一起重做。",
+                "items": [
+                  "退回助手"
+                ]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "diff",
+                  "shape": "card",
+                  "x": 174,
+                  "y": 166,
+                  "label": "",
+                  "color": "blue",
+                  "width": 310,
+                  "height": 284
+                },
+                {
+                  "id": "file",
+                  "shape": "text",
+                  "x": 172,
+                  "y": 60,
+                  "label": "登录页改动",
+                  "color": "blue",
+                  "width": 200,
+                  "glyph": "file"
+                },
+                {
+                  "id": "line1",
+                  "shape": "text",
+                  "x": 145,
+                  "y": 116,
+                  "label": "01   输入账号",
+                  "color": "teal",
+                  "width": 190
+                },
+                {
+                  "id": "line2",
+                  "shape": "box",
+                  "x": 174,
+                  "y": 170,
+                  "label": "02   登陆",
+                  "color": "rose",
+                  "width": 260,
+                  "height": 46,
+                  "keys": [
+                    {
+                      "at": 180,
+                      "scale": 1
+                    },
+                    {
+                      "at": 245,
+                      "scale": 1.05
+                    },
+                    {
+                      "at": 310,
+                      "scale": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "line3",
+                  "shape": "text",
+                  "x": 145,
+                  "y": 257,
+                  "label": "03   忘记密码",
+                  "color": "teal",
+                  "width": 190
+                },
+                {
+                  "id": "target",
+                  "shape": "card",
+                  "x": 490,
+                  "y": 75,
+                  "label": "页面助手",
+                  "color": "blue",
+                  "width": 180,
+                  "glyph": "bot",
+                  "keys": [
+                    {
+                      "at": 865,
+                      "label": "收到批注",
+                      "color": "rose",
+                      "glyph": "chat"
+                    }
+                  ]
+                },
+                {
+                  "id": "other",
+                  "shape": "card",
+                  "x": 490,
+                  "y": 269,
+                  "label": "接口助手",
+                  "color": "purple",
+                  "width": 180,
+                  "glyph": "bot"
+                },
+                {
+                  "id": "otherState",
+                  "shape": "text",
+                  "x": 490,
+                  "y": 319,
+                  "label": "不受影响",
+                  "color": "purple",
+                  "width": 160
+                },
+                {
+                  "id": "note",
+                  "shape": "card",
+                  "x": 277,
+                  "y": 207,
+                  "label": "改为“登录”",
+                  "color": "rose",
+                  "width": 156,
+                  "height": 49,
+                  "opacity": 0,
+                  "turn": -5,
+                  "keys": [
+                    {
+                      "at": 300,
+                      "opacity": 0
+                    },
+                    {
+                      "at": 430,
+                      "opacity": 1,
+                      "x": 277,
+                      "y": 207
+                    },
+                    {
+                      "at": 610,
+                      "x": 277,
+                      "y": 207,
+                      "turn": -5
+                    },
+                    {
+                      "at": 745,
+                      "x": 405,
+                      "y": 165,
+                      "turn": 0
+                    },
+                    {
+                      "at": 865,
+                      "x": 490,
+                      "y": 142,
+                      "turn": 0
+                    }
+                  ]
+                }
+              ],
+              "links": [
+                {
+                  "from": "line2",
+                  "to": "target",
+                  "start": 580,
+                  "end": 860,
+                  "color": "rose",
+                  "via": [
+                    409,
+                    154
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "focus": {
+            "edgeId": "c3",
+            "packetText": "正式出货",
+            "type": "edge"
+          },
+          "id": "c-ship",
+          "narration": "验收通过就出货，提交说明自动起草，正式送进仓库。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "release",
+            "title": "出货口",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "确认要提交的改动",
+                "caption": "验收通过后，整理这次完成的工作。",
+                "items": [
+                  "通过验收"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "根据差异写说明",
+                "caption": "助手可以根据实际改动起草提交说明。",
+                "items": [
+                  "起草说明"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "发起合并请求",
+                "caption": "提交给项目方审阅，后续是否合并由项目方决定。",
+                "items": [
+                  "合并请求"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "subtitle": "不放羊，也不盯梢",
+      "summary": "提问、拍板、验收，关键处留给你",
+      "title": "工人干活时，你怎么管"
+    },
+    {
+      "edges": [
+        {
+          "from": "bots",
+          "id": "a0",
+          "label": "活派到机器上",
+          "packetLabel": "派活",
+          "to": "remote"
+        },
+        {
+          "from": "remote",
+          "id": "a1",
+          "label": "需要你时提醒",
+          "packetLabel": "提醒",
+          "to": "phone"
+        },
+        {
+          "from": "schedule",
+          "id": "a2",
+          "label": "到点开工",
+          "packetLabel": "开工",
+          "to": "remote"
+        },
+        {
+          "from": "memory",
+          "id": "a3",
+          "label": "按手册办事",
+          "packetLabel": "规矩",
+          "to": "bots"
+        }
+      ],
+      "id": "anywhere",
+      "stations": [
+        {
+          "color": "purple",
+          "detail": {
+            "analogy": "像在各处设了办事处，你在哪儿喊，活就从哪儿进来，干完把成品链接发回来。",
+            "internalSteps": [
+              {
+                "description": "在聊天群或工单里点名机器人，说明要修什么。",
+                "title": "群里下单"
+              },
+              {
+                "description": "干完交回测试过的合并请求，你点开就能审。",
+                "title": "回来验收"
+              }
+            ]
+          },
+          "icon": "megaphone",
+          "id": "bots",
+          "metaphorTitle": "驻外办事处",
+          "roleBadge": "联络员",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Orca Bots"
+            }
+          ],
+          "summary": "在 Slack、Linear 或 GitHub 里喊一声，机器人就接活开工。"
+        },
+        {
+          "color": "blue",
+          "detail": {
+            "analogy": "活不一定在你桌上干。派到外地工场，夜里照样施工，你早上来看成品。",
+            "internalSteps": [
+              {
+                "description": "本机、远程服务器、云端虚拟机，工位想开在哪开在哪。",
+                "title": "三种机器"
+              },
+              {
+                "description": "你的笔记本睡了，远程的工人继续干。",
+                "title": "合盖不停工"
+              }
+            ]
+          },
+          "icon": "truck",
+          "id": "remote",
+          "metaphorTitle": "外地工场",
+          "roleBadge": "调度员",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Run Anywhere"
+            }
+          ],
+          "summary": "工位可以开在远程服务器或云机器上，笔记本合上也不停。"
+        },
+        {
+          "color": "teal",
+          "detail": {
+            "analogy": "工地有事，对讲机响一声。你在外面回一句，现场就继续推进。",
+            "internalSteps": [
+              {
+                "description": "助手卡住或要拍板时，手机才推送提醒。",
+                "title": "需要你时才响"
+              },
+              {
+                "description": "在手机上回复，远处的队伍立刻接着干。",
+                "title": "回话即放行"
+              }
+            ]
+          },
+          "icon": "bell",
+          "id": "phone",
+          "metaphorTitle": "口袋对讲机",
+          "roleBadge": "你",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Mobile App"
+            }
+          ],
+          "summary": "手机收到提醒，你回一句话，队伍接着干。"
+        },
+        {
+          "color": "amber",
+          "detail": {
+            "analogy": "像排了值班表：每晚检查依赖，每周清理积压。闹钟一响，值班的自己上岗。",
+            "internalSteps": [
+              {
+                "description": "可以按星期和时间排，也可以等某个事件发生再开工。",
+                "title": "按时触发"
+              },
+              {
+                "description": "开工前能跑一道便宜的检查，没事就不惊动大模型。",
+                "title": "先检查再干"
+              }
+            ]
+          },
+          "icon": "clock",
+          "id": "schedule",
+          "metaphorTitle": "定时闹钟",
+          "roleBadge": "值班表",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Automations / Bot Schedules & Triggers"
+            }
+          ],
+          "summary": "例行活排进日程，到点自动开工，不用你惦记。"
+        },
+        {
+          "color": "orange",
+          "detail": {
+            "analogy": "每个员工一本手册，脾气和记性都写在纸上。你觉得不对，拿笔改掉就行。",
+            "internalSteps": [
+              {
+                "description": "灵魂和记忆存在普通的 Markdown 文件里，没有黑箱。",
+                "title": "明文可读"
+              },
+              {
+                "description": "改完手册，下一次开工它就按新规矩来。",
+                "title": "你说了算"
+              }
+            ]
+          },
+          "icon": "book",
+          "id": "memory",
+          "metaphorTitle": "员工手册",
+          "roleBadge": "档案员",
+          "sourceRefs": [
+            {
+              "file": "README.md",
+              "symbol": "Bot Memory in Markdown"
+            }
+          ],
+          "summary": "机器人的性格和记忆是明文文件，你随时能看能改。"
+        }
+      ],
+      "steps": [
+        {
+          "focus": {
+            "type": "overview"
+          },
+          "id": "a-start",
+          "narration": "最后一幕看你不在场的时候。Orca 的队伍可以自己接活、自己开工，只在需要你时喊你。",
+          "scene": "arrange"
+        },
+        {
+          "focus": {
+            "stationId": "bots",
+            "type": "station"
+          },
+          "id": "a-bots",
+          "narration": "在聊天群或工单里喊一声机器人，它就接活，干完把成品链接发回来。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "bot",
+            "title": "驻外办事处",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "在群里说需求",
+                "caption": "在聊天群或工单里点名机器人。",
+                "items": [
+                  "群里点名"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "机器人开始处理",
+                "caption": "它接下任务，完成修改和测试。",
+                "items": [
+                  "机器人接活"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "回到原处验收",
+                "caption": "机器人把合并请求的链接发回来。",
+                "items": [
+                  "返回链接"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "remote",
+            "type": "station"
+          },
+          "id": "a-remote",
+          "narration": "工位能开在远程机器上。你的笔记本合上了，队伍在远处照样施工。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "remote",
+            "title": "外地工场",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "在电脑前派活",
+                "caption": "先选在哪台机器上运行任务。",
+                "items": [
+                  "本机"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "把工作交到远端",
+                "caption": "这里演示把任务交给云端的情形。",
+                "items": [
+                  "云端"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "合上笔记本也能继续",
+                "caption": "实际干活的是远程机器，本机休眠不影响它。",
+                "items": [
+                  "远程工位"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "phone",
+            "type": "station"
+          },
+          "id": "a-phone",
+          "narration": "需要你拍板时手机才响。你回一句话，远处的队伍接着干。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "notify",
+            "title": "口袋对讲机",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "需要决定时才提醒",
+                "caption": "队伍遇到需要你拍板的事才打扰你。",
+                "items": [
+                  "遇到问题"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "在手机上答复",
+                "caption": "看清问题，直接回复。",
+                "items": [
+                  "手机回复"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "把决定带回工位",
+                "caption": "远处的助手收到决定，接着完成任务。",
+                "items": [
+                  "继续工作"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "focus": {
+            "stationId": "schedule",
+            "type": "station"
+          },
+          "id": "a-schedule",
+          "narration": "比如每晚九点，先检查项目有没有变化。昨晚没有新改动，查完就结束。今晚发现了新改动，这才叫助手开工。",
+          "scene": "sequence",
+          "animation": {
+            "title": "定时闹钟",
+            "beats": [
+              {
+                "action": "receive",
+                "title": "同一条规则，连续两晚",
+                "caption": "假设每天晚上九点检查项目，有新改动才让助手开工。",
+                "items": [
+                  "到点"
+                ]
+              },
+              {
+                "action": "inspect",
+                "title": "昨晚没有改动",
+                "caption": "先做一次简单检查。没发现变化，到这里就结束。",
+                "items": [
+                  "先检查"
+                ]
+              },
+              {
+                "action": "publish",
+                "title": "今晚有新改动",
+                "caption": "检查发现变化，才把工作交给助手。到点和真正开工是两件事。",
+                "items": [
+                  "按需开工"
+                ]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "clock",
+                  "shape": "disc",
+                  "x": 94,
+                  "y": 164,
+                  "label": "",
+                  "color": "purple",
+                  "width": 102,
+                  "glyph": "clock",
+                  "keys": [
+                    {
+                      "at": 620,
+                      "turn": 360
+                    }
+                  ]
+                },
+                {
+                  "id": "time",
+                  "shape": "text",
+                  "x": 94,
+                  "y": 250,
+                  "label": "每晚九点",
+                  "color": "purple"
+                },
+                {
+                  "id": "title",
+                  "shape": "text",
+                  "x": 300,
+                  "y": 28,
+                  "label": "有变化才开工",
+                  "color": "blue",
+                  "width": 300
+                },
+                {
+                  "id": "day1",
+                  "shape": "card",
+                  "x": 294,
+                  "y": 101,
+                  "label": "昨晚检查",
+                  "color": "blue",
+                  "width": 170,
+                  "glyph": "search",
+                  "keys": [
+                    {
+                      "at": 325,
+                      "label": "没有变化",
+                      "color": "amber"
+                    }
+                  ]
+                },
+                {
+                  "id": "day2",
+                  "shape": "card",
+                  "x": 294,
+                  "y": 240,
+                  "label": "今晚检查",
+                  "color": "blue",
+                  "width": 170,
+                  "glyph": "search",
+                  "opacity": 0.6,
+                  "keys": [
+                    {
+                      "at": 550,
+                      "opacity": 0.6
+                    },
+                    {
+                      "at": 665,
+                      "opacity": 1
+                    },
+                    {
+                      "at": 766,
+                      "label": "发现变化",
+                      "color": "teal"
+                    }
+                  ]
+                },
+                {
+                  "id": "end",
+                  "shape": "card",
+                  "x": 505,
+                  "y": 101,
+                  "label": "结束",
+                  "color": "amber",
+                  "glyph": "check",
+                  "opacity": 0.6,
+                  "keys": [
+                    {
+                      "at": 430,
+                      "opacity": 0.6
+                    },
+                    {
+                      "at": 531,
+                      "opacity": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "work",
+                  "shape": "box",
+                  "x": 505,
+                  "y": 240,
+                  "label": "开工",
+                  "color": "teal",
+                  "glyph": "bot",
+                  "opacity": 0.6,
+                  "keys": [
+                    {
+                      "at": 797,
+                      "opacity": 0.6
+                    },
+                    {
+                      "at": 925,
+                      "opacity": 1
+                    }
+                  ]
+                }
+              ],
+              "links": [
+                {
+                  "from": "clock",
+                  "to": "day1",
+                  "start": 90,
+                  "end": 325,
+                  "color": "purple",
+                  "via": [
+                    164,
+                    101
+                  ]
+                },
+                {
+                  "from": "day1",
+                  "to": "end",
+                  "start": 325,
+                  "end": 531,
+                  "color": "amber"
+                },
+                {
+                  "from": "clock",
+                  "to": "day2",
+                  "start": 555,
+                  "end": 766,
+                  "color": "purple",
+                  "via": [
+                    164,
+                    240
+                  ]
+                },
+                {
+                  "from": "day2",
+                  "to": "work",
+                  "start": 766,
+                  "end": 925,
+                  "color": "teal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "focus": {
+            "stationId": "memory",
+            "type": "zoom_station"
+          },
+          "id": "a-memory",
+          "narration": "机器人的性格和记忆是明文手册，你随时能看能改。这支队伍，始终是你说了算。",
+          "scene": "sequence",
+          "animation": {
+            "visual": "manual",
+            "title": "员工手册",
+            "beats": [
+              {
+                "action": "retrieve",
+                "title": "翻开手册",
+                "caption": "机器人的行为和记忆保存在普通文本文件里。",
+                "items": [
+                  "行为规则"
+                ]
+              },
+              {
+                "action": "transform",
+                "title": "直接修改文字",
+                "caption": "打开文件就能查看和改写。",
+                "items": [
+                  "记忆"
+                ]
+              },
+              {
+                "action": "store",
+                "title": "下一次照新规则做",
+                "caption": "更新后的手册会影响机器人下次怎样工作。",
+                "items": [
+                  "下次生效"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "subtitle": "人走开，活不停",
+      "summary": "手机下单、远程机器、定时开工",
+      "title": "你不在电脑前，队伍照样干"
+    }
+  ],
+  "overview": {
+    "description": "你把大活交给一个总指挥，它拆任务、派工人、收结果。你只需要在关键处拍板。",
+    "headline": "一个人怎么指挥一群 AI 干活？",
+    "stages": [
+      {
+        "actId": "dispatch",
+        "caption": "把一件大活交代清楚。",
+        "stationId": "order",
+        "title": "你下单"
+      },
+      {
+        "actId": "dispatch",
+        "caption": "任务排好先后和依赖。",
+        "stationId": "board",
+        "title": "拆成小活"
+      },
+      {
+        "actId": "dispatch",
+        "caption": "每个工人一个隔离工位。",
+        "stationId": "stations",
+        "title": "并行开工"
+      },
+      {
+        "actId": "control",
+        "caption": "看改动，批注，打回重做。",
+        "stationId": "review",
+        "title": "你来验收"
+      }
+    ]
+  },
+  "project": {
+    "audience": "普通读者",
+    "summary": "Orca 是一个桌面应用，把很多个 AI 编程助手组织成一支队伍。你交代一件大活，总指挥拆成小任务，工人们各占一个隔离工位并行干，干完把结果收回来给你审。",
+    "tagline": "你只对一个总指挥说话，它带一队工人干活",
+    "title": "Orca：一群 AI 员工的调度室",
+    "voice": "zh-CN-XiaoxiaoNeural"
+  },
+  "version": "1.0"
+}

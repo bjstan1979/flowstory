@@ -1,121 +1,198 @@
+<div align="center">
+
 # FlowStory
 
-把复杂的代码库，变成高中生也能看懂的交互式故事网页。
+**Stop being a rubber stamp for AI-written code.**  
+Turn complex codebases into interactive, voice-narrated, single-file HTML stories — with real source code X-Ray one click away.
 
-## 为什么做这个
+<p>
+  <a href="https://bjstan1979.github.io/flowstory/"><img src="https://img.shields.io/badge/Live_Demo-Showcase_Gallery-2563eb?style=for-the-badge" alt="Live Demo" /></a>
+  <a href="https://github.com/bjstan1979/flowstory/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/bjstan1979/flowstory/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0d9488?style=for-the-badge" alt="MIT License" /></a>
+</p>
 
-现在普通人用 AI 做项目，卡住的地方已经变了。
+<p>
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://bjstan1979.github.io/flowstory/demos/orca.html">▶ Try Orca Demo</a> · <a href="https://bjstan1979.github.io/flowstory/demos/studio.html">Open Studio</a>
+</p>
 
-项目做得出来。难的是做出来之后，普通人根本看不懂自己手里这东西是什么。AI 汇报了一堆模块、接口、流水线，听着都对，可这个系统到底在干什么、数据从哪来、经过谁的手、最后到哪去，出了问题会卡在哪一环，一个非软件工程师的人完全没概念。
+<br />
 
-看不懂的结果，就是所有事情只能全部交给 AI 定夺。AI 说这样设计好，人点头。AI 说下一步推进这个，人点头。人成了橡皮印章，负责说两句话：「好，你做吧。」「是的，继续推进。」项目名义上是人的，判断全是 AI 的。
+<img src="./docs/media/flowstory-demo.gif" alt="FlowStory Demo — Orca Multi-Agent Orchestrator Explained" width="880" />
 
-市面上讲软件工程和系统结构的工具帮不上忙。架构图、调用链、依赖分析，这些东西是做给软件工程师看的，普通人打开只会更糊涂。它们回答的是工程师的问题，普通人问的问题没人回答：我这个东西，到底是怎么运转的？
+</div>
 
-FlowStory 想填的就是这道认知鸿沟，AI 和普通人之间，在软件开发上的那一道。它把一个项目拆成几幕，每幕有几个站点，每个模块换成生活里的角色，比如安检门、分拣台、录音棚、账本档案室。数据在站点之间流动时，页面用动画把这条路走一遍，旁边配上旁白和字幕。看完一遍，人心里就有了一张地图：东西从哪来，经过谁，变成什么，最后到哪去。到了这一步，人才能真的参与判断，知道该问 AI 什么，知道哪一步不该点头。
+---
 
-想看技术细节的人也有入口。每个站点都带着真实的源码出处，文件、符号、行号都记在剧本里，平时藏着，打开「技术透视」才显示。讲给外行听的故事，和给内行查的依据，用的是同一份材料。
+## Live Interactive Showcase
 
-## 它能做什么
+Every demo below is a **single offline HTML file** compiled by FlowStory — animations, voice narration, prediction quizzes, and audited source references all bundled inside.
 
-- **分幕讲故事**：一个系统拆成 1 到 4 幕，每幕 4 到 8 个站点，从左到右走完一条完整的路。关键站点可以放大，看它内部的几个小步骤。
-- **动画和旁白**：镜头跟着数据走，站点亮起，连线上有数据包流动。旁白用 edge-tts 合成语音，字幕跟着声音走。也可以生成纯字幕的无声版。
-- **单文件交付**：最后产出的是一个独立的 HTML 文件，播放器、剧本、音频全装在里面。双击就能打开，不用联网，不用起服务，发给谁都能看。
-- **从源码起分镜**：给它几个 JS、TS 文件，它能按函数、参数、调用关系先抽出一版分镜草稿，省掉从零搭剧本的功夫。草稿需要人核对，它不能还原跨文件调用链。
-- **可视化编辑器 Studio**：一个同样单文件的编辑器，拖拽角色、改旁白、换配色、调运镜，改完导出成片。用法见 [STUDIO.md](STUDIO.md)。
-- **给 AI Agent 用的 Skill**：[skill/SKILL.md](skill/SKILL.md) 里写了完整的创作规范。把这个 skill 交给你的 AI，它会自己读目标项目、写剧本、校验，然后停下来问你要不要配音、用什么音色，确认之后再编译成片。
+| Showcase | What It Explains | Interactive Demo | Spec |
+| :--- | :--- | :--- | :--- |
+| **Orca (`stablyai/orca`)** | Multi-agent dispatch, dependency gates, review-comment routing, and scheduled checks with V8 custom SVG stages | [▶ Launch Orca Story](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
+| **FlowStory (Self)** | How FlowStory compiles a repository and director plan into an offline single-file story | [▶ Launch Self-Explainer](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
+| **FlowStory Studio** | Zero-install visual editor — drag actors, tweak keyframes, edit stages, preserve audio, and export HTML | [Open Visual Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |
 
-## 快速上手
+---
 
-需要 Node.js。先把播放器模板构建出来，这一步不能省，编译和测试都依赖它。
+## Why FlowStory? — The Rubber-Stamp Problem
+
+In the era of AI coding, the bottleneck has shifted.
+
+Shipping working software is no longer the hardest part. **Understanding what you actually built is.** Your AI agent reports modules, pipelines, and hooks that all sound plausible — yet when something breaks or needs a product decision, you have no mental map of how data enters, who transforms it, where it branches, and where it lands.
+
+So you become a **rubber stamp**, reduced to two sentences: *"Looks good, go ahead."* and *"Yes, keep going."* The project is yours in name; every judgment belongs to the AI.
+
+Traditional architecture tools (UML, call graphs, dependency webs) were built for engineers who already speak the jargon. **FlowStory bridges the comprehension gap between AI-built software and humans:**
+
+- **Everyday metaphors first**: Complex systems are broken into 1–4 acts of 4–8 stations, turning opaque modules into intuitive roles (Dispatch Board, Inspection Desk, Packaging Bench).
+- **Custom animated mechanisms**: Key rules — like *dependency gates*, *retry fallbacks*, or *parallel workers* — play out on an interactive SVG stage synced with voice narration and subtitles.
+- **Source Code X-Ray (`X` key)**: Every station carries audited file paths, symbol names, and line ranges hidden by default. Toggle **X-Ray** anytime to inspect the exact code backing the story. Same artifact for both non-technical stakeholders and engineers.
+- **Single-file offline delivery**: Everything compiles into one standalone `.html` file. Double-click it offline, email it, drop it in Slack, or host it on GitHub Pages.
+
+---
+
+## Visual Tour
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="./docs/media/orca-guide.png" alt="Story Overview" />
+      <p align="center"><strong>1. Human-First Overview</strong> — Start with a real scenario and a 4-step mental map.</p>
+    </td>
+    <td width="50%">
+      <img src="./docs/media/orca-stage.png" alt="Custom SVG Stage Animation" />
+      <p align="center"><strong>2. Custom SVG Stage</strong> — Scrubbable keyframe animations synced with narration.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="./docs/media/orca-xray.png" alt="Source Code X-Ray" />
+      <p align="center"><strong>3. Source Code X-Ray</strong> — Reveal audited file paths, symbols, and line numbers.</p>
+    </td>
+    <td width="50%">
+      <img src="./docs/media/studio-editor.png" alt="FlowStory Studio Editor" />
+      <p align="center"><strong>4. FlowStory Studio</strong> — Drag actors, edit keyframes, and re-export offline HTML.</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Quick Start
+
+### Option 1: Use with Your AI Coding Agent (Recommended)
+
+FlowStory ships with an Agent Skill at [skill/SKILL.md](./skill/SKILL.md) (compatible with **Claude Code**, **Cursor**, **Codex**, **Antigravity**, and other skill-aware agents).
+
+1. Clone FlowStory and link `skill/` into your agent's skills directory as `flowstory-explainer`.
+2. In **any** target repository, ask your agent:
+   > *"Use `$flowstory-explainer` to create an interactive FlowStory explainer for this project, keeping full architecture coverage and source references."*
+3. Your agent reads the codebase, drafts a verified story spec, runs `flowstory agent` to audit source references & uncovered files, and outputs a standalone `.html` plus `.editable.json`.
+
+### Option 2: Run via CLI
+
+Requires **Node.js 20+**.
 
 ```bash
 git clone https://github.com/bjstan1979/flowstory.git
 cd flowstory
 npm ci
-npm run build:player
+npm run build
+
+# Validate the bundled Orca showcase spec
+node dist/cli.js validate examples/orca.json
+
+# Compile a silent (subtitles-only) standalone HTML file
+node dist/cli.js build examples/orca.json --auto-scenes --no-audio -o dist/orca-silent.html
 ```
 
-仓库里带了两个现成的剧本，可以直接拿来试。一个讲 FlowStory 自己，一个讲新闻看板。
+Double-click `dist/orca-silent.html` in any modern browser.
 
-```bash
-# 校验剧本
-npm run flowstory -- validate examples/flowstory-self.json
-npm run flowstory -- validate examples/news-dashboard.json
-
-# 生成无声版，纯字幕
-npm run flowstory -- build examples/news-dashboard.json --auto-scenes --no-audio -o dist/news-dashboard.html
-```
-
-生成的文件双击就能在浏览器里打开。
-
-带配音的版本需要先装 edge-tts：
+To include **offline voice narration** (powered by `edge-tts` with local caching):
 
 ```bash
 pip install -U edge-tts
-npm run flowstory -- build examples/news-dashboard.json --auto-scenes --voice zh-CN-XiaoxiaoNeural -o dist/news-dashboard-voiced.html
+node dist/cli.js build examples/news-dashboard.json --auto-scenes --voice en-US-AriaNeural -o dist/news-voiced.html
 ```
 
-`--voice` 可以换成其他 edge-tts 音色，比如 `zh-CN-YunxiNeural`、`zh-CN-YunyangNeural`。合成过的音频会缓存在本地，同一句旁白不用重复合成。edge-tts 不在 PATH 里时，可以用环境变量 `EDGE_TTS_BIN` 指定它的位置。
+> Use `--voice` with any `edge-tts` voice (e.g., `en-US-AriaNeural`, `en-US-GuyNeural`, `zh-CN-XiaoxiaoNeural`). Set `EDGE_TTS_BIN` if `edge-tts` is not on your `PATH`.
 
-## 四个命令
+### Option 3: Open Visual Studio (Zero Setup)
+
+Launch the hosted [FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) or build it locally:
 
 ```bash
-# 从源码抽分镜草稿，输出路径必须是新文件
-npm run flowstory -- storyboard src/cli/compiler.ts src/shared/html.ts -o dist/my-story.json
-
-# 校验剧本的格式和引用关系
-npm run flowstory -- validate <input.json>
-
-# 给没写动画的镜头自动配动画，生成一份可编辑的剧本
-npm run flowstory -- animate <input.json> -o <animated.json>
-
-# 编译成单文件网页
-npm run flowstory -- build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
+npm run build:studio
+# Opens dist/FlowStory-Studio.html directly in your browser
 ```
 
-`--auto-scenes` 只补没有指定动画的镜头，手写好的动画会保留。动画的写法和动作清单在 [ANIMATIONS.md](ANIMATIONS.md)。
+Drop any FlowStory `.html`, `.json`, or JS/TS source files into Studio to edit scenes visually and export a single-file HTML artifact. See [STUDIO.md](./STUDIO.md) for the full guide.
 
-## 剧本长什么样
+---
 
-剧本是一份 JSON。顶层有项目介绍、总览和几幕戏。每幕包含站点、连线和讲解镜头，镜头决定镜头看哪里、旁白说什么。
+## CLI Reference
 
-写剧本时有几条规矩，是这个项目最在意的部分：
+| Command | Description |
+| :--- | :--- |
+| `flowstory agent <project-root> <story.json> -o <out.html> [--audio]` | Audit source references & repo coverage, then compile offline HTML + `.editable.json` |
+| `flowstory direct <files...> -o <out.json>` | Call any OpenAI-compatible Chat Completions endpoint (`FLOWSTORY_CHAT_URL`, `FLOWSTORY_MODEL`, `FLOWSTORY_API_KEY`) to draft a director plan |
+| `flowstory storyboard <files...> -o <out.json>` | Extract a local draft storyboard from JS/TS source files via Babel AST |
+| `flowstory validate <input.json>` | Validate spec schema, station/edge references, and stage timelines with Zod |
+| `flowstory animate <input.json> -o <out.json>` | Auto-populate default animations for steps without custom scenes |
+| `flowstory build <input.json> [-o <out.html>] [--auto-scenes] [--no-audio] [--voice <name>]` | Compile a spec into a standalone single-file HTML explainer |
 
-- 站点卡片上不出现类名和术语缩写，每个模块先翻译成一个生活里的角色。
-- 旁白按说话的节奏写，一句二三十个字到七十字，配音和字幕都舒服。
-- 每个站点都要有真实的源码出处，读过的文件才能写进剧本，不许编。
-- 复杂系统拆成几幕讲，不要一上来就摊一张大网。
+See [ANIMATIONS.md](./ANIMATIONS.md) for the complete list of built-in visual actions and custom stage primitives.
 
-具体的字段和写法看 [examples/flowstory-self.json](examples/flowstory-self.json)，它讲的就是 FlowStory 自己的工作流程。给 AI 用的完整规范在 [skill/SKILL.md](skill/SKILL.md)。
+---
 
-## 项目结构
+## Add a FlowStory Badge to Your Own Repo
 
+Built a FlowStory for your open-source project? Embed a badge in your README so newcomers can understand your architecture in 3 minutes:
+
+```markdown
+[![Watch Interactive Story](https://img.shields.io/badge/FlowStory-Interactive_Tour-2563eb?style=flat-square)](YOUR_HOSTED_STORY_URL)
 ```
+
+Want your project featured in the official **FlowStory Showcase Gallery**? Open an issue or PR — see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+---
+
+## Project Structure
+
+```text
 src/
-  cli/       命令行：校验、编译、配音、分镜抽取的入口
-  player/    播放器：舞台、站点、动画、字幕、导演画布
-  studio/    可视化编辑器
-  schema/    剧本的数据结构和校验规则
-  shared/    编译器和编辑器共用的逻辑
-examples/    两个现成剧本
-skill/       给 AI Agent 的创作规范
-tests/       单元测试和浏览器测试
+  cli/       CLI entry, compiler, source auditor, and TTS synthesizer
+  player/    Standalone React + GSAP interactive stage, flowchart, X-Ray & subtitles
+  studio/    Zero-install visual director canvas, keyframes & stage editor
+  schema/    Zod schemas for specs, actions, director plans, and V8 custom stages
+  shared/    Shared storyboard extractor, narration planner & single-file HTML packer
+examples/    Ready-to-build specs (Orca, FlowStory self, News Dashboard, Director Plan)
+skill/       Agent Skill specification & launcher script
+site/        GitHub Pages landing page & live showcase gallery
+tests/       Vitest unit tests & Playwright browser roundtrip tests
 ```
 
-## 开发
+## Development
 
 ```bash
-npm run build:player   # 构建播放器模板，改了播放器之后要重新构建
-npm run build:studio   # 构建编辑器
-npm test               # 单元测试
-npm run typecheck      # 类型检查
+npm run build         # Build player template + standalone CLI bundle
+npm run build:studio  # Build single-file FlowStory Studio
+npm run typecheck     # TypeScript strict check
+npm test              # Run unit tests
 ```
 
-技术栈是 React 19、TypeScript、Vite、GSAP，剧本校验用 Zod，站点排版用 Dagre。
+## Roadmap
 
-## 说明
+- [x] Multi-act interactive player with Source Code X-Ray & offline voice narration
+- [x] V8 custom SVG stage engine with scrubbable keyframes
+- [x] Standalone FlowStory Studio visual editor
+- [x] Agent Skill + source-reference coverage auditor (`flowstory agent`)
+- [ ] Pure Node.js TTS providers (remove Python `edge-tts` dependency) + OpenAI/ElevenLabs TTS
+- [ ] Full English & multilingual player/studio UI localization
+- [ ] One-command `npx flowstory explain <owner/repo>` for any GitHub repository
+- [ ] One-command MP4/WebM video export for YouTube, Bilibili, and X demos
 
-从源码自动抽的分镜是草稿。它按参数、调用名称和行号生成镜头，图标、旁白、分支条件都需要人核对一遍再分享。剧本里会留下文件名和符号名，分享前请检查有没有不该公开的内容。
+## License
 
-这个项目由肖明和 GPT-6.3 Astra 协作完成，2026 年 12 月 16 日上午从零做到能用。
+[MIT](./LICENSE) © 2026 FlowStory Contributors.
