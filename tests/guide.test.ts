@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { validateExplainerSpec } from '../src/schema/explainer';
 import { importStory } from '../src/studio/project';
 import { loadAndValidateSpec } from '../src/cli/compiler';
-import { audit } from '../src/cli/audit';
+import { audit, findJargonHits } from '../src/cli/audit';
 
 it('uses the same guide in the CLI and Studio and keeps the entire graph', async () => {
   const file = 'examples/director-plan.json';
@@ -65,4 +65,17 @@ it('flags repeated layouts for the agent without rejecting legitimate repetition
   }
   const report = await audit(spec, '.');
   expect(report.warnings.some((message) => message.includes('共用 network'))).toBe(true);
+});
+
+it('flags jargon above high-school level in viewer text while allowing it inside sourceRefs', async () => {
+  const spec = await loadAndValidateSpec('examples/nanogpt.json');
+  expect(findJargonHits(spec)).toEqual([]);
+
+  const polluted = structuredClone(spec);
+  polluted.acts[0].steps[0].narration = 'First we compute logits and run softmax via backpropagation.';
+  polluted.acts[0].stations[0].summary = '通过中间件处理反向传播。';
+  const hits = findJargonHits(polluted);
+  expect(hits.map((h) => h.term.toLowerCase())).toEqual(
+    expect.arrayContaining(['logits', 'softmax', 'backpropagation', '中间件', '反向传播']),
+  );
 });

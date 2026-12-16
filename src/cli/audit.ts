@@ -2,6 +2,107 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ExplainerSpec } from '../schema/explainer';
 
+const EN_JARGON_RE =
+  /\b(logits?|softmax|cross[- ]entropy|backprop(?:agation)?|autoregress(?:ion|ive)|longtensor|memmap|gelu|layernorm|adamw|tiktoken|bpe|pytorch|cuda|ast|middleware|idempotent|mutex|semaphore|webhook|grpc|orm|kubernetes|k8s|jwt|oauth|ddl|dml|polymorphism|coroutine|serialization|deserialization)\b/gi;
+const ZH_JARGON_RE =
+  /(反向传播|交叉熵|梯度下降|张量|幂等|中间件|序列化|反序列化|抽象语法树|并发锁|互斥锁|协程|依赖注入|多态|回调函数|微服务网关)/g;
+
+export interface JargonHit {
+  path: string;
+  term: string;
+}
+
+/**
+ * Scans all viewer-facing story fields (excluding technical X-Ray sourceRefs)
+ * for engineering/ML jargon that exceeds a high-school reading level.
+ */
+export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
+  const hits: JargonHit[] = [];
+  const check = (loc: string, text?: string) => {
+    if (!text) return;
+    const seen = new Set<string>();
+    for (const re of [EN_JARGON_RE, ZH_JARGON_RE]) {
+      re.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text)) !== null) {
+        const term = m[0];
+        const key = term.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          hits.push({ path: loc, term });
+        }
+      }
+    }
+  };
+
+  check('project.title', spec.project.title);
+  check('project.tagline', spec.project.tagline);
+  check('project.summary', spec.project.summary);
+  if (spec.guide) {
+    check('guide.question', spec.guide.question);
+    check('guide.situation', spec.guide.situation);
+    check('guide.takeaway', spec.guide.takeaway);
+    check('guide.quiz.question', spec.guide.quiz.question);
+    check('guide.quiz.choices[0]', spec.guide.quiz.choices[0]);
+    check('guide.quiz.choices[1]', spec.guide.quiz.choices[1]);
+    check('guide.quiz.explanation', spec.guide.quiz.explanation);
+    spec.guide.steps.forEach((s, i) => {
+      check(`guide.steps[${i}].title`, s.title);
+      check(`guide.steps[${i}].before`, s.before);
+      check(`guide.steps[${i}].after`, s.after);
+      check(`guide.steps[${i}].why`, s.why);
+    });
+  }
+  if (spec.overview) {
+    check('overview.headline', spec.overview.headline);
+    check('overview.description', spec.overview.description);
+    spec.overview.stages.forEach((st, i) => {
+      check(`overview.stages[${i}].title`, st.title);
+      check(`overview.stages[${i}].caption`, st.caption);
+    });
+  }
+  for (const act of spec.acts) {
+    check(`${act.id}.title`, act.title);
+    check(`${act.id}.subtitle`, act.subtitle);
+    check(`${act.id}.summary`, act.summary);
+    for (const st of act.stations) {
+      check(`${act.id}/${st.id}.metaphorTitle`, st.metaphorTitle);
+      check(`${act.id}/${st.id}.roleBadge`, st.roleBadge);
+      check(`${act.id}/${st.id}.summary`, st.summary);
+      check(`${act.id}/${st.id}.detail.analogy`, st.detail.analogy);
+      check(`${act.id}/${st.id}.detail.keyTakeaway`, st.detail.keyTakeaway);
+      st.detail.internalSteps.forEach((is, i) => {
+        check(`${act.id}/${st.id}.internalSteps[${i}].title`, is.title);
+        check(`${act.id}/${st.id}.internalSteps[${i}].description`, is.description);
+      });
+    }
+    for (const edge of act.edges) {
+      check(`${act.id}/${edge.id}.label`, edge.label);
+      check(`${act.id}/${edge.id}.packetLabel`, edge.packetLabel);
+    }
+    for (const step of act.steps) {
+      check(`${act.id}/${step.id}.narration`, step.narration);
+      check(`${act.id}/${step.id}.highlightNote`, step.highlightNote);
+      if (step.animation) {
+        check(`${act.id}/${step.id}.animation.title`, step.animation.title);
+        step.animation.beats.forEach((b, i) => {
+          check(`${act.id}/${step.id}.beats[${i}].title`, b.title);
+          check(`${act.id}/${step.id}.beats[${i}].caption`, b.caption);
+          b.items.forEach((item, j) => check(`${act.id}/${step.id}.beats[${i}].items[${j}]`, item));
+        });
+        step.animation.stage?.objects.forEach((o) => {
+          check(`${act.id}/${step.id}.stage.${o.id}.label`, o.label);
+          o.keys?.forEach((k, i) => check(`${act.id}/${step.id}.stage.${o.id}.keys[${i}].label`, k.label));
+        });
+        step.animation.stage?.links?.forEach((l, i) => {
+          check(`${act.id}/${step.id}.stage.links[${i}].label`, l.label);
+        });
+      }
+    }
+  }
+  return hits;
+}
+
 export async function audit(spec: ExplainerSpec, project: string) {
   const root = await fs.realpath(project);
   const read = new Map<string, string>();
@@ -109,6 +210,12 @@ export async function audit(spec: ExplainerSpec, project: string) {
     }
   }
   await inventory('');
+  const jargonHits = findJargonHits(spec);
+  for (const hit of jargonHits) {
+    warnings.push(
+      `${hit.path} 含超纲术语 "${hit.term}"（超出高中生认知门槛），请改用生活语言或移入 sourceRefs（技术透视）`,
+    );
+  }
   const report = {
     acts: spec.acts.length,
     stations: spec.acts.reduce((n, a) => n + a.stations.length, 0),
@@ -116,6 +223,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
     guideSteps: guide?.steps.length ?? 0,
     referenced: [...read.keys()],
     unreferenced: unreviewed,
+    jargonHits,
     warnings,
     issues,
   };

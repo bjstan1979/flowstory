@@ -46,7 +46,7 @@
       }
     ],
     "quiz": {
-      "question": "If you turn the Creativity dial (temperature) almost all the way down, what happens to the AI's writing?",
+      "question": "If you turn the Creativity dial almost all the way down, what happens to the AI's writing?",
       "choices": [
         "It almost always picks the safest #1 word, making answers steady and predictable.",
         "It gives every random word an equal chance, making answers wild and chaotic."
@@ -100,7 +100,7 @@
           "roleBadge": "Translator",
           "icon": "mailroom",
           "color": "blue",
-          "summary": "Swaps every word in your prompt for a numbered ticket from its dictionary.",
+          "summary": "Swaps each word in your prompt for a dictionary ID number.",
           "detail": {
             "analogy": "Like a coat check at a concert: every word gets a numbered ticket because the backroom only knows how to do math with numbers.",
             "internalSteps": [
@@ -110,7 +110,7 @@
               },
               {
                 "title": "Hand out ID numbers",
-                "description": "Turns your sentence into a clean row of numbers ready for the model."
+                "description": "Turns your sentence into a clean row of numbers ready for the AI."
               }
             ],
             "keyTakeaway": "The AI never actually sees letters—only dictionary ID numbers."
@@ -130,7 +130,7 @@
           "roleBadge": "Tagging",
           "icon": "book",
           "color": "teal",
-          "summary": "Gives each number a meaning profile and a seat number so word order is never lost.",
+          "summary": "Adds a meaning profile and seat number so word order stays clear.",
           "detail": {
             "analogy": "Every guest gets two badges: who they are (their meaning) and which chair they sit in (1st, 2nd, 3rd).",
             "internalSteps": [
@@ -160,7 +160,7 @@
           "roleBadge": "Context",
           "icon": "brain",
           "color": "purple",
-          "summary": "Each word gathers clues from earlier words while a privacy wall blocks future words.",
+          "summary": "Each word reads earlier clues while a wall blocks future words.",
           "detail": {
             "analogy": "Students seated in a row who may read notes from classmates to their left, but a privacy board hides everyone to their right.",
             "internalSteps": [
@@ -194,7 +194,7 @@
           "roleBadge": "Refine",
           "icon": "assembly-line",
           "color": "amber",
-          "summary": "Digests the clues each word collected and layers the new insight onto the original notes.",
+          "summary": "Digests the gathered clues and layers them onto the original draft.",
           "detail": {
             "analogy": "After talking at the desk, each student steps into a quiet booth to organize their notes, then clips the update onto their original page.",
             "internalSteps": [
@@ -287,10 +287,10 @@
               "objects": [
                 {
                   "id": "tok_the",
-                  "x": 115,
+                  "x": 88,
                   "y": 115,
                   "shape": "card",
-                  "width": 116,
+                  "width": 112,
                   "height": 54,
                   "label": "1. The",
                   "glyph": "file",
@@ -303,10 +303,10 @@
                 },
                 {
                   "id": "tok_cat",
-                  "x": 265,
+                  "x": 222,
                   "y": 115,
                   "shape": "card",
-                  "width": 116,
+                  "width": 112,
                   "height": 54,
                   "label": "2. cat",
                   "glyph": "file",
@@ -319,8 +319,8 @@
                 },
                 {
                   "id": "tok_sat",
-                  "x": 300,
-                  "y": 240,
+                  "x": 222,
+                  "y": 244,
                   "shape": "card",
                   "width": 164,
                   "height": 60,
@@ -335,11 +335,11 @@
                 },
                 {
                   "id": "wall",
-                  "x": 400,
+                  "x": 352,
                   "y": 115,
                   "shape": "diamond",
-                  "width": 74,
-                  "height": 74,
+                  "width": 72,
+                  "height": 72,
                   "label": "Wall",
                   "color": "rose",
                   "keys": [
@@ -350,10 +350,10 @@
                 },
                 {
                   "id": "tok_mat",
-                  "x": 518,
+                  "x": 524,
                   "y": 115,
                   "shape": "card",
-                  "width": 124,
+                  "width": 120,
                   "height": 54,
                   "label": "4. mat ???",
                   "glyph": "lock",
@@ -392,7 +392,7 @@
           "roleBadge": "Trim",
           "icon": "security-gate",
           "color": "amber",
-          "summary": "If the chat gets longer than the AI's whiteboard, it trims off the oldest words first.",
+          "summary": "Trims the oldest words first whenever a chat exceeds the limit.",
           "detail": {
             "analogy": "A whiteboard that only fits 1,024 words—when a new word arrives, the oldest word on the far left gets wiped away.",
             "internalSteps": [
@@ -422,7 +422,7 @@
           "roleBadge": "Ranker",
           "icon": "sorting-desk",
           "color": "blue",
-          "summary": "Gives every word in the 50,000-word dictionary a score for how well it fits the blank.",
+          "summary": "Scores every word in the dictionary for how well it fits next.",
           "detail": {
             "analogy": "A giant stadium scoreboard ranking every single word in the English dictionary as a candidate for the next blank.",
             "internalSteps": [
@@ -452,7 +452,7 @@
           "roleBadge": "Picker",
           "icon": "filter",
           "color": "rose",
-          "summary": "Turns scores into chances, cuts off weird long-shots, and draws one winning word.",
+          "summary": "Turns scores into odds, cuts long-shots, and draws one word.",
           "detail": {
             "analogy": "A prize wheel: turning the dial down gives the #1 favorite almost the whole wheel; turning it up gives runner-ups a bigger slice.",
             "internalSteps": [
@@ -486,7 +486,7 @@
           "roleBadge": "Loop",
           "icon": "truck",
           "color": "teal",
-          "summary": "Glues the newly picked word onto your sentence and sends the whole thing back for the next word.",
+          "summary": "Glues the picked word onto your sentence and repeats the loop.",
           "detail": {
             "analogy": "Writing one word onto a paper strip, sliding the whole strip back to the start, and asking for the next word.",
             "internalSteps": [
@@ -674,7 +674,7 @@
           "roleBadge": "Practice",
           "icon": "warehouse",
           "color": "blue",
-          "summary": "Cuts random passages from books and shifts them by one word to create instant answer keys.",
+          "summary": "Slices book passages and shifts by one word for answer keys.",
           "detail": {
             "analogy": "Cutting strips from a novel where the answer to every blank is simply the very next word printed in the book.",
             "internalSteps": [
@@ -710,7 +710,7 @@
           "roleBadge": "Scoring",
           "icon": "compass",
           "color": "amber",
-          "summary": "Grades every guess against the real next word—confident wrong guesses get a big penalty.",
+          "summary": "Grades each guess against the book—big misses get big penalties.",
           "detail": {
             "analogy": "A strict teacher grading a pop quiz: guessing right with confidence earns nearly zero penalty, while guessing wrong earns a big red mark.",
             "internalSteps": [
@@ -746,7 +746,7 @@
           "roleBadge": "Learning",
           "icon": "switchboard",
           "color": "purple",
-          "summary": "Traces the mistake backward and nudges millions of tiny internal dials a fraction toward the right answer.",
+          "summary": "Traces mistakes backward and nudges internal dials a tiny step.",
           "detail": {
             "analogy": "Like tuning a giant mixing board after hearing a sour note: turn each knob a tiny bit in the direction that makes the next take sound better.",
             "internalSteps": [
@@ -782,13 +782,13 @@
           "roleBadge": "Save",
           "icon": "shield",
           "color": "teal",
-          "summary": "Tests the AI on brand-new pages it has never seen and saves a snapshot whenever it beats its record.",
+          "summary": "Tests the AI on unseen pages and saves each new best score.",
           "detail": {
             "analogy": "Saving your game only after beating your high score on a brand-new practice test.",
             "internalSteps": [
               {
                 "title": "Unseen practice exam",
-                "description": "Pauses training periodically to test the AI on held-out pages."
+                "description": "Pauses training periodically to test the AI on unseen pages."
               },
               {
                 "title": "Save new record",

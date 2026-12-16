@@ -47,6 +47,7 @@ So you become a **rubber stamp**, reduced to two sentences: *"Looks good, go ahe
 Traditional architecture tools (UML, call graphs, dependency webs) were built for engineers who already speak the jargon. **FlowStory bridges the comprehension gap between AI-built software and humans:**
 
 - **Everyday metaphors first**: Complex systems are broken into 1–4 acts of 4–8 stations, turning opaque modules into intuitive roles (Dispatch Board, Inspection Desk, Packaging Bench).
+- **High-School Reviewer Subagent Gate**: FlowStory enforces a two-agent quality gate ([skill/REVIEWER.md](./skill/REVIEWER.md)) plus automated jargon auditing (`jargonHits`)—an independent subagent reviews every finished story and browser screenshot at a strict high-school reading level before anything reaches the user.
 - **Custom animated mechanisms**: Key rules — like *dependency gates*, *retry fallbacks*, or *parallel workers* — play out on an interactive SVG stage synced with voice narration and subtitles.
 - **Source Code X-Ray (`X` key)**: Every station carries audited file paths, symbol names, and line ranges hidden by default. Toggle **X-Ray** anytime to inspect the exact code backing the story. Same artifact for both non-technical stakeholders and engineers.
 - **Single-file offline delivery**: Everything compiles into one standalone `.html` file. Double-click it offline, email it, drop it in Slack, or host it on GitHub Pages.
