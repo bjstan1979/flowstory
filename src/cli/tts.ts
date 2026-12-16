@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { ExplainerSpec } from '../schema/explainer';
@@ -17,7 +18,7 @@ async function resolveEdgeTtsBin(): Promise<string> {
   if (process.env.EDGE_TTS_BIN) {
     return process.env.EDGE_TTS_BIN;
   }
-  const localBin = '/home/stan/.local/bin/edge-tts';
+  const localBin = path.join(os.homedir(), '.local', 'bin', 'edge-tts');
   try {
     await fs.access(localBin);
     return localBin;
