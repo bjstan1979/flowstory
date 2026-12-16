@@ -235,6 +235,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
 
   const activeEdge = activeEdgeId ? layout.edgeMap[activeEdgeId]?.edge : undefined;
   const packetLabel = currentStep.packetText ?? activeEdge?.packetLabel ?? activeEdge?.label;
+  const hasFallbackEdge = !scene && act.edges.some((e) => e.kind === 'fallback');
+  const hasAsyncEdge = !scene && act.edges.some((e) => e.kind === 'async');
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) {
@@ -367,7 +369,29 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9AA5B4" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B" />
+            </marker>
+            <marker
+              id="fs-arrow-fallback"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706" />
+            </marker>
+            <marker
+              id="fs-arrow-async"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284C7" />
             </marker>
             <marker
               id="fs-arrow-active"
@@ -425,6 +449,20 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                 </g>
               );
             }
+            const strokeColor = isActive
+              ? '#E85D04'
+              : isFallback
+                ? '#D97706'
+                : isAsync
+                  ? '#0284C7'
+                  : '#64748B';
+            const markerId = isActive
+              ? 'url(#fs-arrow-active)'
+              : isFallback
+                ? 'url(#fs-arrow-fallback)'
+                : isAsync
+                  ? 'url(#fs-arrow-async)'
+                  : 'url(#fs-arrow-normal)';
             return (
               <g key={pe.edge.id} className={isActive ? 'fs-edge-active' : 'fs-edge-idle'}>
                 {isActive && (
@@ -442,11 +480,11 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                   }}
                   d={pe.pathD}
                   fill="none"
-                  stroke={isActive ? '#E85D04' : isFallback ? '#D97706' : '#9AA5B4'}
-                  strokeWidth={isActive ? 3.5 : 2.3}
-                  strokeDasharray={isActive ? '10 6' : isFallback ? '6 5' : isAsync ? '4 4' : undefined}
+                  stroke={strokeColor}
+                  strokeWidth={isActive ? 3.6 : isFallback || isAsync ? 2.3 : 2.6}
+                  strokeDasharray={isActive ? '10 6' : isFallback ? '7 5' : isAsync ? '3 5' : undefined}
                   strokeLinecap="round"
-                  markerEnd={isActive ? 'url(#fs-arrow-active)' : 'url(#fs-arrow-normal)'}
+                  markerEnd={markerId}
                 />
               </g>
             );
@@ -468,6 +506,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               <div
                 key={`${pe.edge.id}-label`}
                 className={`fs-edge-label ${isActive ? 'is-active' : ''}`}
+                data-kind={pe.edge.kind}
                 style={{
                   left: pe.labelX,
                   top: pe.labelY,
@@ -548,56 +587,130 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               </button>
             );
 
+          const meta = ps.diagramMeta;
+          const kind = meta?.kind ?? 'process';
+          const orderNum = String(meta?.order ?? index + 1).padStart(2, '0');
+
           return (
             <button
               key={station.id}
               type="button"
-              className={`fs-station-card ${isActive ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
-              style={{
-                left: ps.x,
-                top: ps.y,
-                width: ps.width,
-                minHeight: ps.height,
-                borderColor: isActive ? pal.accent : pal.border,
-              }}
+              className={`fs-station-card fs-diag-node fs-diag-${kind} ${isActive ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+              data-node-kind={kind}
+              style={
+                {
+                  left: ps.x,
+                  top: ps.y,
+                  width: ps.width,
+                  minHeight: ps.height,
+                  borderColor: isActive ? pal.accent : pal.border,
+                  '--node-accent': pal.accent,
+                  '--node-tint': pal.tint,
+                  '--node-border': pal.border,
+                  '--node-badge-bg': pal.badgeBg,
+                  '--node-badge-text': pal.badgeText,
+                } as React.CSSProperties
+              }
               onClick={() => onSelectStation(station.id)}
             >
-              <div className="fs-station-head">
-                <span className="fs-station-icon" style={{ backgroundColor: pal.tint }}>
-                  <MetaphorIcon name={station.icon} accent={pal.accent} tint={pal.tint} size={24} />
-                </span>
-                <div className="fs-station-titles">
+              {kind === 'decision' && (
+                <svg
+                  className="fs-diag-shape-svg"
+                  viewBox="0 0 258 126"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    className="fs-diag-shape-body"
+                    d="M 28 3 L 230 3 Q 238 3 243 10 L 253 26 Q 256 32 256 38 L 256 88 Q 256 94 253 100 L 243 116 Q 238 123 230 123 L 28 123 Q 20 123 15 116 L 5 100 Q 2 94 2 88 L 2 38 Q 2 32 5 26 L 15 10 Q 20 3 28 3 Z"
+                  />
+                </svg>
+              )}
+              {kind === 'storage' && (
+                <svg
+                  className="fs-diag-shape-svg"
+                  viewBox="0 0 248 132"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    className="fs-diag-shape-body"
+                    d="M 2 15 L 2 115 C 2 124 57 130 124 130 C 191 130 246 124 246 115 L 246 15 Z"
+                  />
+                  <ellipse className="fs-diag-storage-lid" cx="124" cy="15" rx="122" ry="12" />
+                  <path
+                    className="fs-diag-storage-rim"
+                    d="M 2 24 C 2 32 57 38 124 38 C 191 38 246 32 246 24"
+                  />
+                </svg>
+              )}
+
+              <div className="fs-diag-content">
+                <div className="fs-diag-meta">
+                  <span className="fs-diag-order" style={{ backgroundColor: pal.badgeText }}>
+                    {orderNum}
+                  </span>
                   <span
                     className="fs-role-badge"
                     style={{ backgroundColor: pal.badgeBg, color: pal.badgeText }}
                   >
                     {station.roleBadge}
                   </span>
+                  {meta?.tag && <span className="fs-diag-kind-tag">{meta.tag}</span>}
+                </div>
+
+                <div className="fs-diag-title-row">
+                  <span className="fs-station-icon" style={{ backgroundColor: pal.tint }}>
+                    <MetaphorIcon name={station.icon} accent={pal.accent} tint={pal.tint} size={20} />
+                  </span>
                   <h3 className="fs-station-name">{station.metaphorTitle}</h3>
                 </div>
+
+                <p className="fs-station-summary">{station.summary}</p>
+
+                {xrayMode && station.sourceRefs && station.sourceRefs.length > 0 && (
+                  <div className="fs-xray-chip-row">
+                    {station.sourceRefs.slice(0, 2).map((ref, idx) => (
+                      <code key={idx} className="fs-xray-chip">
+                        {ref.file}
+                        {ref.symbol ? ` · ${ref.symbol}` : ''}
+                      </code>
+                    ))}
+                  </div>
+                )}
               </div>
-              <p className="fs-station-summary">{station.summary}</p>
 
               {isActive && currentStep.highlightNote && (
                 <div className="fs-callout-pill" style={{ backgroundColor: pal.accent }}>
                   {currentStep.highlightNote}
                 </div>
               )}
-
-              {xrayMode && station.sourceRefs && station.sourceRefs.length > 0 && (
-                <div className="fs-xray-chip-row">
-                  {station.sourceRefs.slice(0, 2).map((ref, idx) => (
-                    <code key={idx} className="fs-xray-chip">
-                      {ref.file}
-                      {ref.symbol ? ` · ${ref.symbol}` : ''}
-                    </code>
-                  ))}
-                </div>
-              )}
             </button>
           );
         })}
       </div>
+
+      {!scene && (
+        <aside className="fs-diag-legend" aria-label="流程图图例">
+          <span className="fs-diag-legend-item">
+            <i className="fs-legend-line is-normal" />
+            主流程
+          </span>
+          {hasFallbackEdge && (
+            <span className="fs-diag-legend-item">
+              <i className="fs-legend-line is-fallback" />
+              兜底/异常
+            </span>
+          )}
+          {hasAsyncEdge && (
+            <span className="fs-diag-legend-item">
+              <i className="fs-legend-line is-async" />
+              后台同步
+            </span>
+          )}
+          <span className="fs-diag-legend-tip">点击节点看原理</span>
+        </aside>
+      )}
     </div>
   );
 };

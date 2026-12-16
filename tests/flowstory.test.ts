@@ -259,3 +259,42 @@ describe('Reusable action library', () => {
     expect(validateExplainerSpec(spec).ok).toBe(false);
   });
 });
+
+describe('Semantic diagram layout', () => {
+  it('assigns varied semantic node kinds and non-overlapping boxes in diagram mode', async () => {
+    const news = path.join(ROOT, 'examples/news-dashboard.json');
+    for (const file of [EXAMPLE_JSON, news]) {
+      const spec = await loadAndValidateSpec(file);
+      const kinds = new Set<string>();
+      for (const act of spec.acts) {
+        const layout = computeActLayout(act, 'diagram');
+        expect(layout.stations).toHaveLength(act.stations.length);
+        for (let i = 0; i < layout.stations.length; i++) {
+          const a = layout.stations[i];
+          expect(a.diagramMeta).toBeDefined();
+          kinds.add(a.diagramMeta!.kind);
+          expect(Number.isFinite(a.x)).toBe(true);
+          expect(Number.isFinite(a.y)).toBe(true);
+          expect(a.x).toBeGreaterThanOrEqual(0);
+          expect(a.y).toBeGreaterThanOrEqual(0);
+          expect(a.x + a.width).toBeLessThanOrEqual(layout.width);
+          expect(a.y + a.height).toBeLessThanOrEqual(layout.height);
+          for (let j = i + 1; j < layout.stations.length; j++) {
+            const b = layout.stations[j];
+            const overlapX = a.x < b.x + b.width && a.x + a.width > b.x;
+            const overlapY = a.y < b.y + b.height && a.y + a.height > b.y;
+            expect(overlapX && overlapY).toBe(false);
+          }
+        }
+      }
+      expect(kinds.has('start')).toBe(true);
+      expect(kinds.has('end')).toBe(true);
+      expect(kinds.has('decision')).toBe(true);
+      if (file === news) {
+        expect(kinds.has('storage')).toBe(true);
+      } else {
+        expect(kinds.has('process')).toBe(true);
+      }
+    }
+  });
+});

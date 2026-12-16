@@ -1,5 +1,6 @@
 import dagre from '@dagrejs/dagre';
 import type { ActSpec, EdgeSpec, LaneSpec, StationSpec } from '../schema/explainer';
+import { classifyDiagramNodes, type DiagramNodeMeta } from './diagram';
 
 export const STATION_WIDTH = 240;
 export const STATION_HEIGHT = 118;
@@ -12,6 +13,7 @@ export interface PositionedStation {
   cy: number; // center y
   width: number;
   height: number;
+  diagramMeta?: DiagramNodeMeta;
 }
 
 export interface PositionedEdge {
@@ -28,6 +30,7 @@ export interface PositionedLane {
   y: number;
   width: number;
   height: number;
+  diagramMeta?: DiagramNodeMeta;
 }
 
 export interface ActLayout {
@@ -80,23 +83,25 @@ export function computeActLayout(
 ): ActLayout {
   const scene = mode !== 'diagram';
   const portrait = mode === 'portrait';
+  const diagramMap = !scene ? classifyDiagramNodes(act) : null;
   const nodeW = scene ? 190 : STATION_WIDTH;
   const nodeH = portrait ? 130 : scene ? 210 : STATION_HEIGHT;
   const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({
     rankdir: portrait ? 'TB' : 'LR',
-    nodesep: scene ? 42 : 74,
-    ranksep: portrait ? 14 : scene ? 72 : 118,
-    edgesep: 38,
-    marginx: scene ? 22 : 72,
-    marginy: scene ? 28 : 72,
+    nodesep: scene ? 42 : 82,
+    ranksep: portrait ? 14 : scene ? 72 : 136,
+    edgesep: scene ? 38 : 46,
+    marginx: scene ? 22 : 84,
+    marginy: scene ? 28 : 88,
   });
   g.setDefaultEdgeLabel(() => ({}));
 
   for (const station of act.stations) {
+    const meta = diagramMap?.[station.id];
     g.setNode(station.id, {
-      width: nodeW,
-      height: nodeH,
+      width: meta ? meta.width : nodeW,
+      height: meta ? meta.height : nodeH,
     });
   }
 
@@ -133,23 +138,27 @@ export function computeActLayout(
 
   for (const station of act.stations) {
     const node = g.node(station.id);
+    const meta = diagramMap?.[station.id];
+    const width = meta ? meta.width : nodeW;
+    const height = meta ? meta.height : nodeH;
     const cx = Number.isFinite(node?.x) ? node.x : 180;
     const cy = Number.isFinite(node?.y) ? node.y : 160;
-    const x = cx - nodeW / 2;
-    const y = cy - nodeH / 2;
+    const x = cx - width / 2;
+    const y = cy - height / 2;
     const positioned: PositionedStation = {
       station,
       x,
       y,
       cx,
       cy,
-      width: nodeW,
-      height: nodeH,
+      width,
+      height,
+      diagramMeta: meta,
     };
     stations.push(positioned);
     stationMap[station.id] = positioned;
-    maxX = Math.max(maxX, x + nodeW);
-    maxY = Math.max(maxY, y + nodeH);
+    maxX = Math.max(maxX, x + width);
+    maxY = Math.max(maxY, y + height);
   }
 
   const edges: PositionedEdge[] = [];
@@ -194,15 +203,28 @@ export function computeActLayout(
     edgeMap[edge.id] = positionedEdge;
   }
 
+  if (!scene) {
+    for (let i = 0; i < edges.length; i++) {
+      for (let j = i + 1; j < edges.length; j++) {
+        const a = edges[i];
+        const b = edges[j];
+        if (Math.abs(a.labelX - b.labelX) < 120 && Math.abs(a.labelY - b.labelY) < 34) {
+          a.labelY -= 16;
+          b.labelY += 16;
+        }
+      }
+    }
+  }
+
   const lanes: PositionedLane[] = [];
   if (!scene && act.lanes && act.lanes.length > 0) {
     for (const lane of act.lanes) {
       const members = stations.filter((s) => s.station.laneId === lane.id);
       if (members.length === 0) continue;
-      const minLaneX = Math.min(...members.map((m) => m.x)) - 24;
-      const minLaneY = Math.min(...members.map((m) => m.y)) - 34;
-      const maxLaneX = Math.max(...members.map((m) => m.x + m.width)) + 24;
-      const maxLaneY = Math.max(...members.map((m) => m.y + m.height)) + 22;
+      const minLaneX = Math.min(...members.map((m) => m.x)) - 28;
+      const minLaneY = Math.min(...members.map((m) => m.y)) - 46;
+      const maxLaneX = Math.max(...members.map((m) => m.x + m.width)) + 28;
+      const maxLaneY = Math.max(...members.map((m) => m.y + m.height)) + 28;
       lanes.push({
         lane,
         x: minLaneX,
