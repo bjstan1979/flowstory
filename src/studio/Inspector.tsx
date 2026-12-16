@@ -1,5 +1,6 @@
+import { copy, detectSpecLang } from '../shared/language';
 import { StageEditor } from './StageEditor';
-import { useUI } from '../shared/i18n';
+import { useUI, useLang } from '../shared/i18n';
 import { direct } from '../schema/direction';
 import type { Direction } from '../schema/explainer';
 import { useRef } from 'react';
@@ -15,26 +16,7 @@ import {
 } from '../schema/explainer';
 import { StationArt } from '../player/components/StationArt';
 import { PALETTE } from '../player/theme';
-import { makeSequence, names, sceneTarget, title, type Project } from './project';
-
-const visualNames: Record<(typeof VISUALS)[number], string> = {
-  network: '站点关系',
-  compose: '填写需求',
-  divide: '拆分任务',
-  dependency: '依赖顺序',
-  parallel: '并行工作',
-  collect: '汇总结果',
-  dialogue: '问答',
-  approval: '审批放行',
-  monitor: '进度监控',
-  review: '批注反馈',
-  release: '发布变更',
-  bot: '机器人接单',
-  remote: '远程工作',
-  notify: '手机通知',
-  schedule: '定时触发',
-  manual: '更新手册',
-};
+import { makeSequence, actionNames, sceneTarget, title, type Project } from './project';
 
 export type Tab = '导演' | '动作' | '镜头' | '站点' | '项目';
 export type Edit = (fn: (project: Project, act: ActSpec, step: TourStepSpec) => void) => void;
@@ -60,25 +42,6 @@ function Field({
     </label>
   );
 }
-const iconLabels = [
-  '安检门',
-  '分拣台',
-  '仓库',
-  '机器人',
-  '收件箱',
-  '过滤器',
-  '流水线',
-  '时钟',
-  '铃铛',
-  '麦克风',
-  '放映屏',
-  '盾牌',
-  '钥匙',
-  '货车',
-  '控制台',
-  '指南针',
-];
-const colorLabels = ['橙', '青', '蓝', '紫', '金', '粉'];
 const lines = (s: string) => s.split('\n').slice(0, 3);
 export function Inspector({
   selected,
@@ -105,6 +68,54 @@ export function Inspector({
   seek: (time: number) => void;
   error: (msg: string) => void;
 }) {
+  const lang = useLang();
+  const tr = copy(lang);
+  const names = actionNames(lang);
+  const visualNames: Record<(typeof VISUALS)[number], string> = {
+    network: tr('站点关系', 'Station links'),
+    compose: tr('填写需求', 'Request form'),
+    divide: tr('拆分任务', 'Split tasks'),
+    dependency: tr('依赖顺序', 'Dependencies'),
+    parallel: tr('并行工作', 'Parallel work'),
+    collect: tr('汇总结果', 'Combine results'),
+    dialogue: tr('问答', 'Q&A'),
+    approval: tr('审批放行', 'Approval'),
+    monitor: tr('进度监控', 'Track progress'),
+    review: tr('批注反馈', 'Review comments'),
+    release: tr('发布变更', 'Publish changes'),
+    bot: tr('机器人接单', 'Bot assignment'),
+    remote: tr('远程工作', 'Remote work'),
+    notify: tr('手机通知', 'Mobile alert'),
+    schedule: tr('定时触发', 'Schedule'),
+    manual: tr('更新手册', 'Update manual'),
+  };
+
+  const iconLabels = [
+    tr('安检门', 'Checkpoint'),
+    tr('分拣台', 'Sorting desk'),
+    tr('仓库', 'Warehouse'),
+    tr('机器人', 'Robot'),
+    tr('收件箱', 'Inbox'),
+    tr('过滤器', 'Filter'),
+    tr('流水线', 'Pipeline'),
+    tr('时钟', 'Clock'),
+    tr('铃铛', 'Bell'),
+    tr('麦克风', 'Microphone'),
+    tr('放映屏', 'Screen'),
+    tr('盾牌', 'Shield'),
+    tr('钥匙', 'Key'),
+    tr('货车', 'Truck'),
+    tr('控制台', 'Console'),
+    tr('指南针', 'Compass'),
+  ];
+  const colorLabels = [
+    tr('橙', 'Orange'),
+    tr('青', 'Teal'),
+    tr('蓝', 'Blue'),
+    tr('紫', 'Purple'),
+    tr('金', 'Gold'),
+    tr('粉', 'Pink'),
+  ];
   const targets = doc.spec.acts.flatMap((a, index) =>
     a.stations.map((st) => ({ actId: a.id, stationId: st.id, st, index })),
   );
@@ -136,10 +147,15 @@ export function Inspector({
             audio: 'data:audio/mpeg;base64,' + String(reader.result).split(',')[1],
           };
         });
-      reader.onerror = () => error('无法读取音轨');
+      reader.onerror = () => error(tr('无法读取音轨', 'Could not read the audio track.'));
       reader.readAsDataURL(mp3);
     } catch {
-      error('无法解码音频，请选择有效的 MP3。');
+      error(
+        tr(
+          '无法解码音频，请选择有效的 MP3。',
+          'Choose a valid MP3 file. This track could not be decoded.',
+        ),
+      );
     }
   }
   const ui = useUI();
@@ -174,23 +190,31 @@ export function Inspector({
           ) : anim && direction && actor ? (
             <>
               <label className="field">
-                <span>运镜方式</span>
+                <span>{tr('运镜方式', 'Camera')}</span>
                 <select
                   value={direction.camera}
                   onChange={(e) =>
                     update((d) => (d.camera = e.target.value as Direction['camera']))
                   }
                 >
-                  <option value="follow">跟随 · 依次靠近三个角色</option>
-                  <option value="push">推进 · 聚焦中央角色</option>
-                  <option value="pull">拉远 · 展开全景</option>
-                  <option value="wide">固定全景</option>
+                  <option value="follow">
+                    {tr('跟随 · 依次靠近三个角色', 'Follow each actor in turn')}
+                  </option>
+                  <option value="push">
+                    {tr('推进 · 聚焦中央角色', 'Zoom in on the middle actor')}
+                  </option>
+                  <option value="pull">
+                    {tr('拉远 · 展开全景', 'Zoom out to the full scene')}
+                  </option>
+                  <option value="wide">{tr('固定全景', 'Fixed wide shot')}</option>
                 </select>
               </label>
               <label className="field">
-                <span>最大放大倍率　{direction.zoom.toFixed(2)} ×</span>
+                <span>
+                  {tr('最大放大倍率', 'Maximum zoom')}　{direction.zoom.toFixed(2)} ×
+                </span>
                 <input
-                  aria-label="放大倍率"
+                  aria-label={tr('放大倍率', 'Zoom')}
                   type="range"
                   min="1"
                   max="2"
@@ -203,7 +227,10 @@ export function Inspector({
               <p>
                 {direction.layers?.[selected - 3]?.name ??
                   anim.beats[selected < 3 ? selected : beat].title}{' '}
-                · 拖动调整位置，添加关键帧后拖动可记录轨迹。
+                {tr(
+                  '· 拖动调整位置，添加关键帧后拖动可记录轨迹。',
+                  '· Drag to reposition. Add a keyframe, then drag to set the path.',
+                )}
               </p>
               <div className="segment">
                 {anim.beats.map((item, i) => (
@@ -229,7 +256,7 @@ export function Inspector({
                 {ACCENT_COLORS.map((c, i) => (
                   <button
                     key={c}
-                    aria-label={colorLabels[i] + '色'}
+                    aria-label={colorLabels[i] + tr('色', '')}
                     aria-pressed={c === actor.color}
                     style={{ background: PALETTE[c].accent }}
                     onClick={() => update((d) => (subject(d).color = c))}
@@ -248,7 +275,7 @@ export function Inspector({
                     })
                   }
                 >
-                  重置位置
+                  {tr('重置位置', 'Reset position')}
                 </button>
                 <button
                   onClick={() =>
@@ -257,13 +284,18 @@ export function Inspector({
                     })
                   }
                 >
-                  经典布局
+                  {tr('经典布局', 'Classic layout')}
                 </button>
               </div>
             </>
           ) : anim ? (
             <>
-              <p>自定义舞台支持多个对象、独立关键帧和路径。可粘贴 Agent 写好的舞台 JSON。</p>
+              <p>
+                {tr(
+                  '自定义舞台支持多个对象、独立关键帧和路径。可粘贴 Agent 写好的舞台 JSON。',
+                  'Add objects with separate keyframes and paths, or paste stage JSON from an agent.',
+                )}
+              </p>
               <button
                 className="wide"
                 onClick={() =>
@@ -287,30 +319,40 @@ export function Inspector({
                   })
                 }
               >
-                新建自定义舞台
+                {tr('新建自定义舞台', 'Create custom stage')}
               </button>
-              <p>把三个动作呈现为可拖动的角色，原有文字与配音会保留。</p>
+              <p>
+                {tr(
+                  '把三个动作呈现为可拖动的角色，原有文字与配音会保留。',
+                  'Turn three actions into draggable actors. Text and audio stay in place.',
+                )}
+              </p>
               <button
                 className="wide"
                 onClick={() => edit((_, a, s) => (s.animation!.direction = direct(anim)))}
               >
-                启用导演画布
+                {tr('启用导演画布', 'Enable director canvas')}
               </button>
             </>
           ) : (
-            <p>请选择三段动画镜头，或在左侧点加号新建镜头。</p>
+            <p>
+              {tr(
+                '请选择三段动画镜头，或在左侧点加号新建镜头。',
+                'Select a three-part animation or click + to add a shot.',
+              )}
+            </p>
           ))}
         {tab === '动作' &&
           (b && anim ? (
             <>
               <Field
-                label="动画名称"
+                label={tr('动画名称', 'Animation title')}
                 value={anim.title}
                 onChange={(v) => edit((_, a, s) => (s.animation!.title = v))}
               />
               {!direction && !anim.stage && (
                 <label className="field">
-                  <span>演示方式</span>
+                  <span>{tr('演示方式', 'Animation style')}</span>
                   <select
                     value={anim.visual ?? ''}
                     onChange={(e) =>
@@ -319,7 +361,7 @@ export function Inspector({
                       })
                     }
                   >
-                    <option value="">三段动作</option>
+                    <option value="">{tr('三段动作', 'Three actions')}</option>
                     {VISUALS.map((v) => (
                       <option key={v} value={v}>
                         {visualNames[v]}
@@ -336,12 +378,22 @@ export function Inspector({
                 ))}
               </div>
               {anim.stage ? (
-                <p>在「导演」中编辑舞台对象、路径和关键帧。</p>
+                <p>
+                  {tr(
+                    '在「导演」中编辑舞台对象、路径和关键帧。',
+                    'Edit objects, paths and keyframes in Director.',
+                  )}
+                </p>
               ) : anim.visual && !direction ? (
-                <p>演示画面由上方的演示方式决定。选择“三段动作”可逐段设置动作类型。</p>
+                <p>
+                  {tr(
+                    '演示画面由上方的演示方式决定。选择“三段动作”可逐段设置动作类型。',
+                    'Choose Three actions above to edit the action in each part.',
+                  )}
+                </p>
               ) : (
                 <label className="field">
-                  <span>动作类型</span>
+                  <span>{tr('动作类型', 'Action type')}</span>
                   <select
                     value={b.action}
                     onChange={(e) =>
@@ -352,27 +404,28 @@ export function Inspector({
                   >
                     {ACTIONS.map((action) => (
                       <option key={action} value={action}>
-                        {names[action]}　{action}
+                        {names[action]}
+                        {lang === 'zh' && ' ' + action}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
               <Field
-                label="环节标题"
+                label={tr('环节标题', 'Part title')}
                 value={b.title}
                 onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].title = v))}
               />
               <Field
                 area
-                label="画面说明"
+                label={tr('画面说明', 'Caption')}
                 value={b.caption}
                 onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].caption = v))}
               />
               {!anim.stage && (
                 <Field
                   area
-                  label="图中标签 · 每行一个，最多三行"
+                  label={tr('图中标签 · 每行一个，最多三行', 'Labels · one per line, up to three')}
                   value={b.items.join('\n')}
                   onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].items = lines(v)))}
                 />
@@ -397,52 +450,62 @@ export function Inspector({
                     }}
                   >
                     <ArrowLeftRight size={15} />
-                    {delta < 0 ? '向前交换' : '向后交换'}
+                    {delta < 0
+                      ? tr('向前交换', 'Swap with previous')
+                      : tr('向后交换', 'Swap with next')}
                   </button>
                 ))}
               </div>
             </>
           ) : (
             <>
-              <h3>{title(step)}</h3>
+              <h3>{title(step, lang)}</h3>
               <p>
                 {pair
-                  ? '封装和输出是连在一起的内置动画。可以改旁白或在此组后新增一个自定义镜头。'
-                  : '此镜头使用预设布局。可以保留预设，或根据站点内容生成三个可编辑的动作。'}
+                  ? tr(
+                      '封装和输出是连在一起的内置动画。可以改旁白或在此组后新增一个自定义镜头。',
+                      'Packaging and output play together. Edit the narration or add a shot after this pair.',
+                    )
+                  : tr(
+                      '此镜头使用预设布局。可以保留预设，或根据站点内容生成三个可编辑的动作。',
+                      'Keep the preset or create three editable actions using this station.',
+                    )}
               </p>
               {!pair && (
                 <button
                   className="wide"
                   onClick={() => {
-                    edit((_, a, s) => makeSequence(a, s, station?.id ?? a.stations[0].id));
+                    edit((_, a, s) =>
+                      makeSequence(a, s, station?.id ?? a.stations[0].id, detectSpecLang(doc.spec)),
+                    );
                     choose(1);
                   }}
                 >
                   <WandSparkles size={16} />
-                  转换为三段动画
+                  {tr('转换为三段动画', 'Convert to three actions')}
                 </button>
               )}
               <button className="wide" onClick={() => setTab('镜头')}>
-                编辑镜头与旁白
+                {tr('编辑镜头与旁白', 'Edit shot and narration')}
               </button>
             </>
           ))}
         {tab === '镜头' && (
           <>
             <Field
-              label="分幕标题"
+              label={tr('分幕标题', 'Act title')}
               value={act.title}
               onChange={(v) => edit((_, a) => (a.title = v))}
             />
             <Field
-              label="分幕副标题"
+              label={tr('分幕副标题', 'Act subtitle')}
               value={act.subtitle}
               onChange={(v) => edit((_, a) => (a.subtitle = v))}
             />
             {!pair && (
               <>
                 <label className="field">
-                  <span>场景</span>
+                  <span>{tr('场景', 'Scene')}</span>
                   <select
                     value={
                       anim
@@ -455,7 +518,12 @@ export function Inspector({
                       const mode = e.target.value;
                       edit((_, a, s) => {
                         if (mode === 'sequence')
-                          makeSequence(a, s, station?.id ?? a.stations[0].id);
+                          makeSequence(
+                            a,
+                            s,
+                            station?.id ?? a.stations[0].id,
+                            detectSpecLang(doc.spec),
+                          );
                         else {
                           delete s.animation;
                           s.scene = mode as 'arrange' | 'routes';
@@ -465,16 +533,16 @@ export function Inspector({
                     }}
                   >
                     {!anim && step.scene !== 'arrange' && step.scene !== 'routes' && (
-                      <option value="original">{title(step)}</option>
+                      <option value="original">{title(step, lang)}</option>
                     )}
-                    <option value="sequence">三段动画</option>
-                    <option value="arrange">全景排版</option>
-                    <option value="routes">通道切换</option>
+                    <option value="sequence">{tr('三段动画', 'Three-part animation')}</option>
+                    <option value="arrange">{tr('全景排版', 'Map layout')}</option>
+                    <option value="routes">{tr('通道切换', 'Route switch')}</option>
                   </select>
                 </label>
                 {anim && (
                   <label className="field">
-                    <span>关联站点</span>
+                    <span>{tr('关联站点', 'Linked station')}</span>
                     <select
                       value={station?.id}
                       onChange={(e) =>
@@ -495,16 +563,25 @@ export function Inspector({
             )}
             <Field
               area
-              label="旁白与字幕"
+              label={tr('旁白与字幕', 'Narration and captions')}
               value={step.narration}
               onChange={(v) => edit((_, a, s) => (s.narration = v))}
             />
             <p className={track && track.text !== step.narration ? 'warning' : ''}>
               {track
                 ? track.text === step.narration
-                  ? '此镜头已配音。修改旁白后将自动切换到字幕。'
-                  : '旁白已改，此镜头暂用字幕。恢复原文可找回配音。'
-                : '此镜头使用字幕计时，可导入 MP3。'}
+                  ? tr(
+                      '此镜头已配音。修改旁白后将自动切换到字幕。',
+                      'This shot has audio. Editing the narration switches it to captions.',
+                    )
+                  : tr(
+                      '旁白已改，此镜头暂用字幕。恢复原文可找回配音。',
+                      'Captions are active. Restore the original narration to recover the audio.',
+                    )
+                : tr(
+                    '此镜头使用字幕计时，可导入 MP3。',
+                    'Captions set the pace. Import an MP3 to add voice.',
+                  )}
             </p>
             <input
               hidden
@@ -520,7 +597,7 @@ export function Inspector({
             <div className="swap">
               <button onClick={() => file.current?.click()}>
                 <AudioLines size={16} />
-                导入 MP3
+                {tr('导入 MP3', 'Import MP3')}
               </button>
               {track && (
                 <button
@@ -531,7 +608,7 @@ export function Inspector({
                   }
                 >
                   <Trash2 size={14} />
-                  移除
+                  {tr('移除', 'Remove')}
                 </button>
               )}
             </div>
@@ -541,17 +618,17 @@ export function Inspector({
           (station ? (
             <>
               <Field
-                label="站点名称"
+                label={tr('站点名称', 'Station name')}
                 value={station.metaphorTitle}
                 onChange={(v) => stationEdit((st) => (st.metaphorTitle = v))}
               />
               <Field
-                label="角色"
+                label={tr('角色', 'Role')}
                 value={station.roleBadge}
                 onChange={(v) => stationEdit((st) => (st.roleBadge = v))}
               />
               <label className="field">
-                <span>全景插图</span>
+                <span>{tr('全景插图', 'Map icon')}</span>
                 <select
                   value={station.icon}
                   onChange={(e) =>
@@ -569,7 +646,7 @@ export function Inspector({
                 {ACCENT_COLORS.map((c, i) => (
                   <button
                     key={c}
-                    aria-label={colorLabels[i] + '色'}
+                    aria-label={colorLabels[i] + tr('色', '')}
                     aria-pressed={c === station.color}
                     style={{ background: PALETTE[c].accent }}
                     onClick={() => stationEdit((st) => (st.color = c))}
@@ -578,26 +655,26 @@ export function Inspector({
               </div>
               <Field
                 area
-                label="站点摘要"
+                label={tr('站点摘要', 'Station summary')}
                 value={station.summary}
                 onChange={(v) => stationEdit((st) => (st.summary = v))}
               />
               <Field
                 area
-                label="生活类比"
+                label={tr('生活类比', 'Everyday analogy')}
                 value={station.detail.analogy}
                 onChange={(v) => stationEdit((st) => (st.detail.analogy = v))}
               />
               {station.detail.internalSteps.map((internal, i) => (
                 <div key={i}>
                   <Field
-                    label={'内部步骤 ' + (i + 1)}
+                    label={tr('内部步骤 ', 'Internal step ') + (i + 1)}
                     value={internal.title}
                     onChange={(v) => stationEdit((st) => (st.detail.internalSteps[i].title = v))}
                   />
                   <Field
                     area
-                    label="步骤说明"
+                    label={tr('步骤说明', 'Step description')}
                     value={internal.description}
                     onChange={(v) =>
                       stationEdit((st) => (st.detail.internalSteps[i].description = v))
@@ -607,42 +684,66 @@ export function Inspector({
               ))}
             </>
           ) : (
-            <p>全景包括多个站点。请先选中一个站点镜头。</p>
+            <p>
+              {tr(
+                '全景包括多个站点。请先选中一个站点镜头。',
+                'Select a station shot to edit one station on this map.',
+              )}
+            </p>
           ))}
         {tab === '项目' && (
           <>
+            <label className="field">
+              <span>
+                {tr('作品语言（播放器与默认配音）', 'Story language (player and default voice)')}
+              </span>
+              <select
+                value={project.lang ?? ''}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  edit((d) => {
+                    if (value === 'en' || value === 'zh') d.spec.project.lang = value;
+                    else delete d.spec.project.lang;
+                  });
+                }}
+              >
+                <option value="">{tr('根据项目文字自动判断', 'Detect from project text')}</option>
+                <option value="en">{tr('英语', 'English')}</option>
+                <option value="zh">{tr('中文', 'Chinese')}</option>
+              </select>
+            </label>
             <Field
-              label="项目名称"
+              label={tr('项目名称', 'Project name')}
               value={project.title}
               onChange={(v) => edit((d) => (d.spec.project.title = v))}
             />
             <Field
-              label="副标题"
+              label={tr('副标题', 'Tagline')}
               value={project.tagline}
               onChange={(v) => edit((d) => (d.spec.project.tagline = v))}
             />
             <Field
-              label="面向读者"
+              label={tr('面向读者', 'Audience')}
               value={project.audience}
               onChange={(v) => edit((d) => (d.spec.project.audience = v))}
             />
             <Field
               area
-              label="项目摘要"
+              label={tr('项目摘要', 'Project summary')}
               value={project.summary}
               onChange={(v) => edit((d) => (d.spec.project.summary = v))}
             />
             {guide && (
               <details>
-                <summary>看个例子</summary>
+                <summary>{tr('看个例子', 'Walkthrough')}</summary>
                 <Field
-                  label="开场问题"
+                  label={tr('开场问题', 'Opening question')}
                   value={guide.question}
                   onChange={(v) => edit((d) => (d.spec.guide!.question = v))}
                 />
                 <Field
                   area
-                  label="具体情境"
+                  label={tr('具体情境', 'Situation')}
                   value={guide.situation}
                   onChange={(v) => edit((d) => (d.spec.guide!.situation = v))}
                 />
@@ -655,7 +756,12 @@ export function Inspector({
                           i +
                           1 +
                           ' · ' +
-                          { title: '动作', before: '之前', after: '之后', why: '原因' }[key]
+                          {
+                            title: tr('动作', 'Action'),
+                            before: tr('之前', 'Before'),
+                            after: tr('之后', 'After'),
+                            why: tr('原因', 'Why'),
+                          }[key]
                         }
                         value={step[key]}
                         onChange={(v) => edit((d) => (d.spec.guide!.steps[i][key] = v))}
@@ -664,20 +770,20 @@ export function Inspector({
                   </div>
                 ))}
                 <Field
-                  label="预测题"
+                  label={tr('预测题', 'Prediction question')}
                   value={guide.quiz.question}
                   onChange={(v) => edit((d) => (d.spec.guide!.quiz.question = v))}
                 />
                 {guide.quiz.choices.map((c, i) => (
                   <Field
                     key={i}
-                    label={'选项 ' + (i + 1)}
+                    label={tr('选项 ', 'Choice ') + (i + 1)}
                     value={c}
                     onChange={(v) => edit((d) => (d.spec.guide!.quiz.choices[i] = v))}
                   />
                 ))}
                 <label className="field">
-                  正确选项
+                  {tr('正确选项', 'Correct choice')}
                   <select
                     value={guide.quiz.correct}
                     onChange={(e) =>
@@ -690,13 +796,13 @@ export function Inspector({
                 </label>
                 <Field
                   area
-                  label="答案解释"
+                  label={tr('答案解释', 'Explanation')}
                   value={guide.quiz.explanation}
                   onChange={(v) => edit((d) => (d.spec.guide!.quiz.explanation = v))}
                 />
                 <Field
                   area
-                  label="一句话结论"
+                  label={tr('一句话结论', 'Takeaway')}
                   value={guide.takeaway}
                   onChange={(v) => edit((d) => (d.spec.guide!.takeaway = v))}
                 />
@@ -721,20 +827,20 @@ export function Inspector({
                   )
                 }
               >
-                自定义首页概览
+                {tr('自定义首页概览', 'Customize overview')}
               </button>
             )}
             {overview && (
               <>
-                <h3>首页概览</h3>
+                <h3>{tr('首页概览', 'Overview')}</h3>
                 <Field
-                  label="首页标题"
+                  label={tr('首页标题', 'Headline')}
                   value={overview.headline}
                   onChange={(v) => edit((d) => (d.spec.overview!.headline = v))}
                 />
                 <Field
                   area
-                  label="首页说明"
+                  label={tr('首页说明', 'Introduction')}
                   value={overview.description}
                   onChange={(v) => edit((d) => (d.spec.overview!.description = v))}
                 />
@@ -748,7 +854,7 @@ export function Inspector({
                         <StationArt station={targets[index].st} />
                       </span>
                       <label className="field">
-                        <span>插图与跳转站点</span>
+                        <span>{tr('插图与跳转站点', 'Illustrations and linked stations')}</span>
                         <select
                           value={index}
                           onChange={(e) => {
@@ -760,19 +866,19 @@ export function Inspector({
                         >
                           {targets.map((t, j) => (
                             <option key={j} value={j}>
-                              {t.index + 1} 幕 · {t.st.metaphorTitle}
+                              {ui.actNum(t.index)} · {t.st.metaphorTitle}
                             </option>
                           ))}
                         </select>
                       </label>
                       <Field
-                        label={'插图 ' + (i + 1)}
+                        label={tr('插图 ', 'Illustration ') + (i + 1)}
                         value={o.title}
                         onChange={(v) => edit((d) => (d.spec.overview!.stages[i].title = v))}
                       />
                       <Field
                         area
-                        label="插图说明"
+                        label={tr('插图说明', 'Illustration caption')}
                         value={o.caption}
                         onChange={(v) => edit((d) => (d.spec.overview!.stages[i].caption = v))}
                       />
@@ -786,7 +892,7 @@ export function Inspector({
                             })
                           }
                         >
-                          上移插图
+                          {tr('上移插图', 'Move up')}
                         </button>
                         <button
                           disabled={overview.stages.length === 1}
@@ -796,7 +902,7 @@ export function Inspector({
                             })
                           }
                         >
-                          移除插图
+                          {tr('移除插图', 'Remove illustration')}
                         </button>
                       </div>
                     </div>
@@ -823,7 +929,7 @@ export function Inspector({
                     })
                   }
                 >
-                  添加插图 · {overview.stages.length} / 5
+                  {tr('添加插图 ·', 'Add illustration ·')} {overview.stages.length} / 5
                 </button>
               </>
             )}

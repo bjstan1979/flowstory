@@ -23,8 +23,14 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build player template
-        run: npm run build:player
+      - name: Build player and Studio
+        run: npm run build:studio
+
+      - name: Check English and Chinese interfaces in offline Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser-tests"
+          "$RUNNER_TEMP/browser-tests/bin/pip" install playwright
+          CHROME_BIN="$(command -v google-chrome)" "$RUNNER_TEMP/browser-tests/bin/python" tests/i18n_browser.py
 
       - name: Build CLI
         run: npm run build:cli

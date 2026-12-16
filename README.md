@@ -1,9 +1,8 @@
-<div align="center">
-
 # FlowStory
 
-**Stop being a rubber stamp for AI-written code.**  
-Turn complex codebases into interactive, voice-narrated, single-file HTML stories — with real source code X-Ray one click away.
+**Show how a project works, one real task at a time.** Follow an example, explore the full map, then open a station to see its animation and source references. Share the story as one HTML file that plays offline, with optional narration.
+
+**English** · [简体中文](./README.zh-CN.md) · [Try nanoGPT in English](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) · [Open FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=en)
 
 <p>
   <a href="https://bjstan1979.github.io/flowstory/"><img src="https://img.shields.io/badge/Live_Demo-Showcase_Gallery-2563eb?style=for-the-badge" alt="Live Demo" /></a>
@@ -11,191 +10,61 @@ Turn complex codebases into interactive, voice-narrated, single-file HTML storie
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0d9488?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
-<p>
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://bjstan1979.github.io/flowstory/demos/nanogpt.html">▶ Try nanoGPT Demo (EN)</a> · <a href="https://bjstan1979.github.io/flowstory/demos/orca.html">▶ Orca Demo (ZH)</a> · <a href="https://bjstan1979.github.io/flowstory/demos/studio.html">Open Studio</a>
-</p>
+[![Orca walkthrough in Chinese, showing how tasks move between agents](./docs/media/flowstory-demo.gif)](https://bjstan1979.github.io/flowstory/demos/orca.html)
 
-<br />
+## Explore a story
 
-<img src="./docs/media/flowstory-demo.gif" alt="FlowStory Demo — Orca Multi-Agent Orchestrator Explained" width="880" />
+| Open a demo | Question to follow | Editable source |
+| --- | --- | --- |
+| [nanoGPT · English](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | Why can the same prompt lead to different next words? | [Story](./examples/nanogpt.json) |
+| [Orca · Chinese](https://bjstan1979.github.io/flowstory/demos/orca.html) | What happens when a task needs two other jobs to finish first? | [Story](./examples/orca.json) |
+| [FlowStory · Chinese](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | How can a narrated demo keep playing when the network goes down? | [Director plan](./examples/director-plan.json) |
 
-</div>
+Choose **Walkthrough** for one example, **Overview** for the illustrated map or **Full Architecture** for all stations and connections in the story. During playback, press **X** to see file paths, symbols and line ranges where supplied. [See the source view](./docs/media/orca-xray.png).
 
----
+## Make your own
 
-## Live Interactive Showcase
+**In a browser.** [Open Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=en), choose **Open**, then load a demo, a story JSON or an exported HTML. Edit a shot, adjust keyframes in **Director**, preview and export. Import HTML to keep embedded audio. Changing narration switches that shot to captions until you restore the text or replace its audio. [Editor guide](./STUDIO.md) · [Animation examples](./ANIMATIONS.md)
 
-Every demo below is a **single offline HTML file** compiled by FlowStory — animations, voice narration, prediction quizzes, and audited source references all bundled inside.
+**With a coding agent.** Give the agent the [skill directory](./skill/SKILL.md) and access to your project. A useful first request is
 
-| Showcase | What It Explains | Interactive Demo | Spec |
-| :--- | :--- | :--- | :--- |
-| **nanoGPT (`karpathy/nanoGPT`)** *(EN)* | High-school-friendly story of how GPT picks the next word: one-way reading wall, creativity dial, and learning from mistakes (with real PyTorch X-Ray) | [▶ Launch nanoGPT Story](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
-| **Orca (`stablyai/orca`)** *(ZH)* | Multi-agent dispatch, dependency gates, review-comment routing, and scheduled checks with V8 custom SVG stages | [▶ Launch Orca Story](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
-| **FlowStory (Self)** | How FlowStory compiles a repository and director plan into an offline single-file story | [▶ Launch Self-Explainer](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
-| **FlowStory Studio** | Zero-install visual editor — drag actors, tweak keyframes, edit stages, preserve audio, and export HTML | [Open Visual Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |
+> Follow one real task through this project. Show the outcome first, keep the branches in the map, and give each station a distinct animation. Cite the source and deliver an offline FlowStory in English.
 
----
+The agent writes the script. Run `node dist/cli.js agent /path/to/project story.json -o dist/story.html` after setup to check source references and generate HTML plus editable JSON. Review warnings, uncovered files and [readability](./skill/REVIEWER.md). The checks cannot establish that every explanation is correct.
 
-## Why FlowStory? — The Rubber-Stamp Problem
-
-In the era of AI coding, the bottleneck has shifted.
-
-Shipping working software is no longer the hardest part. **Understanding what you actually built is.** Your AI agent reports modules, pipelines, and hooks that all sound plausible — yet when something breaks or needs a product decision, you have no mental map of how data enters, who transforms it, where it branches, and where it lands.
-
-So you become a **rubber stamp**, reduced to two sentences: *"Looks good, go ahead."* and *"Yes, keep going."* The project is yours in name; every judgment belongs to the AI.
-
-Traditional architecture tools (UML, call graphs, dependency webs) were built for engineers who already speak the jargon. **FlowStory bridges the comprehension gap between AI-built software and humans:**
-
-- **Everyday metaphors first**: Complex systems are broken into 1–4 acts of 4–8 stations, turning opaque modules into intuitive roles (Dispatch Board, Inspection Desk, Packaging Bench).
-- **Readability review** follows [the agent review workflow](./skill/REVIEWER.md). The CLI reports potential jargon in `jargonHits`. The host agent arranges independent review of the story and screenshots. Running the CLI alone does not verify reader comprehension.
-- **Custom animated mechanisms**: Key rules — like *dependency gates*, *retry fallbacks*, or *parallel workers* — play out on an interactive SVG stage synced with voice narration and subtitles.
-- **Source Code X-Ray (`X` key)**: Every station carries audited file paths, symbol names, and line ranges hidden by default. Toggle **X-Ray** anytime to inspect the exact code backing the story. Same artifact for both non-technical stakeholders and engineers.
-- **Single-file offline delivery**: Everything compiles into one standalone `.html` file. Double-click it offline, email it, drop it in Slack, or host it on GitHub Pages.
-
----
-
-## Visual Tour
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="./docs/media/orca-guide.png" alt="Story Overview" />
-      <p align="center"><strong>1. Human-First Overview</strong> — Start with a real scenario and a 4-step mental map.</p>
-    </td>
-    <td width="50%">
-      <img src="./docs/media/orca-stage.png" alt="Custom SVG Stage Animation" />
-      <p align="center"><strong>2. Custom SVG Stage</strong> — Scrubbable keyframe animations synced with narration.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="./docs/media/orca-xray.png" alt="Source Code X-Ray" />
-      <p align="center"><strong>3. Source Code X-Ray</strong> — Reveal audited file paths, symbols, and line numbers.</p>
-    </td>
-    <td width="50%">
-      <img src="./docs/media/studio-editor.png" alt="FlowStory Studio Editor" />
-      <p align="center"><strong>4. FlowStory Studio</strong> — Drag actors, edit keyframes, and re-export offline HTML.</p>
-    </td>
-  </tr>
-</table>
-
----
-
-## Quick Start
-
-### Option 1: Use with Your AI Coding Agent (Recommended)
-
-FlowStory ships with an Agent Skill at [skill/SKILL.md](./skill/SKILL.md) (compatible with **Claude Code**, **Cursor**, **Codex**, **Antigravity**, and other skill-aware agents).
-
-1. Clone FlowStory and link `skill/` into your agent's skills directory as `flowstory-explainer`.
-2. In **any** target repository, ask your agent:
-   > *"Use `$flowstory-explainer` to create an interactive FlowStory explainer for this project, keeping full architecture coverage and source references."*
-3. Your agent reads the codebase, drafts a verified story spec, runs `flowstory agent` to audit source references & uncovered files, and outputs a standalone `.html` plus `.editable.json`.
-
-### Option 2: Run via CLI
-
-Requires **Node.js 20+**. MP4 export also needs Chrome or Chromium, FFmpeg with libx264, and ffprobe. Set `CHROME_BIN` if the browser is outside the default locations. Use even dimensions and an integer frame rate from 8 to 60. HTML input reuses embedded tracks and renders validated data in the installed player. JSON input uses online narration unless you pass `--no-audio`.
+**From a checkout.** Use Node.js 20+ and npm.
 
 ```bash
 git clone https://github.com/bjstan1979/flowstory.git
 cd flowstory
 npm ci
 npm run build
-
-# Validate the bundled Orca showcase spec
-node dist/cli.js validate examples/orca.json
-
-# Compile a silent (subtitles-only) standalone HTML file
-node dist/cli.js build examples/orca.json --auto-scenes --no-audio -o dist/orca-silent.html
-```
-
-Double-click `dist/orca-silent.html` in any modern browser.
-
-To include **offline voice narration** (powered by `edge-tts` with local caching):
-
-```bash
-pip install -U edge-tts
-node dist/cli.js build examples/nanogpt.json --auto-scenes --voice en-US-AriaNeural -o dist/nanogpt-voiced.html
-```
-
-> Use `--voice` with any `edge-tts` voice (e.g., `en-US-AriaNeural`, `en-US-GuyNeural`, `zh-CN-XiaoxiaoNeural`). Set `EDGE_TTS_BIN` if `edge-tts` is not on your `PATH`.
-
-### Option 3: Open Visual Studio (Zero Setup)
-
-Launch the hosted [FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) or build it locally:
-
-```bash
+node dist/cli.js validate examples/nanogpt.json
+node dist/cli.js build examples/nanogpt.json --auto-scenes --no-audio -o dist/tour.html
 npm run build:studio
-# Opens dist/FlowStory-Studio.html directly in your browser
 ```
 
-Drop any FlowStory `.html`, `.json`, or JS/TS source files into Studio to edit scenes visually and export a single-file HTML artifact. See [STUDIO.md](./STUDIO.md) for the full guide.
+Open `dist/tour.html` to watch or `dist/FlowStory-Studio.html` to edit. Both work offline.
 
----
+## Languages and audio
 
-## CLI Reference
+- The player and Studio support English and Simplified Chinese, including advanced panels and built-in animations. Toggle the interface or open with `?lang=en` or `?lang=zh`. Story text, custom stage labels, recordings and source code keep their original language.
+- In **Project**, set the story language (`project.lang`) or let FlowStory infer it from project text. This sets the default player language and helps choose the narration voice. Director plans use top-level `lang`.
+- For narration, install Python’s `edge-tts` and put it on PATH. The CLI sends narration text to an online speech service. Use `--no-audio` with `build` or JSON video input to skip synthesis. The `agent` command generates captions by default and accepts `--audio` for speech.
 
-| Command | Description |
-| :--- | :--- |
-| `flowstory agent <project-root> <story.json> -o <out.html> [--audio]` | Audit source references & repo coverage, then compile offline HTML + `.editable.json` |
-| `flowstory direct <files...> -o <out.json>` | Call any OpenAI-compatible Chat Completions endpoint (`FLOWSTORY_CHAT_URL`, `FLOWSTORY_MODEL`, `FLOWSTORY_API_KEY`) to draft a director plan |
-| `flowstory storyboard <files...> -o <out.json>` | Extract a local draft storyboard from JS/TS source files via Babel AST |
-| `flowstory validate <input.json>` | Validate spec schema, station/edge references, and stage timelines with Zod |
-| `flowstory animate <input.json> -o <out.json>` | Auto-populate default animations for steps without custom scenes |
-| `flowstory build <input.json> [-o <out.html>] [--auto-scenes] [--no-audio] [--voice <name>]` | Compile a spec into a standalone single-file HTML explainer |
-| `flowstory video <input.html\|input.json> [-o <out.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <index>] [--no-audio]` | Export a narrated 16:9 H.264/AAC **MP4 video** ready for X, YouTube, and Bilibili |
+## More CLI options
 
-See [ANIMATIONS.md](./ANIMATIONS.md) for the complete list of built-in visual actions and custom stage primitives.
+Run `node dist/cli.js --help` for all commands.
 
----
+| Command after `node dist/cli.js` | Result |
+| --- | --- |
+| `storyboard --lang en src/shared/html.ts -o dist/draft.json` | Local draft for up to five top-level JS/TS functions. Review inferred roles and execution order. |
+| `direct --lang en src/shared/html.ts -o dist/plan.json` | Sends the selected source to the Chat Completions endpoint in `FLOWSTORY_CHAT_URL`. Set `FLOWSTORY_MODEL` and optionally `FLOWSTORY_API_KEY`. |
+| `animate examples/orca.json -o dist/animated.json` | Fill in missing scenes while keeping authored animations. |
+| `video dist/tour.html -o dist/tour.mp4 --act 0` | Render the first act. Omit `--act` for the full tour. HTML input reuses embedded tracks. |
 
-## Add a FlowStory Badge to Your Own Repo
-
-Built a FlowStory for your open-source project? Embed a badge in your README so newcomers can understand your architecture in 3 minutes:
-
-```markdown
-[![Watch Interactive Story](https://img.shields.io/badge/FlowStory-Interactive_Tour-2563eb?style=flat-square)](YOUR_HOSTED_STORY_URL)
-```
-
-Want your project featured in the official **FlowStory Showcase Gallery**? Open an issue or PR — see [CONTRIBUTING.md](./CONTRIBUTING.md).
-
----
-
-## Project Structure
-
-```text
-src/
-  cli/       CLI entry, compiler, source auditor, and TTS synthesizer
-  player/    Standalone React + GSAP interactive stage, flowchart, X-Ray & subtitles
-  studio/    Zero-install visual director canvas, keyframes & stage editor
-  schema/    Zod schemas for specs, actions, director plans, and V8 custom stages
-  shared/    Shared storyboard extractor, narration planner & single-file HTML packer
-examples/    Ready-to-build specs (Orca, FlowStory self, News Dashboard, Director Plan)
-skill/       Agent Skill specification & launcher script
-site/        GitHub Pages landing page & live showcase gallery
-tests/       Vitest unit tests & Playwright browser roundtrip tests
-```
+Both drafting commands default to Chinese. Choose a new output path. MP4 rendering requires Chrome or Chromium, FFmpeg with libx264 and ffprobe. Set `CHROME_BIN` for a custom browser path.
 
 ## Development
 
-```bash
-npm run build         # Build player template + standalone CLI bundle
-npm run build:studio  # Build single-file FlowStory Studio
-npm run typecheck     # TypeScript strict check
-npm test              # Run unit tests
-```
-
-## Roadmap
-
-- [x] Multi-act interactive player with Source Code X-Ray & offline voice narration
-- [x] V8 custom SVG stage engine with scrubbable keyframes
-- [x] Standalone FlowStory Studio visual editor
-- [x] Agent Skill + source-reference coverage auditor (`flowstory agent`)
-- [x] English and Chinese player controls with language detection and a Studio language switch. Some advanced editor panels and built-in lessons remain in Chinese.
-- [x] One-command MP4 video export (`flowstory video`) for X, YouTube, and Bilibili
-- [ ] Pure Node.js TTS providers (remove Python `edge-tts` dependency) + OpenAI/ElevenLabs TTS
-- [ ] One-command `npx flowstory explain <owner/repo>` for any GitHub repository
-
-## License
-
-[MIT](./LICENSE) © 2026 FlowStory Contributors.
+Run `npm run typecheck` and `npm test`. After building Studio, run `python3 tests/i18n_browser.py` with Python Playwright and Chrome to check both languages offline. [Contributing](./CONTRIBUTING.md) · [MIT license](./LICENSE)

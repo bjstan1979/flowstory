@@ -1,3 +1,4 @@
+import { copy, type Lang } from '../shared/language';
 import { audit } from './audit';
 import { compilePlan, directorPrompt } from '../shared/director';
 import { storyboard } from '../shared/storyboard';
@@ -12,8 +13,8 @@ function printUsage(): void {
 
 Usage:
   flowstory agent <project-root> <story.json> -o <output.html> [--audio]
-  flowstory direct <files...> -o <output.json>
-  flowstory storyboard <file.ts> [file.js ...] -o <output.json>
+  flowstory direct [--lang en|zh] <files...> -o <output.json>
+  flowstory storyboard [--lang en|zh] <file.ts> [file.js ...] -o <output.json>
   flowstory validate <input.json>
   flowstory animate <input.json> -o <animated.json>
   flowstory build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
@@ -21,6 +22,7 @@ Usage:
 
 Options:
   -o, --output <path>   Output path (default: dist/<name>.html or dist/<name>.mp4)
+  --lang <en|zh>        Story language for storyboard and direct (default: zh)
   --auto-scenes         Auto-populate animations for steps without custom scenes
   --audio               Synthesize offline voice narration in agent mode
   --no-audio            Skip TTS audio / export silent video
@@ -65,11 +67,15 @@ function parseBuildArgs(args: string[]): {
   return { inputPath, outputPath, noAudio, voice, autoScenes };
 }
 
-async function generateStory(files: Parameters<typeof directorPrompt>[0]) {
+async function generateStory(files: Parameters<typeof directorPrompt>[0], lang: Lang) {
+  const tr = copy(lang);
   const { FLOWSTORY_CHAT_URL: url, FLOWSTORY_MODEL: model, FLOWSTORY_API_KEY: key } = process.env;
   if (!url || !model)
     throw Error(
-      '请设置 FLOWSTORY_CHAT_URL 为 Chat Completions 完整地址，并设置 FLOWSTORY_MODEL。所选文件内容将发送到该地址。',
+      tr(
+        '请设置 FLOWSTORY_CHAT_URL 为 Chat Completions 完整地址，并设置 FLOWSTORY_MODEL。所选文件内容将发送到该地址。',
+        'Set FLOWSTORY_CHAT_URL to the full Chat Completions URL and set FLOWSTORY_MODEL. Selected source files will be sent to that address.',
+      ),
     );
   const response = await fetch(url, {
     method: 'POST',
@@ -79,12 +85,21 @@ async function generateStory(files: Parameters<typeof directorPrompt>[0]) {
       'Content-Type': 'application/json',
       ...(key ? { Authorization: 'Bearer ' + key } : {}),
     },
-    body: JSON.stringify({ model, messages: [{ role: 'user', content: directorPrompt(files) }] }),
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: directorPrompt(files, lang) }],
+    }),
   });
-  if (!response.ok) throw Error('模型请求失败 HTTP ' + response.status);
+  if (!response.ok)
+    throw Error(tr('模型请求失败 HTTP ', 'Model request failed with HTTP ') + response.status);
   const answer = (await response.json()).choices?.[0]?.message?.content;
-  if (typeof answer !== 'string') throw Error('模型返回的内容为空');
-  return compilePlan(JSON.parse(answer.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')), files);
+  if (typeof answer !== 'string')
+    throw Error(tr('模型返回的内容为空', 'The model returned no content.'));
+  return compilePlan(
+    JSON.parse(answer.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')),
+    files,
+    lang,
+  );
 }
 
 async function main(): Promise<void> {
@@ -125,7 +140,9 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'storyboard' || command === 'direct') {
-    const inputs = args.slice(1, -2);
+    const lang = args[1] === '--lang' ? args[2] : 'zh';
+    if (lang !== 'zh' && lang !== 'en') throw Error('Expected --lang en or --lang zh');
+    const inputs = args.slice(args[1] === '--lang' ? 3 : 1, -2);
     if (!inputs.length || args.at(-2) !== '-o')
       throw Error('Usage: flowstory ' + command + ' <files...> -o <output.json>');
     const files = await Promise.all(
@@ -134,11 +151,15 @@ async function main(): Promise<void> {
         source: await fs.readFile(file, 'utf8'),
       })),
     );
-    const spec = command === 'direct' ? await generateStory(files) : storyboard(files);
+    const spec = command === 'direct' ? await generateStory(files, lang) : storyboard(files, lang);
     const output = args.at(-1)!;
     await fs.mkdir(path.dirname(path.resolve(output)), { recursive: true });
     await fs.writeFile(output, JSON.stringify(spec, null, 2) + '\n', { flag: 'wx' });
-    console.log('已生成 ' + spec.acts[0].steps.length + ' 个源码镜头');
+    console.log(
+      lang === 'en'
+        ? 'Generated source shots: ' + spec.acts[0].steps.length
+        : '已生成 ' + spec.acts[0].steps.length + ' 个源码镜头',
+    );
     return;
   }
   if (command === 'animate') {

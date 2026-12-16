@@ -1,3 +1,6 @@
+import { copy, detectSpecLang } from '../shared/language';
+import nano from '../../examples/nanogpt.json';
+import { validationCopy } from '../shared/validationCopy';
 import { directorPrompt } from '../shared/director';
 import { LangContext, UI, type Lang } from '../shared/i18n';
 import { keyAt } from '../schema/motion';
@@ -53,8 +56,9 @@ const decode = (id: string) =>
     Uint8Array.from(atob(document.getElementById(id)!.textContent!), (c) => c.charCodeAt(0)),
   );
 const template = decode('studio-player');
-const sample = importStory(decode('studio-demo'));
-for (const act of sample.spec.acts)
+const englishDemo = importStory(JSON.stringify(nano), 'en');
+const chineseDemo = importStory(decode('studio-demo'));
+for (const act of chineseDemo.spec.acts)
   act.steps.forEach((step, i) => {
     if (!step.animation) return;
     const d = direct(step.animation);
@@ -94,36 +98,55 @@ function initial(doc: Project): Frame {
   const first = doc.spec.acts[0].steps.findIndex((step) => step.animation);
   return { doc, a: 0, s: Math.max(0, first) };
 }
-function blank(): Project {
+function demoFrame(doc: Project): Frame {
+  return doc === englishDemo
+    ? initial(doc)
+    : { doc, a: 0, s: Math.min(4, doc.spec.acts[0].steps.length - 1) };
+}
+function blank(lang: Lang): Project {
+  const tr = copy(lang);
   const spec: ExplainerSpec = {
     version: '1.0',
     project: {
-      title: '新故事',
-      tagline: '流程讲解',
-      audience: '所有读者',
-      summary: '在这里介绍你的项目。',
+      lang,
+      title: tr('新故事', 'New story'),
+      tagline: tr('流程讲解', 'Process tour'),
+      audience: tr('所有读者', 'General readers'),
+      summary: tr('在这里介绍你的项目。', 'Introduce your project here.'),
     },
     acts: [
       {
         id: 'act-1',
-        title: '第一幕',
-        summary: '故事概览',
-        subtitle: '一个任务的三个环节',
+        title: tr('第一幕', 'Act 1'),
+        summary: tr('故事概览', 'Overview'),
+        subtitle: tr('一个任务的三个环节', 'Three steps in one task'),
         edges: [],
         stations: [
           {
             id: 'station-1',
-            metaphorTitle: '处理中心',
-            roleBadge: '处理员',
+            metaphorTitle: tr('处理中心', 'Processing center'),
+            roleBadge: tr('处理员', 'Operator'),
             icon: 'brain',
             color: 'purple',
-            summary: '将输入材料转换为结果。',
+            summary: tr('将输入材料转换为结果。', 'Turn raw materials into a finished product.'),
             detail: {
-              analogy: '就像一间小工厂，原料从一端进入，成品从另一端送出。',
+              analogy: tr(
+                '就像一间小工厂，原料从一端进入，成品从另一端送出。',
+                'A factory takes materials in at one end and sends a finished product out the other.',
+              ),
               internalSteps: [
-                { title: '接收材料', description: '收取输入。' },
-                { title: '转换内容', description: '按规则处理。' },
-                { title: '输出结果', description: '展示成果。' },
+                {
+                  title: tr('接收材料', 'Receive materials'),
+                  description: tr('收取输入。', 'Collect the input.'),
+                },
+                {
+                  title: tr('转换内容', 'Process'),
+                  description: tr('按规则处理。', 'Apply the rules.'),
+                },
+                {
+                  title: tr('输出结果', 'Show results'),
+                  description: tr('展示成果。', 'Display the output.'),
+                },
               ],
             },
           },
@@ -131,7 +154,10 @@ function blank(): Project {
         steps: [
           {
             id: 'step-1',
-            narration: '我们一起看看，材料是怎样变成结果的。',
+            narration: tr(
+              '我们一起看看，材料是怎样变成结果的。',
+              'How do raw materials become a finished product?',
+            ),
             focus: { type: 'station', stationId: 'station-1' },
           },
         ],
@@ -169,18 +195,6 @@ function saved(): Frame | null {
   }
 }
 function Studio() {
-  const [frame, setFrame] = useState<Frame>(
-    () => saved() ?? { doc: sample, a: 0, s: Math.min(4, sample.spec.acts[0].steps.length - 1) },
-  );
-  const { doc, a, s } = frame;
-  const spec = doc.spec,
-    act = spec.acts[a],
-    step = act.steps[s];
-  const [selected, setSelected] = useState(1);
-  const [beat, setBeat] = useState(1);
-  const [tab, setTab] = useState<Tab>(
-    step.animation?.stage || step.animation?.direction ? '导演' : '动作',
-  );
   const [studioLang, setStudioLang] = useState<Lang>(() => {
     try {
       const q = new URLSearchParams(window.location.search).get('lang');
@@ -192,9 +206,24 @@ function Studio() {
     }
     return 'zh';
   });
+  const sample = studioLang === 'en' ? englishDemo : chineseDemo;
+  const tr = copy(studioLang);
+  const [frame, setFrame] = useState<Frame>(() => saved() ?? demoFrame(sample));
+  const { doc, a, s } = frame;
+  const spec = doc.spec,
+    act = spec.acts[a],
+    step = act.steps[s];
+  const [selected, setSelected] = useState(1);
+  const [beat, setBeat] = useState(1);
+  const [tab, setTab] = useState<Tab>(
+    step.animation?.stage || step.animation?.direction ? '导演' : '动作',
+  );
   const toggleStudioLang = () => {
     const next: Lang = studioLang === 'zh' ? 'en' : 'zh';
     setStudioLang(next);
+    setNotice('');
+    if (doc === sample && !past.length && !future.length)
+      open(demoFrame(next === 'en' ? englishDemo : chineseDemo));
     try {
       localStorage.setItem('flowstory.studio.lang', next);
     } catch {
@@ -204,6 +233,7 @@ function Studio() {
   const ui = UI[studioLang];
   const en = studioLang === 'en';
   useEffect(() => {
+    document.title = en ? 'FlowStory Studio · Animation editor' : 'FlowStory Studio · 动画编辑器';
     document.documentElement.lang = en ? 'en' : 'zh-CN';
   }, [en]);
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
@@ -338,7 +368,7 @@ function Studio() {
   const clone = (): Project => ({ spec: structuredClone(doc.spec), tracks: { ...doc.tracks } });
   const edit: Edit = (fn) => {
     if (current.current !== frame) {
-      setNotice('镜头已改变，请重新选择文件。');
+      setNotice(tr('镜头已改变，请重新选择文件。', 'The shot changed. Choose the file again.'));
       return;
     }
     const next = clone(),
@@ -359,7 +389,7 @@ function Studio() {
     const next = clone(),
       na = next.spec.acts[a];
     let index = s;
-    if (command === 'add') index = addShot(na, s);
+    if (command === 'add') index = addShot(na, s, detectSpecLang(spec));
     else if (command === 'delete') {
       const removed = na.steps.splice(start, end - start);
       for (const t of removed) delete next.tracks[na.id + ':' + t.id];
@@ -383,37 +413,56 @@ function Studio() {
   async function fromCode(files: File[], prompt = false) {
     try {
       if (files.some((f) => !/[.](?:[mc]?js|jsx|tsx?)$/i.test(f.name)))
-        throw Error('请选择 JS、TS、JSX 或 TSX 源码文件。');
+        throw Error(tr('请选择 JS、TS、JSX 或 TSX 源码文件。', 'Choose JS, TS, JSX or TSX files.'));
       if (files.reduce((n, f) => n + f.size, 0) > 2000000)
-        throw Error('请分批选择源码，每批最多 2 MB。');
+        throw Error(
+          tr('请分批选择源码，每批最多 2 MB。', 'Select up to 2 MB of source files at a time.'),
+        );
       if (prompt) {
         download(
-          'FlowStory-导演任务.txt',
+          tr('FlowStory-导演任务.txt', 'FlowStory-director.txt'),
           directorPrompt(
             await Promise.all(files.map(async (f) => ({ name: f.name, source: await f.text() }))),
+            studioLang,
           ),
           'text/plain',
         );
         setModal(null);
-        setNotice('已导出含源码的任务文件。将模型返回的 JSON 拖回编辑器。');
+        setNotice(
+          tr(
+            '已导出含源码的任务文件。将模型返回的 JSON 拖回编辑器。',
+            'Task exported with source code. Drop the JSON from your model here.',
+          ),
+        );
         return;
       }
       const spec = storyboard(
         await Promise.all(files.map(async (f) => ({ name: f.name, source: await f.text() }))),
+        studioLang,
       );
       change({ spec, tracks: {} });
-      setNotice('已生成 ' + spec.acts[0].steps.length + ' 个镜头，请核对动作和旁白。');
+      setNotice(
+        tr('已生成 ', 'Generated ') +
+          spec.acts[0].steps.length +
+          tr(' 个镜头，请核对动作和旁白。', ' shots. Check the actions and narration.'),
+      );
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : '无法解析源码');
+      setNotice(e instanceof Error ? e.message : tr('无法解析源码', 'Could not parse the source.'));
     }
   }
   async function load(file: File) {
     try {
-      const next = importStory(await file.text());
+      const next = importStory(await file.text(), studioLang);
       change(next);
       setNotice((en ? 'Imported ' : '已导入 ') + next.spec.project.title);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : '无法打开文件');
+      setNotice(
+        e instanceof SyntaxError
+          ? tr('JSON 格式有误，请检查文件。', 'Invalid JSON. Check the file.')
+          : e instanceof Error
+            ? e.message
+            : tr('无法打开文件', 'Could not open the file.'),
+      );
     }
   }
   const filename = spec.project.title.replace(/[\\/:*?"<>|]/g, '-').slice(0, 65) || 'FlowStory';
@@ -435,7 +484,7 @@ function Studio() {
         data.meta = { ...data.meta, hasAudio: false };
       }
       download(
-        filename + (kind === 'silent' ? '-字幕' : '') + '.html',
+        filename + (kind === 'silent' ? tr('-字幕', '-captions') : '') + '.html',
         playerHtml(template, data),
         'text/html',
       );
@@ -495,14 +544,14 @@ function Studio() {
                       ? 'Saving...'
                       : status === '待修正'
                         ? 'Needs fix'
-                        : status
+                        : 'Draft not saved. Export a copy.'
               : status}
           </span>
           <button
             className="outline"
             type="button"
             onClick={toggleStudioLang}
-            title="Switch Studio UI Language"
+            title={tr('切换编辑器语言', 'Switch editor language')}
           >
             {ui.studioLangBtn}
           </button>
@@ -570,7 +619,7 @@ function Studio() {
                               <VolumeX size={12} />
                             )}
                           </small>
-                          <strong>{title(item)}</strong>
+                          <strong>{title(item, studioLang)}</strong>
                         </div>
                       </button>
                     );
@@ -647,7 +696,8 @@ function Studio() {
         </div>
         {!validation.ok && (
           <div role="alert" className="issue">
-            请检查必填内容　{validation.errors[0].path} · {validation.errors[0].message}
+            {tr('请检查必填内容', 'Check this field')}　{validation.errors[0].path} ·{' '}
+            {validationCopy(validation.errors[0].message, studioLang)}
           </div>
         )}
         <input
@@ -722,7 +772,7 @@ function Studio() {
                     : '也可以拖放文件。导入网页可保留内嵌音轨。'}
                 </small>
               </button>
-              <button onClick={() => change(blank())}>
+              <button onClick={() => change(blank(studioLang))}>
                 <FilePlus2 />
                 {en ? 'New project' : '新建空白项目'}
                 <small>
@@ -731,11 +781,9 @@ function Studio() {
               </button>
               <button onClick={() => change(sample)}>
                 <History />
-                {en ? 'Load news dashboard demo' : '载入新闻看板示例'}
+                {en ? 'Load nanoGPT demo' : '载入新闻看板示例'}
                 <small>
-                  {en
-                    ? 'Collect, classify, rank, deduplicate and display.'
-                    : '收稿、分类、评分、去重、展示'}
+                  {en ? 'Explore how GPT predicts the next word.' : '收稿、分类、评分、去重、展示'}
                 </small>
               </button>
               <button

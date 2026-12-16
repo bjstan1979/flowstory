@@ -1,3 +1,6 @@
+import { validationCopy } from '../shared/validationCopy';
+import { useLang } from '../shared/i18n';
+import { copy } from '../shared/language';
 import { useState } from 'react';
 import { lessonProgress, ACCENT_COLORS, StageSchema, type Stage } from '../schema/stage';
 
@@ -10,10 +13,12 @@ export function StageEditor({
   update: (next: Stage) => void;
   seek: (time: number) => void;
 }) {
+  const lang = useLang();
+  const tr = copy(lang);
   const [index, select] = useState(0);
   const [frame, setFrame] = useState(-1);
   const [draft, setDraft] = useState<string>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ path: string; message: string } | null>(null);
   const object = stage.objects[index] ?? stage.objects[0];
   const key = object.keys?.[frame];
   const current = key ?? object;
@@ -27,7 +32,7 @@ export function StageEditor({
     return (
       <>
         <label className="field">
-          <span>舞台 JSON</span>
+          <span>{tr('舞台 JSON', 'Stage JSON')}</span>
           <textarea
             data-stage-draft="true"
             rows={18}
@@ -35,11 +40,21 @@ export function StageEditor({
             spellCheck={false}
             onChange={(e) => {
               setDraft(e.target.value);
-              setError('');
+              setError(null);
             }}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert">
+            {error.path ? error.path + ' · ' : ''}
+            {error.message
+              ? validationCopy(error.message, lang)
+              : tr(
+                  'JSON 格式有误，请检查括号、引号和逗号。',
+                  'Invalid JSON. Check brackets, quotes and commas.',
+                )}
+          </p>
+        )}
         <button
           className="wide"
           onClick={() => {
@@ -47,7 +62,7 @@ export function StageEditor({
               const result = StageSchema.safeParse(JSON.parse(draft));
               if (!result.success) {
                 const issue = result.error.issues[0];
-                setError(issue.path.join('.') + ' · ' + issue.message);
+                setError({ path: issue.path.join('.'), message: issue.message });
                 return;
               }
               update(result.data);
@@ -55,31 +70,32 @@ export function StageEditor({
               setFrame(-1);
               setDraft(undefined);
             } catch {
-              setError('JSON 格式有误，请检查括号、引号和逗号。');
+              setError({ path: '', message: '' });
             }
           }}
         >
-          应用舞台
+          {tr('应用舞台', 'Apply stage')}
         </button>
         <button
           className="wide"
           onClick={() => {
             setDraft(undefined);
-            setError('');
+            setError(null);
           }}
         >
-          取消
+          {tr('取消', 'Cancel')}
         </button>
       </>
     );
   return (
     <>
-      <h3>自定义舞台</h3>
+      <h3>{tr('自定义舞台', 'Custom stage')}</h3>
       <p>
-        {stage.objects.length} 个对象 · {stage.links?.length ?? 0} 条路径
+        {stage.objects.length} {tr('个对象 ·', 'objects ·')} {stage.links?.length ?? 0}{' '}
+        {tr('条路径', 'paths')}
       </p>
       <label className="field">
-        <span>舞台对象</span>
+        <span>{tr('舞台对象', 'Stage object')}</span>
         <select
           value={stage.objects.indexOf(object)}
           onChange={(e) => {
@@ -96,7 +112,7 @@ export function StageEditor({
         </select>
       </label>
       <label className="field">
-        <span>编辑时刻</span>
+        <span>{tr('编辑时刻', 'Edit at')}</span>
         <select
           value={key ? frame : -1}
           onChange={(e) => {
@@ -105,7 +121,7 @@ export function StageEditor({
             seek(lessonProgress(object.keys?.[i]?.at ?? 0));
           }}
         >
-          <option value={-1}>初始状态</option>
+          <option value={-1}>{tr('初始状态', 'Initial state')}</option>
           {object.keys?.map((k, i) => (
             <option key={k.at} value={i}>
               {k.at} / 1000　{k.label}
@@ -114,24 +130,35 @@ export function StageEditor({
         </select>
       </label>
       <label className="field">
-        <span>对象文字</span>
+        <span>{tr('对象文字', 'Object label')}</span>
         <input
           maxLength={40}
           value={current.label ?? ''}
-          placeholder={key ? '沿用上一状态' : ''}
+          placeholder={key ? tr('沿用上一状态', 'Keep previous value') : ''}
           onChange={(e) => patch({ label: e.target.value })}
         />
       </label>
       <label className="field">
-        <span>对象颜色</span>
+        <span>{tr('对象颜色', 'Object color')}</span>
         <select
           value={current.color ?? ''}
           onChange={(e) => patch({ color: (e.target.value || undefined) as typeof object.color })}
         >
-          <option value="">{key ? '沿用上一状态' : '默认蓝色'}</option>
+          <option value="">
+            {key ? tr('沿用上一状态', 'Keep previous value') : tr('默认蓝色', 'Default blue')}
+          </option>
           {ACCENT_COLORS.map((color, i) => (
             <option key={color} value={color}>
-              {['橙', '青', '蓝', '紫', '金', '粉'][i]}
+              {
+                [
+                  tr('橙', 'Orange'),
+                  tr('青', 'Teal'),
+                  tr('蓝', 'Blue'),
+                  tr('紫', 'Purple'),
+                  tr('金', 'Gold'),
+                  tr('粉', 'Pink'),
+                ][i]
+              }
             </option>
           ))}
         </select>
@@ -139,7 +166,10 @@ export function StageEditor({
       {(['x', 'y'] as const).map((axis) => (
         <label key={axis} className="field">
           <span>
-            {axis === 'x' ? '水平位置' : '垂直位置'}　{current[axis] ?? '跟随轨迹'}
+            {axis === 'x'
+              ? tr('水平位置', 'Horizontal position')
+              : tr('垂直位置', 'Vertical position')}
+            　{current[axis] ?? tr('跟随轨迹', 'Follow path')}
           </span>
           <input
             type="range"
@@ -151,9 +181,14 @@ export function StageEditor({
         </label>
       ))}
       <button className="wide" onClick={() => setDraft(JSON.stringify(stage, null, 2))}>
-        编辑舞台 JSON
+        {tr('编辑舞台 JSON', 'Edit stage JSON')}
       </button>
-      <p>可在 JSON 中增减对象、关键帧和路径。修改后先校验，再更新画面。</p>
+      <p>
+        {tr(
+          '可在 JSON 中增减对象、关键帧和路径。修改后先校验，再更新画面。',
+          'Edit objects, keyframes and paths here. The stage updates after validation.',
+        )}
+      </p>
     </>
   );
 }

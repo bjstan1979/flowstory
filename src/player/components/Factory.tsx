@@ -1,3 +1,5 @@
+import { useLang } from '../../shared/i18n';
+import { copy } from '../../shared/language';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import {
@@ -14,37 +16,6 @@ import {
 import type { StationSpec } from '../../schema/explainer';
 import './factory.css';
 
-const inputs = [
-  {
-    title: '故事剧本',
-    type: 'JSON',
-    color: '#7350c9',
-    Icon: FileText,
-    note: '站点、路线和每一镜的旁白都写在剧本里。打包前会对特殊字符做转义。',
-  },
-  {
-    title: '旁白音轨',
-    type: 'MP3',
-    color: '#ce4269',
-    Icon: AudioLines,
-    note: '有配音时，声音会编码成文本嵌入网页。没有配音时，播放器按字幕长度计时。',
-  },
-  {
-    title: '播放模板',
-    type: 'HTML',
-    color: '#167d99',
-    Icon: MonitorPlay,
-    note: '模板自带画面、样式和交互逻辑。打包时，把剧本和音轨填入预留位置。',
-  },
-];
-const phases = [
-  [0, '进入车间', '三种材料，一条装配线'],
-  [0.32, '准备材料', '剧本、音轨和播放器各就各位'],
-  [0.54, '汇合', '将剧本和语音写入播放器模板'],
-  [0.81, '封装', '把所有内容保存在同一个文件里'],
-  [1, '输出网页', '一个 HTML 文件就能带走整部讲解'],
-  [1.37, '打开网页', '浏览器直接播放，无需联网'],
-] as const;
 interface Props {
   time: number;
   station: StationSpec;
@@ -56,6 +27,68 @@ interface Props {
 }
 
 export function Factory({ time, station, xray, onMap, onInspect, onPause, playing }: Props) {
+  const lang = useLang();
+  const tr = copy(lang);
+  const inputs = [
+    {
+      title: tr('故事剧本', 'Script'),
+      type: 'JSON',
+      color: '#7350c9',
+      Icon: FileText,
+      note: tr(
+        '站点、路线和每一镜的旁白都写在剧本里。打包前会对特殊字符做转义。',
+        'The script lists stations, routes and narration. Special characters are escaped before packaging.',
+      ),
+    },
+    {
+      title: tr('旁白音轨', 'Voice'),
+      type: 'MP3',
+      color: '#ce4269',
+      Icon: AudioLines,
+      note: tr(
+        '有配音时，声音会编码成文本嵌入网页。没有配音时，播放器按字幕长度计时。',
+        'The page stores audio as encoded text. Without audio, caption length sets the pace.',
+      ),
+    },
+    {
+      title: tr('播放模板', 'Player'),
+      type: 'HTML',
+      color: '#167d99',
+      Icon: MonitorPlay,
+      note: tr(
+        '模板自带画面、样式和交互逻辑。打包时，把剧本和音轨填入预留位置。',
+        'The template contains the visuals, styles and controls. The packer inserts the script and audio.',
+      ),
+    },
+  ];
+  const phases = [
+    [
+      0,
+      tr('进入车间', 'Workshop'),
+      tr('三种材料，一条装配线', 'Three ingredients, one assembly line'),
+    ],
+    [
+      0.32,
+      tr('准备材料', 'Prepare'),
+      tr('剧本、音轨和播放器各就各位', 'Get the script, audio and player ready'),
+    ],
+    [
+      0.54,
+      tr('汇合', 'Combine'),
+      tr('将剧本和语音写入播放器模板', 'Insert the script and audio into the player'),
+    ],
+    [
+      0.81,
+      tr('封装', 'Package'),
+      tr('把所有内容保存在同一个文件里', 'Save everything in one file'),
+    ],
+    [
+      1,
+      tr('输出网页', 'Export'),
+      tr('一个 HTML 文件就能带走整部讲解', 'Take the whole story with you in one HTML file'),
+    ],
+    [1.37, tr('打开网页', 'Open'), tr('浏览器直接播放，无需联网', 'Play it offline in a browser')],
+  ] as const;
   const root = useRef<HTMLDivElement>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const [portrait, setPortrait] = useState(false);
@@ -109,7 +142,11 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
           { opacity: 1, duration: 0.04 },
           0.42 + i * 0.085,
         )
-          .to('.parcel' + i, { x: cx - x, y: cy - y, scale: 0.55, duration: 0.22 }, 0.46 + i * 0.085)
+          .to(
+            '.parcel' + i,
+            { x: cx - x, y: cy - y, scale: 0.55, duration: 0.22 },
+            0.46 + i * 0.085,
+          )
           .to('.parcel' + i, { opacity: 0, duration: 0.025 }, 0.68 + i * 0.085)
           .fromTo(
             '.light' + i,
@@ -172,11 +209,11 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
       <div className="factory-tools">
         <button onClick={onMap}>
           <Map size={16} />
-          返回全景
+          {tr('返回全景', 'Back to map')}
         </button>
         <button onClick={onInspect}>
           <BookOpen size={16} />
-          内部原理
+          {tr('内部原理', 'Inside the packer')}
         </button>
       </div>
       <div className="factory-title">
@@ -188,7 +225,10 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
       <svg
         className="factory-drawing"
         viewBox={portrait ? '0 0 520 656' : '0 0 1060 460'}
-        aria-label="三种材料进入打包机，输出可离线打开的网页"
+        aria-label={tr(
+          '三种材料进入打包机，输出可离线打开的网页',
+          'Three inputs become a web page that works offline',
+        )}
       >
         <defs>
           <clipPath id="factory-window">
@@ -248,7 +288,7 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               />
               <Package x="-23" y="-42" size={46} color="#7993b1" />
               <text y="34" fill="#506d8c" fontSize="20">
-                输出区
+                {tr('输出区', 'Output')}
               </text>
             </g>
           </g>
@@ -289,7 +329,7 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
                   {title}
                 </text>
                 <text y="42" fontSize="15" fill={color}>
-                  {type}　{time > 0.67 + i * 0.085 ? '已写入' : '＋'}
+                  {type}　{time > 0.67 + i * 0.085 ? tr('已写入', 'Saved') : '＋'}
                 </text>
               </g>
               <g className={'parcel' + i} pointerEvents="none">
@@ -322,7 +362,7 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               />
               <rect x="-111" y="-90" width="222" height="183" rx="20" fill="url(#metal)" />
               <text y="-111" fontSize="21" letterSpacing="3">
-                单文件封装
+                {tr('单文件封装', 'All in one file')}
               </text>
               {[-1, 1].map((n) => (
                 <g key={n}>
@@ -360,8 +400,20 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               <g clipPath="url(#factory-window)">
                 {[-1, 1].map((side) => (
                   <g key={side} className={side < 0 ? 'door-left' : 'door-right'}>
-                    <rect x={side < 0 ? -113 : 1} y="-90" width="112" height="184" fill="url(#press)" />
-                    <rect x={side < 0 ? -113 : 1} y="60" width="112" height="18" fill="url(#teeth)" />
+                    <rect
+                      x={side < 0 ? -113 : 1}
+                      y="-90"
+                      width="112"
+                      height="184"
+                      fill="url(#press)"
+                    />
+                    <rect
+                      x={side < 0 ? -113 : 1}
+                      y="60"
+                      width="112"
+                      height="18"
+                      fill="url(#teeth)"
+                    />
                     <rect x={side * 15 - 4} y="-25" width="8" height="46" rx="4" fill="#833e23" />
                     {[-1, 0, 1].map((n) => (
                       <path
@@ -397,10 +449,10 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
             />
             <CodeXml x="-26" y="-56" size={52} color="white" />
             <text y="23" fontSize="23" fill="white">
-              故事.html
+              {tr('故事.html', 'story.html')}
             </text>
             <text y="49" fontSize="16" fill="white">
-              可离线打开
+              {tr('可离线打开', 'Works offline')}
             </text>
           </g>
           <g className="page">
@@ -418,11 +470,18 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               <circle key={c} cx={-pageW / 2 + 24 + i * 19} cy="-139" r="6" fill={c} />
             ))}
             <text y="-132" fontSize="17">
-              故事.html
+              {tr('故事.html', 'story.html')}
             </text>
-            <rect x={-pageW / 2 + 16} y="-111" width={pageW - 32} height="208" rx="14" fill="#e6f3ff" />
+            <rect
+              x={-pageW / 2 + 16}
+              y="-111"
+              width={pageW - 32}
+              height="208"
+              rx="14"
+              fill="#e6f3ff"
+            />
             <text y="-63" fontSize="27">
-              互动讲解已就绪
+              {tr('互动讲解已就绪', 'Ready to play')}
             </text>
             <path d="M-136 9H136" stroke="#9dbada" strokeWidth="4" strokeDasharray="6 6" />
             {inputs.map(({ Icon, color, title }, i) => (
@@ -435,7 +494,14 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               </g>
             ))}
             <Play x={-pageW / 2 + 24} y="117" size={26} fill="#183651" />
-            <rect x={-pageW / 2 + 67} y="126" width={pageW - 100} height="8" rx="4" fill="#cbd9e9" />
+            <rect
+              x={-pageW / 2 + 67}
+              y="126"
+              width={pageW - 100}
+              height="8"
+              rx="4"
+              fill="#cbd9e9"
+            />
             <rect
               className="page-progress"
               x={-pageW / 2 + 67}
@@ -453,10 +519,15 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
           <button onClick={() => setSelected(null)}>{inputs[selected].note}　×</button>
         ) : xray ? (
           <code>
-            {station.sourceRefs?.[0]?.file ?? '未登记源码出处'} {station.sourceRefs?.[0]?.symbol}
+            {station.sourceRefs?.[0]?.file ?? tr('未登记源码出处', 'No source listed')}{' '}
+            {station.sourceRefs?.[0]?.symbol}
           </code>
         ) : (
-          <span>{time < 1.35 ? '点选材料查看用途' : '所有资源都在这一个文件里'}</span>
+          <span>
+            {time < 1.35
+              ? tr('点选材料查看用途', 'Select an input to see its role')
+              : tr('所有资源都在这一个文件里', 'All resources are in this file')}
+          </span>
         )}
       </div>
     </div>

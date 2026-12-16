@@ -1,9 +1,10 @@
 import { House } from 'lucide-react';
 import React from 'react';
 import type { ActSpec, ProjectMeta } from '../../schema/explainer';
-import { useUI } from '../../shared/i18n';
+import { useUI, useLang } from '../../shared/i18n';
 
 interface ActTabsProps {
+  onToggleLang: () => void;
   project: ProjectMeta;
   onHome: () => void;
   acts: ActSpec[];
@@ -16,6 +17,7 @@ interface ActTabsProps {
 
 export const ActTabs: React.FC<ActTabsProps> = ({
   project,
+  onToggleLang,
   onHome,
   acts,
   actIndex,
@@ -25,6 +27,7 @@ export const ActTabs: React.FC<ActTabsProps> = ({
   onResetCamera,
 }) => {
   const t = useUI();
+  const lang = useLang();
   return (
     <header className="fs-topbar">
       <div className="fs-brand">
@@ -54,13 +57,22 @@ export const ActTabs: React.FC<ActTabsProps> = ({
               title={act.subtitle}
             >
               <span className="fs-act-num">{t.actNum(idx)}</span>
-              <span className="fs-act-name">{act.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}</span>
+              <span className="fs-act-name">
+                {act.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}
+              </span>
             </button>
           );
         })}
       </nav>
 
       <div className="fs-topbar-actions">
+        <button
+          className="fs-chip-btn fs-lang"
+          onClick={onToggleLang}
+          title={lang === 'en' ? 'Switch interface language' : '切换界面语言'}
+        >
+          {lang === 'en' ? 'ZH' : 'EN'}
+        </button>
         <button
           type="button"
           className="fs-chip-btn"

@@ -8,7 +8,7 @@ import { Play, Pause, RotateCcw, Volume2, VolumeX, Film, ChevronRight } from 'lu
 import { TourStage } from '../player/App';
 import { useTourPlayer } from '../player/hooks/useTourPlayer';
 import type { ExplainerBundle } from '../schema/explainer';
-import { title, names } from './project';
+import { title, actionNames } from './project';
 
 export type Monitor = { pause: () => void; seek: (t: number) => void };
 export const marks = [0.31, 0.61, 0.87];
@@ -37,7 +37,9 @@ export function Preview({
   selected: number;
   select: (i: number) => void;
 }) {
-  const en = useLang() === 'en';
+  const lang = useLang();
+  const en = lang === 'en';
+  const names = actionNames(lang);
   const ui = useUI();
   const [tracks, setTracks] = useState(false);
   const [wide, setWide] = useState(true);
@@ -68,7 +70,7 @@ export function Preview({
       <div className="monitor-heading">
         <Film size={17} /> {ui.actNum(a)} <ChevronRight size={14} /> {en ? 'Shot' : '镜头'} {s + 1}{' '}
         <ChevronRight size={14} />
-        <strong>{title(step)}</strong>
+        <strong>{title(step, lang)}</strong>
         {step.animation?.direction && (
           <button
             className="motion-toggle"
@@ -182,7 +184,7 @@ export function Preview({
           {step.animation.beats.map((b, i) => (
             <button key={i} aria-pressed={beat === i} onClick={() => onBeat(i)}>
               <small>
-                0{i + 1}　{en ? b.action : names[b.action]}
+                0{i + 1}　{names[b.action]}
               </small>
               <strong>{b.title}</strong>
               <i

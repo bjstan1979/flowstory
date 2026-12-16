@@ -1,12 +1,14 @@
-# FlowStory Studio V7 使用指南
+# FlowStory Studio
 
-双击 00-FlowStory-Studio.html，用新版 Edge 或 Chrome 打开。无需联网、安装插件或启动服务。推荐在电脑上编辑。窄屏下左右滑动镜头列表，向下滚动查看属性。
+Open [Studio in English](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=en) or build it with `npm run build:studio` and open `dist/FlowStory-Studio.html`. Select **Open** to load an exported story, start a project or import JS/TS files. Use **Director** for camera movement, layers or custom stages, **Action** for the three beats, **Shot** for captions and MP3 audio, **Station** for explanations and **Project** for the overview and story language. Preview the player before exporting. Export HTML to keep recordings or JSON to rebuild the story. The browser retains only the latest draft.
 
-01 至 03 都带离线配音。点右上角「播放讲解」跟着例子自动前进，选完答案再听解释。点「首页概览」后选「开始完整导览」听全部镜头。00 是编辑器，导入有声 HTML 可保留配音。
+## 中文使用指南
 
-## 先看一个例子
+用新版 Edge 或 Chrome 打开 [Studio 中文版](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=zh)，或双击本地构建的 `dist/FlowStory-Studio.html`。推荐在电脑上编辑。窄屏下左右滑动镜头列表，向下滚动查看属性。
 
-01 从午休只有 15 分钟的问题出发，看 yt-watch 怎么挑视频。02 从在断网的展台播放动画的需求出发，介绍 FlowStory 的编译和播放。例子页可预测改变条件后的结果。点「完整结构」查看每幕的全部站点和去向，点站点看原理与源码。点「首页概览」选择分幕或单个动画。编辑器可导入 HTML 或 JSON，在「项目 → 看个例子」修改现有例子和预测题。
+顶栏切换编辑器语言。首次打开且没有草稿时，中文载入新闻看板，英文载入 nanoGPT。导入作品或开始编辑后切换语言会保留原稿。点「项目」设置播放器默认语言。打开导出的 HTML 后，还能从概览或播放顶栏切换界面，作品正文和配音保持原样。
+
+点「看个例子」跟着一次任务往下走，点「完整结构」查看每幕的全部站点和去向，点「首页概览」选择分幕或单个动画。在「项目 → 看个例子」修改现有例子和预测题。
 
 ## 让 Agent 讲解新项目
 
@@ -16,7 +18,7 @@ Agent 先追踪具体任务和各条分支，写出剧本，再从任意工作�
 
 ## 导演画布
 
-首次进入第 5 镜，直接拖动画布中的三个角色。点击角色或时间线，再从「导演」面板的 16 种素材与 6 种配色中选择。拖动松手后可以撤销。每镜有三个动作主体，可以在它们上方叠加多个独立素材图层。
+中文新闻看板示例默认进入第 5 镜，直接拖动画布中的三个角色。点击角色或时间线，再从「导演」面板的 16 种素材与 6 种配色中选择。拖动松手后可以撤销。每镜有三个动作主体，可以在它们上方叠加多个独立素材图层。
 
 默认暂停时显示全景，便于摆放。点击画布上方「查看运镜」再拖动时间条，或直接从头播放本镜。可以选择固定、跟随、推进和拉远，倍率控制取景变化。播放时为容纳标签，角色靠近画面边缘会自动调整位置和大小。系统开启减少动态效果时使用固定镜头。
 
@@ -32,7 +34,7 @@ Agent 先追踪具体任务和各条分支，写出剧本，再从任意工作�
 
 ## AI 导演
 
-在「打开 → AI 导演 · 导出任务」中选取相关源码。生成的文本包含所选文件全文，交给你选用的模型后，将其返回的 JSON 保存并拖入编辑器。可参照 02 的导演稿。导入后核对叙事、连线和源码引用。
+在「打开 → AI 导演 · 导出任务」中选取相关源码。生成的文本包含所选文件全文，交给你选用的模型后，将其返回的 JSON 保存并拖入编辑器。可参照 [示例导演稿](./examples/director-plan.json)。导入后核对叙事、连线和源码引用。
 
 CLI 可直接调用 Chat Completions 兼容接口。环境变量 FLOWSTORY_CHAT_URL 指向完整接口，FLOWSTORY_MODEL 指定模型，按需设置 FLOWSTORY_API_KEY。执行以下命令会把列出的文件发给该接口。输出文件需使用新路径。
 

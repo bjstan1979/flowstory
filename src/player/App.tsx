@@ -22,12 +22,20 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const [index, go] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
 
-  const lang = detectSpecLang(bundle.spec);
+  const [lang, setLang] = useState(() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    return q === 'en' || q === 'zh' ? q : detectSpecLang(bundle.spec);
+  });
+  React.useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  }, [lang]);
+  const toggleLang = () => setLang(lang === 'en' ? 'zh' : 'en');
 
   if (!player.hasStarted) {
     return (
       <LangContext.Provider value={lang}>
         <Overview
+          onToggleLang={toggleLang}
           page={page}
           setPage={setPage}
           index={index}
@@ -51,43 +59,44 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   return (
     <LangContext.Provider value={lang}>
       <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
-      <ActTabs
-        onHome={player.goHome}
-        project={bundle.spec.project}
-        acts={bundle.spec.acts}
-        actIndex={player.actIndex}
-        xrayMode={player.xrayMode}
-        onSelectAct={player.selectAct}
-        onToggleXray={player.toggleXray}
-        onResetCamera={() => setResetSignal((n) => n + 1)}
-      />
+        <ActTabs
+          onToggleLang={toggleLang}
+          onHome={player.goHome}
+          project={bundle.spec.project}
+          acts={bundle.spec.acts}
+          actIndex={player.actIndex}
+          xrayMode={player.xrayMode}
+          onSelectAct={player.selectAct}
+          onToggleXray={player.toggleXray}
+          onResetCamera={() => setResetSignal((n) => n + 1)}
+        />
 
-      <TourStage player={player} resetSignal={resetSignal} bundle={bundle} />
-      <SubtitleBar
-        steps={player.currentAct.steps}
-        stepIndex={player.stepIndex}
-        stepProgress={player.stepProgress}
-        isPlaying={player.isPlaying}
-        playbackRate={player.playbackRate}
-        isMuted={player.isMuted}
-        hasAnyAudio={player.hasAnyAudio}
-        scrubProgress={paired ? time / 2 : player.stepProgress}
-        onSeek={(progress) => {
-          if (!paired) return player.seek(progress);
-          const second = progress >= 0.5;
-          const index = first + Number(second);
-          if (index !== player.stepIndex) player.jumpToStep(index);
-          player.seek(progress * 2 - Number(second));
-        }}
-        onReplay={scene ? replay : undefined}
-        onPause={player.pause}
-        onTogglePlay={player.togglePlay}
-        onPrev={player.prevStep}
-        onNext={player.nextStep}
-        onJumpToStep={player.jumpToStep}
-        onChangeRate={player.setPlaybackRate}
-        onToggleMute={player.toggleMute}
-      />
+        <TourStage player={player} resetSignal={resetSignal} bundle={bundle} />
+        <SubtitleBar
+          steps={player.currentAct.steps}
+          stepIndex={player.stepIndex}
+          stepProgress={player.stepProgress}
+          isPlaying={player.isPlaying}
+          playbackRate={player.playbackRate}
+          isMuted={player.isMuted}
+          hasAnyAudio={player.hasAnyAudio}
+          scrubProgress={paired ? time / 2 : player.stepProgress}
+          onSeek={(progress) => {
+            if (!paired) return player.seek(progress);
+            const second = progress >= 0.5;
+            const index = first + Number(second);
+            if (index !== player.stepIndex) player.jumpToStep(index);
+            player.seek(progress * 2 - Number(second));
+          }}
+          onReplay={scene ? replay : undefined}
+          onPause={player.pause}
+          onTogglePlay={player.togglePlay}
+          onPrev={player.prevStep}
+          onNext={player.nextStep}
+          onJumpToStep={player.jumpToStep}
+          onChangeRate={player.setPlaybackRate}
+          onToggleMute={player.toggleMute}
+        />
       </div>
     </LangContext.Provider>
   );
@@ -120,30 +129,40 @@ export function TourStage({
     !inspectedStation &&
     player.currentStep.focus.type === 'zoom_station' &&
     player.currentStep.focus.stationId
-      ? (player.currentAct.stations.find((s) => s.id === player.currentStep.focus.stationId) ?? null)
+      ? (player.currentAct.stations.find((s) => s.id === player.currentStep.focus.stationId) ??
+        null)
       : null;
 
   const scene = showScene ? player.currentStep.scene : undefined;
   const first = player.stepIndex - (scene === 'open_html' ? 1 : 0);
   const paired = scene === 'pack_html' || scene === 'open_html';
   const lesson =
-    scene && scene !== 'routes' && scene !== 'arrange' && scene !== 'pack_html' && scene !== 'open_html'
+    scene &&
+    scene !== 'routes' &&
+    scene !== 'arrange' &&
+    scene !== 'pack_html' &&
+    scene !== 'open_html'
       ? scene
       : undefined;
   const focus = player.currentStep.focus;
-  const stationId = focus.stationId ?? player.currentAct.edges.find((e) => e.id === focus.edgeId)?.to;
+  const stationId =
+    focus.stationId ?? player.currentAct.edges.find((e) => e.id === focus.edgeId)?.to;
   const station = player.currentAct.stations.find((s) => s.id === stationId);
   const factory =
     paired &&
     player.currentAct.stations.find((s) => s.id === player.currentAct.steps[first].focus.stationId);
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
   const animation = showScene ? player.currentStep.animation : undefined;
-  const inspectIndex = inspectedStation ? sceneForStation(player.currentAct, inspectedStation.id) : -1;
+  const inspectIndex = inspectedStation
+    ? sceneForStation(player.currentAct, inspectedStation.id)
+    : -1;
   return (
     <main className="fs-stage-wrapper">
       <div
         className="fs-canvas-wrap"
-        inert={(!!factory && time > 0.12 && time < 1.94) || (!!lesson && time > 0.085 && time < 0.95)}
+        inert={
+          (!!factory && time > 0.12 && time < 1.94) || (!!lesson && time > 0.085 && time < 0.95)
+        }
       >
         <StageCanvas
           scene={showScene}
@@ -156,11 +175,15 @@ export function TourStage({
           onSelectStation={(id) => player.inspectStation(id)}
         />
       </div>
-      {!editing && showScene && (lesson || factory) && time > 0.1 && time < (factory ? 1.93 : 0.94) && (
-        <button className="fs-map-switch" onClick={() => setScene(false)}>
-          {ui.viewFlowchart}
-        </button>
-      )}
+      {!editing &&
+        showScene &&
+        (lesson || factory) &&
+        time > 0.1 &&
+        time < (factory ? 1.93 : 0.94) && (
+          <button className="fs-map-switch" onClick={() => setScene(false)}>
+            {ui.viewFlowchart}
+          </button>
+        )}
       {animation?.direction ? (
         <Director
           key={player.currentStep.id}

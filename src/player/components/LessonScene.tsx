@@ -1,3 +1,5 @@
+import { useLang } from '../../shared/i18n';
+import { copy, type Copy } from '../../shared/language';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Map,
@@ -182,12 +184,12 @@ function Terminal({ t, lines }: { t: number; lines: string[] }) {
 type Panel = [string, string, ReactNode];
 type Panels = [Panel, Panel, Panel];
 
-function translate(t: number): Panels {
+function translate(tr: Copy, t: number): Panels {
   const files = ['compiler.ts', 'layout.ts', 'tts.ts'];
   return [
     [
-      '打开代码仓库',
-      '以 FlowStory 的源码为例',
+      tr('打开代码仓库', 'Open a repository'),
+      tr('以 FlowStory 的源码为例', 'Start with FlowStory’s own code'),
       <g>
         <path d="M-108 56V-51Q-108-65-94-65H-32L-10-43H104V56Z" fill="#3475b7" />
         {files.map((file, i) => (
@@ -216,8 +218,8 @@ function translate(t: number): Panels {
       </g>,
     ],
     [
-      'AI 拆解职责',
-      '把技术名称换成生活角色',
+      tr('AI 拆解职责', 'AI identifies roles'),
+      tr('把技术名称换成生活角色', 'Give each part a familiar job'),
       <g>
         <path d="M0 -48V-85" stroke={navy} strokeWidth="8" />
         <circle cy="-87" r={9 + range(t, 0.3, 0.45) * 5} fill={violet} />
@@ -253,13 +255,13 @@ function translate(t: number): Panels {
       </g>,
     ],
     [
-      '生成故事剧本',
-      '为每个角色保留源码出处',
+      tr('生成故事剧本', 'Write the story'),
+      tr('为每个角色保留源码出处', 'Link each role to its source'),
       <Sheet color={violet}>
         <text y="-61" fill={violet}>
-          剧本.json
+          {tr('剧本.json', 'story.json')}
         </text>
-        {['打包厂', '排版师', '录音棚'].map((v, i) => (
+        {[tr('打包厂', 'Packer'), tr('排版师', 'Layout'), tr('录音棚', 'Voice')].map((v, i) => (
           <g key={v} opacity={0.12 + 0.88 * range(t, 0.54 + i * 0.09, 0.66 + i * 0.09)}>
             <text x="-53" y={-23 + i * 38} fontSize="17">
               {files[i].split('.')[0]}
@@ -274,14 +276,18 @@ function translate(t: number): Panels {
     ],
   ];
 }
-function validate(t: number): Panels {
-  const checks = ['字段完整', '连线有效', '镜头存在'];
+function validate(tr: Copy, t: number): Panels {
+  const checks = [
+    tr('字段完整', 'Fields complete'),
+    tr('连线有效', 'Links valid'),
+    tr('镜头存在', 'Shots present'),
+  ];
   return [
     [
-      '送入两份剧本',
-      '一份正常，一份引用了不存在的站点',
+      tr('送入两份剧本', 'Try two scripts'),
+      tr('一份正常，一份引用了不存在的站点', 'One points to a missing station'),
       <g>
-        {['正确剧本', '错误示例'].map((s, i) => (
+        {[tr('正确剧本', 'Valid script'), tr('错误示例', 'Broken script')].map((s, i) => (
           <g
             key={s}
             transform={`translate(${-30 * (1 - ease(range(t, 0.08, 0.27)))} ${i * 92 - 47})`}
@@ -305,8 +311,8 @@ function validate(t: number): Panels {
       </g>,
     ],
     [
-      '逐项核对',
-      '先检查结构，再核对站点引用',
+      tr('逐项核对', 'Check the details'),
+      tr('先检查结构，再核对站点引用', 'Check structure, then station links'),
       <Sheet color={teal}>
         {checks.map((s, i) => (
           <g key={s} transform={`translate(0 ${i * 50 - 51})`}>
@@ -326,10 +332,10 @@ function validate(t: number): Panels {
       </Sheet>,
     ],
     [
-      '放行或拦截',
-      '悬空连线会阻止编译',
+      tr('放行或拦截', 'Accept or stop'),
+      tr('悬空连线会阻止编译', 'A broken link blocks the build'),
       <g>
-        {['校验通过', '连线断开'].map((s, i) => (
+        {[tr('校验通过', 'Passed'), tr('连线断开', 'Broken link')].map((s, i) => (
           <g
             key={s}
             opacity={0.25 + 0.75 * range(t, 0.65 - i * 0.14, 0.75 - i * 0.14)}
@@ -345,11 +351,11 @@ function validate(t: number): Panels {
     ],
   ];
 }
-function studio(t: number, bars: number[], narration: string): Panels {
+function studio(tr: Copy, t: number, bars: number[], narration: string): Panels {
   return [
     [
-      '提取旁白',
-      '根据台词和音色查找缓存',
+      tr('提取旁白', 'Read narration'),
+      tr('根据台词和音色查找缓存', 'Look up the text and voice'),
       <Sheet color={pink}>
         <Badge icon={FileText} y={-55} color={pink} r={25} />
         {row(3).map((i) => (
@@ -365,8 +371,8 @@ function studio(t: number, bars: number[], narration: string): Panels {
       </Sheet>,
     ],
     [
-      '合成语音',
-      '首次合成后保存 MP3',
+      tr('合成语音', 'Generate speech'),
+      tr('首次合成后保存 MP3', 'Save the first recording as MP3'),
       <g>
         <rect x="-43" y="-92" width="86" height="117" rx="43" fill={pink} />
         <Mic x="-30" y="-60" size="60" color="white" />
@@ -391,34 +397,34 @@ function studio(t: number, bars: number[], narration: string): Panels {
       </g>,
     ],
     [
-      '本地缓存',
-      '相同台词和音色可以复用',
+      tr('本地缓存', 'Local cache'),
+      tr('相同台词和音色可以复用', 'Reuse matching text and voice'),
       <Sheet color={teal}>
         <text y="-62" fill={teal}>
-          旁白.mp3
+          {tr('旁白.mp3', 'voice.mp3')}
         </text>
         <Wave t={range(t, 0.3, 0.76)} bars={bars} color={pink} />
         <g opacity={range(t, 0.65, 0.8)}>
           <HardDrive size="26" x="-70" y="42" color={teal} />
           <text x="22" y="63" fill={teal}>
-            已保存
+            {tr('已保存', 'Saved')}
           </text>
         </g>
       </Sheet>,
     ],
   ];
 }
-function sync(t: number, bars: number[]): Panels {
+function sync(tr: Copy, t: number, bars: number[]): Panels {
   return [
     [
-      '选择播放通道',
-      '有配音且未静音时使用音轨',
+      tr('选择播放通道', 'Pick a channel'),
+      tr('有配音且未静音时使用音轨', 'Play audio if available and unmuted'),
       <Sheet color={blue}>
         {[Volume2, Captions].map((Icon, i) => (
           <g key={i} transform={`translate(0 ${i * 78 - 43})`}>
             <Icon size={35} x="-82" y="-17" color={i ? '#a1b2c4' : blue} />
             <text y="6" x="-6" fill={i ? '#a1b2c4' : navy}>
-              {i ? '字幕' : '语音'}
+              {i ? tr('字幕', 'Captions') : tr('语音', 'Audio')}
             </text>
             <rect x="35" y="-13" width="54" height="26" rx="13" fill={i ? '#cedbec' : blue} />
             <circle cx={i ? 48 : 48 + 28 * ease(range(t, 0.1, 0.29))} r="10" fill="white" />
@@ -427,26 +433,32 @@ function sync(t: number, bars: number[]): Panels {
       </Sheet>,
     ],
     [
-      '读取音轨位置',
-      bars.length ? '当前播放时间 ÷ 音轨总时长' : '无音轨，用字幕计时示意',
+      tr('读取音轨位置', 'Read audio position'),
+      bars.length
+        ? tr('当前播放时间 ÷ 音轨总时长', 'Elapsed time ÷ track length')
+        : tr('无音轨，用字幕计时示意', 'No audio. Using caption timing'),
       <g>
         <rect x="-115" y="-87" width="230" height="174" rx="23" fill={navy} />
         <AudioLines size={27} x="-13" y="-75" color="#89eada" />
         <Wave t={t} color="#62e4bc" bars={bars} />
         <text y="67" fill="white" fontSize="18">
-          {bars.length ? '旁白波形' : '波形示意'}
+          {bars.length ? tr('旁白波形', 'Audio waveform') : tr('波形示意', 'Sample waveform')}
         </text>
       </g>,
     ],
-    ['同步推进画面', '拖动进度条，观察光球的位置', <Dial t={t} color={teal} icon={MonitorPlay} />],
+    [
+      tr('同步推进画面', 'Move in sync'),
+      tr('拖动进度条，观察光球的位置', 'Scrub to move the dot'),
+      <Dial t={t} color={teal} icon={MonitorPlay} />,
+    ],
   ];
 }
-function timing(t: number, narration: string): Panels {
+function timing(tr: Copy, t: number, narration: string): Panels {
   const seconds = getFallbackStepDurationMs(narration) / 1000;
   return [
     [
-      '切换到字幕',
-      '静音或没有音频时启用',
+      tr('切换到字幕', 'Use captions'),
+      tr('静音或没有音频时启用', 'When muted or audio is missing'),
       <g>
         <rect x="-116" y="-76" width="232" height="152" rx="20" fill={navy} />
         <Captions size={56} x="-28" y="-60" color="#85e9d4" />
@@ -454,29 +466,29 @@ function timing(t: number, narration: string): Panels {
           {narration.slice(0, 10)}
         </text>
         <text y="54" fill="#b0cbeb" fontSize="16">
-          本句长度　{narration.length}
+          {tr('本句长度', 'Characters')}　{narration.length}
         </text>
       </g>,
     ],
     [
-      '估算阅读时间',
-      '每个字符 0.22 秒，最短 3.6 秒',
+      tr('估算阅读时间', 'Estimate reading time'),
+      tr('每个字符 0.22 秒，最短 3.6 秒', '0.22 s per character, minimum 3.6 s'),
       <Sheet color={orange}>
         <text y="-47" fontSize="18">
-          按 1 倍速计算
+          {tr('按 1 倍速计算', 'At normal speed')}
         </text>
         <text y="-4" fill={orange} fontSize="25">
           {narration.length} × 0.22
         </text>
         <path d="M-72 15H72" stroke="#cbd9e6" strokeWidth="2" />
         <text y="56" fontSize="29">
-          {seconds.toFixed(2)} 秒
+          {seconds.toFixed(2)} {tr('秒', 's')}
         </text>
       </Sheet>,
     ],
     [
-      '计时示范',
-      '用当前镜头进度演示剩余时长',
+      tr('计时示范', 'Countdown'),
+      tr('用当前镜头进度演示剩余时长', 'Watch the time left in this shot'),
       <g>
         <circle r="91" fill="white" stroke="#f0dac8" strokeWidth="11" />
         <circle
@@ -494,20 +506,20 @@ function timing(t: number, narration: string): Panels {
           {(seconds * (1 - t)).toFixed(1)}
         </text>
         <text y="57" fontSize="18">
-          秒
+          {tr('秒', 's')}
         </text>
       </g>,
     ],
   ];
 }
-function trace(t: number, station: StationSpec, xray: boolean): Panels {
+function trace(tr: Copy, t: number, station: StationSpec, xray: boolean): Panels {
   const ref = station.sourceRefs?.[0];
   const file = ref?.file.split('/') ?? [];
   const visible = xray || t > 0.55;
   return [
     [
-      '科普视图',
-      '先看站点在做什么',
+      tr('科普视图', 'Story view'),
+      tr('先看站点在做什么', 'See what the station does'),
       <Sheet color={violet}>
         <Badge icon={BookOpen} color={violet} y={-38} r={39} />
         <text y="36">{station.metaphorTitle}</text>
@@ -517,8 +529,8 @@ function trace(t: number, station: StationSpec, xray: boolean): Panels {
       </Sheet>,
     ],
     [
-      '切换视角',
-      '按 X 或点击技术透视开关',
+      tr('切换视角', 'Switch views'),
+      tr('按 X 或点击技术透视开关', 'Press X or select X-Ray'),
       <g>
         <circle r="93" fill="#e3dafa" stroke="white" strokeWidth="6" />
         <ScanEye color={violet} x="-54" y="-68" size="108" />
@@ -528,8 +540,10 @@ function trace(t: number, station: StationSpec, xray: boolean): Panels {
       </g>,
     ],
     [
-      xray ? '真实源码出处' : '源码定位示范',
-      ref ? '从站点记录找到对应文件与符号' : '此站未登记源码引用',
+      xray ? tr('真实源码出处', 'Source reference') : tr('源码定位示范', 'Example reference'),
+      ref
+        ? tr('从站点记录找到对应文件与符号', 'Find the file and symbol')
+        : tr('此站未登记源码引用', 'No source listed'),
       <Terminal
         t={xray ? 1 : visible ? range(t, 0.55, 0.85) : 0}
         lines={
@@ -573,31 +587,34 @@ export function LessonScene({
 }: Props) {
   const bars = usePeaks(kind === 'narrate' || kind === 'sync' ? audio : undefined);
   const phase = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
+  const lang = useLang();
+  const tr = copy(lang);
   const ui = useUI();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const t = reduced ? (animation?.stage ? [0.33,0.64,0.89] : [0.29,0.58,0.88])[phase] : time;
-  const panels: Panel[] = (animation?.visual || animation?.stage)
-    ? []
-    : kind === 'sequence'
-      ? animation!.beats.map((beat, i) => [
-          beat.title,
-          beat.caption,
-          <ActionArt
-            beat={beat}
-            progress={range(t, [0.08, 0.34, 0.65][i], [0.33, 0.64, 0.89][i])}
-          />,
-        ])
-      : kind === 'translate'
-        ? translate(t)
-        : kind === 'validate'
-          ? validate(t)
-          : kind === 'narrate'
-            ? studio(t, bars, narration)
-            : kind === 'sync'
-              ? sync(t, bars)
-              : kind === 'timing'
-                ? timing(t, narration)
-                : trace(t, station, xray);
+  const t = reduced ? (animation?.stage ? [0.33, 0.64, 0.89] : [0.29, 0.58, 0.88])[phase] : time;
+  const panels: Panel[] =
+    animation?.visual || animation?.stage
+      ? []
+      : kind === 'sequence'
+        ? animation!.beats.map((beat, i) => [
+            beat.title,
+            beat.caption,
+            <ActionArt
+              beat={beat}
+              progress={range(t, [0.08, 0.34, 0.65][i], [0.33, 0.64, 0.89][i])}
+            />,
+          ])
+        : kind === 'translate'
+          ? translate(tr, t)
+          : kind === 'validate'
+            ? validate(tr, t)
+            : kind === 'narrate'
+              ? studio(tr, t, bars, narration)
+              : kind === 'sync'
+                ? sync(tr, t, bars)
+                : kind === 'timing'
+                  ? timing(tr, t, narration)
+                  : trace(tr, t, station, xray);
   const opacity = Math.min(range(time, 0.045, 0.14), 1 - range(time, 0.9, 0.985));
   const source = station.sourceRefs?.[0];
   return (
@@ -617,13 +634,14 @@ export function LessonScene({
           {ui.internalPrinciple}
         </button>
       </div>
-      {(animation?.visual || animation?.stage) ? (
+      {animation?.visual || animation?.stage ? (
         <Mechanism {...{ act, focus, station, animation, phase, t, onSeek }} />
       ) : (
         <>
           <div className="factory-title">
             <b>
-              {kind === 'sequence' ? animation!.title : LESSONS[kind].title}　/　{phase + 1} · 3
+              {kind === 'sequence' ? animation!.title : tr(LESSONS[kind].title, LESSONS[kind].en)}
+              　/　{phase + 1} · 3
             </b>
             <h2>{panels[phase][1]}</h2>
           </div>
@@ -688,7 +706,8 @@ export function LessonScene({
           </code>
         ) : (
           <span>
-            {kind === 'narrate' && !bars.length ? ui.waveHint : ''}{ui.clickToSeek}
+            {kind === 'narrate' && !bars.length ? ui.waveHint : ''}
+            {ui.clickToSeek}
           </span>
         )}
       </div>

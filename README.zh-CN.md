@@ -1,9 +1,8 @@
-<div align="center">
-
 # FlowStory
 
-**把复杂的代码库，变成普通人也能看懂的交互式有声故事网页。**  
-生活化隐喻讲清运转逻辑，一键开启「技术透视」直达真实源码出处，单文件离线交付。
+**用一件具体的事，讲清一个项目怎么运转。** 先跟着例子看结果如何变化，再从全景图点进任意站点，看动画、查源码出处。把讲解、动画和可选配音打包成一个 HTML 文件，双击就能离线播放。
+
+[English](./README.md) · **简体中文** · [体验 Orca 中文讲解](https://bjstan1979.github.io/flowstory/demos/orca.html) · [打开 FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=zh)
 
 <p>
   <a href="https://bjstan1979.github.io/flowstory/"><img src="https://img.shields.io/badge/在线体验-案例展厅-2563eb?style=for-the-badge" alt="在线体验" /></a>
@@ -11,161 +10,61 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0d9488?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
-<p>
-  <a href="./README.md">English</a> · <strong>简体中文</strong> · <a href="https://bjstan1979.github.io/flowstory/demos/orca.html">▶ 体验 Orca 案例</a> · <a href="https://bjstan1979.github.io/flowstory/demos/studio.html">打开 Studio 编辑器</a>
-</p>
+[![Orca 动画演示，跟着一张工单看多个助手如何协作](./docs/media/flowstory-demo.gif)](https://bjstan1979.github.io/flowstory/demos/orca.html)
 
-<br />
+## 选一个问题开始看
 
-<img src="./docs/media/flowstory-demo.gif" alt="FlowStory 演示 — Orca 多 Agent 调度原理" width="880" />
+| 打开演示 | 跟着这个问题看 | 可编辑的剧本 |
+| --- | --- | --- |
+| [Orca · 中文](https://bjstan1979.github.io/flowstory/demos/orca.html) | 一个任务要等两份工作都完成才能开始，谁来判断何时放行？ | [故事剧本](./examples/orca.json) |
+| [nanoGPT · 英文](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | 同一句开头，为什么 AI 每次续写的词可能不同？ | [故事剧本](./examples/nanogpt.json) |
+| [FlowStory · 中文](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | 展台断网后，为什么还有动画和声音？ | [导演稿](./examples/director-plan.json) |
 
-</div>
+点「看个例子」跟一次具体任务，点「首页概览」看图，点「完整结构」查看剧本里的全部站点和连线。播放时按 **X** 打开[技术透视](./docs/media/orca-xray.png)，查看剧本记录的文件、符号和行号。
 
----
+## 制作自己的讲解
 
-## 在线案例展厅
+**在浏览器里编辑。** 进入 [Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=zh)，点「打开」，载入示例、剧本 JSON 或导出的 HTML。选中镜头，在「导演」中调整关键帧，预览后导出。导入 HTML 能保留内嵌音轨。修改旁白后，该镜头切换为字幕，恢复原文或替换音轨即可恢复配音。[编辑器指南](./STUDIO.md) · [动画示例](./ANIMATIONS.md)
 
-以下每个演示都是 FlowStory 编译出来的**单个离线 HTML 文件**——动画、离线配音、互动预测题、源码出处全装在里面，打开即看。
+**让编程 Agent 制作。** 把 [skill 目录](./skill/SKILL.md) 和项目交给 Agent，可以这样提要求。
 
-| 案例 | 讲清了什么 | 在线体验 | 剧本源码 |
-| :--- | :--- | :--- | :--- |
-| **nanoGPT (`karpathy/nanoGPT`)** *(英文)* | 高中生也能一遍听懂的 GPT 运转故事：只看前文不偷看、创意旋钮挑下一词、靠纠错微调旋钮（按技术透视直达真实源码） | [▶ 打开 nanoGPT 英文故事](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
-| **Orca (`stablyai/orca`)** *(中文)* | 拆解热门开源项目：30+ AI 助手派工、前置依赖放行、批注回流原工位、定时巡检（含 3 段 V8 自定义舞台动画） | [▶ 打开 Orca 交互故事](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
-| **FlowStory（自举演示）** | 用 FlowStory 讲清自己如何从导演稿编译成离线交互网页 | [▶ 打开 FlowStory 自述](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
-| **FlowStory Studio** | 零安装单文件可视化编辑器：拖拽角色、关键帧、自定义舞台、保留音轨并重新导出 | [打开可视化编辑器](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |
+> 跟着一次真实任务讲解这个项目。先让普通读者看到结果，完整结构里保留各条分支。按每个站点实际做的事设计不同动画，标注源码出处，交付一份能离线播放的中文 FlowStory。
 
----
+Agent 写好剧本后，完成下方安装步骤，再运行 `node dist/cli.js agent /path/to/project story.json -o dist/story.html` 核对引用，生成 HTML 和可编辑 JSON。请复核警告、未引用文件和[讲解是否易懂](./skill/REVIEWER.md)。自动检查无法保证每段讲解都符合实际运行逻辑。
 
-## 为什么做这个
-
-现在普通人用 AI 做项目，卡住的地方已经变了。
-
-项目做得出来。难的是做出来之后，普通人根本看不懂自己手里这东西是什么。AI 汇报了一堆模块、接口、流水线，听着都对，可这个系统到底在干什么、数据从哪来、经过谁的手、最后到哪去，出了问题会卡在哪一环，一个非软件工程师的人完全没概念。
-
-看不懂的结果，就是所有事情只能全部交给 AI 定夺。AI 说这样设计好，人点头。AI 说下一步推进这个，人点头。人成了**橡皮印章**，负责说两句话：「好，你做吧。」「是的，继续推进。」项目名义上是人的，判断全是 AI 的。
-
-市面上讲软件工程和系统结构的工具帮不上忙。架构图、调用链、依赖分析，这些东西是做给软件工程师看的，普通人打开只会更糊涂。它们回答的是工程师的问题，普通人问的问题没人回答：**我这个东西，到底是怎么运转的？**
-
-FlowStory 想填的就是这道认知鸿沟，AI 和普通人之间，在软件开发上的那一道：
-
-- **分幕讲故事**：把系统拆成 1 到 4 幕、每幕 4 到 8 个站点，把抽象模块翻译成生活里的角色（排班表、验收桌、网页装配台）。
-- **大众可读性审核**由宿主 Agent 按[评审指引](./skill/REVIEWER.md)安排独立复核。CLI 在 `jargonHits` 中列出潜在术语，单独运行命令无法判断读者能否理解。
-- **自定义动画与旁白**：不仅有数据流动画，还能为关键机制编排可拖动时间轴的 V8 自定义 SVG 舞台动画，同步离线语音旁白与字幕。
-- **一键「技术透视」（X-Ray）**：每个站点都绑定经审计的真实源码文件、符号和行号，平时藏着，按 `X` 或点击「技术透视」立即显示。讲给外行听的故事，和给内行查的依据，用的是同一份材料。
-- **单文件离线交付**：最终产出单个独立 HTML 文件，双击即看，不用联网，不用起服务，发给谁都能直接打开。
-
----
-
-## 界面一览
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="./docs/media/orca-guide.png" alt="首页总览" />
-      <p align="center"><strong>1. 生活化引导总览</strong> — 先用一个真实场景建立全局心智地图</p>
-    </td>
-    <td width="50%">
-      <img src="./docs/media/orca-stage.png" alt="V8 自定义舞台" />
-      <p align="center"><strong>2. V8 自定义 SVG 舞台</strong> — 关键因果机制逐帧动画与旁白同步</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="./docs/media/orca-xray.png" alt="技术透视" />
-      <p align="center"><strong>3. 技术透视（X-Ray）</strong> — 一键叠出真实源码路径、符号与行号</p>
-    </td>
-    <td width="50%">
-      <img src="./docs/media/studio-editor.png" alt="Studio 可视化编辑器" />
-      <p align="center"><strong>4. FlowStory Studio</strong> — 拖拽角色、调运镜与关键帧，保留配音导出</p>
-    </td>
-  </tr>
-</table>
-
----
-
-## 快速上手
-
-### 方式一：交给你的 AI 编程助手（推荐）
-
-仓库内置完整的 Agent Skill：[skill/SKILL.md](./skill/SKILL.md)（支持 Claude Code、Cursor、Codex、Antigravity 等）。
-
-把 `skill/` 目录以 `flowstory-explainer` 为名链接进你的技能目录，然后在任意项目中对 AI 说：
-> 「用 `$flowstory-explainer` 给这个项目做一份普通人也能看懂的离线交互讲解，保留完整结构和源码出处。」
-
-AI 会自动读源码、写剧本、调用 `flowstory agent` 审计源码出处和覆盖范围，并编译出单文件 HTML 与 `.editable.json`。
-
-### 方式二：命令行本地运行
-
-需要 Node.js 20+。导出 MP4 还需 Chrome 或 Chromium、含 libx264 的 FFmpeg 和 ffprobe。可用 `CHROME_BIN` 指定浏览器路径。宽高使用正偶数，帧率取 8 到 60 之间的整数。HTML 输入复用内嵌音轨，由本地播放器渲染校验后的剧本。JSON 输入默认联网合成配音，加 `--no-audio` 可关闭。
+**从仓库构建。** 使用 Node.js 20 以上版本和 npm。
 
 ```bash
 git clone https://github.com/bjstan1979/flowstory.git
 cd flowstory
 npm ci
 npm run build
-
-# 校验剧本（仓库内置 Orca、FlowStory 自述、新闻看板等剧本）
-node dist/cli.js validate examples/orca.json
-
-# 生成无声版（纯字幕）单文件网页
-node dist/cli.js build examples/orca.json --auto-scenes --no-audio -o dist/orca-silent.html
+node dist/cli.js validate examples/nanogpt.json
+node dist/cli.js build examples/nanogpt.json --auto-scenes --no-audio -o dist/tour.html
+npm run build:studio
 ```
 
-生成的 HTML 双击即可在浏览器打开。如需离线语音旁白，先安装 `edge-tts`：
+双击 `dist/tour.html` 播放，或打开 `dist/FlowStory-Studio.html` 编辑。两者都能离线使用。
 
-```bash
-pip install -U edge-tts
-node dist/cli.js build examples/news-dashboard.json --auto-scenes --voice zh-CN-XiaoxiaoNeural -o dist/news-dashboard-voiced.html
-```
+## 语言与声音
 
-可用 `--voice` 切换音色（如 `zh-CN-YunxiNeural`、`zh-CN-YunyangNeural`、`en-US-AriaNeural`），本地自动缓存。`edge-tts` 不在 PATH 时可通过 `EDGE_TTS_BIN` 指定。
+- 播放器和 Studio 提供简体中文和英文界面，覆盖高级面板与内置动画。可以直接切换，也可在网址末尾加 `?lang=zh` 或 `?lang=en`。剧本文字、自定义舞台标签、录音和源码保留原文。
+- 在「项目」设置作品语言（`project.lang`），也可以让工具根据项目文字判断。它决定播放器默认语言，并参与选择配音音色。导演稿使用顶层 `lang`。
+- 需要配音时，安装 Python 的 `edge-tts` 并加入 PATH。合成时 CLI 会把旁白文本发送给在线语音服务。`build` 和从 JSON 导出视频时加 `--no-audio` 可跳过合成。`agent` 默认生成字幕，加 `--audio` 才合成配音。
 
-### 方式三：可视化编辑器 Studio
+## 更多命令
 
-直接打开在线版 [FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html)，或本地构建 `npm run build:studio` 生成 `dist/FlowStory-Studio.html`。用法见 [STUDIO.md](./STUDIO.md)。
+运行 `node dist/cli.js --help` 查看完整用法。
 
----
+| 接在 `node dist/cli.js` 后的命令 | 用途 |
+| --- | --- |
+| `storyboard --lang zh src/shared/html.ts -o dist/draft.json` | 本地提取最多五个 JS/TS 顶层函数生成草稿。需复核推测的职责和执行顺序。 |
+| `direct --lang zh src/shared/html.ts -o dist/plan.json` | 将所选源码发给 `FLOWSTORY_CHAT_URL` 指定的 Chat Completions 接口。设置 `FLOWSTORY_MODEL`，按需设置 `FLOWSTORY_API_KEY`。 |
+| `animate examples/orca.json -o dist/animated.json` | 补齐缺失的场景，保留已有动画。 |
+| `video dist/tour.html -o dist/tour.mp4 --act 0` | 导出第一幕。去掉 `--act` 导出全部。HTML 输入复用内嵌音轨。 |
 
-## 全部 CLI 命令
+两种生成草稿的命令默认使用中文，输出请选择新路径。MP4 导出需要 Chrome 或 Chromium、支持 libx264 的 FFmpeg 和 ffprobe。可用 `CHROME_BIN` 指定浏览器位置。
 
-```bash
-# Agent 全流程：审计源码出处与项目覆盖范围，输出离线 HTML 和可编辑剧本
-node dist/cli.js agent <project-root> <story.json> -o <output.html> [--audio]
+## 开发与验证
 
-# AI 导演：调用任意 OpenAI 兼容接口（FLOWSTORY_CHAT_URL / FLOWSTORY_MODEL / FLOWSTORY_API_KEY）直接生成导演稿
-node dist/cli.js direct <files...> -o <output.json>
-
-# 从 JS/TS 源码本地抽取分镜草稿
-node dist/cli.js storyboard src/cli/compiler.ts src/shared/html.ts -o dist/my-story.json
-
-# 校验剧本格式、引用关系与舞台时序
-node dist/cli.js validate <input.json>
-
-# 为未指定动画的镜头自动配图和动作
-node dist/cli.js animate <input.json> -o <animated.json>
-
-# 编译成单文件交互网页
-node dist/cli.js build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
-
-# 一键导出带配音的高清 MP4 视频（适配 X / YouTube / B站）
-node dist/cli.js video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio]
-```
-
-动画动作清单与自定义舞台写法见 [ANIMATIONS.md](./ANIMATIONS.md)。
-
----
-
-## 开发与测试
-
-```bash
-npm run build         # 构建播放器模板 + 独立 CLI
-npm run build:studio  # 构建可视化编辑器
-npm run typecheck     # TypeScript 类型检查
-npm test              # 运行单元测试
-```
-
-技术栈：React 19、TypeScript、Vite、GSAP、Zod、Dagre、Babel Parser。
-
-## 开源协议
-
-[MIT](./LICENSE) © 2026 FlowStory Contributors.
+运行 `npm run typecheck` 和 `npm test`。构建 Studio 后，使用 Python Playwright 和 Chrome 运行 `python3 tests/i18n_browser.py` 做双语离线回归测试。[参与开发](./CONTRIBUTING.md) · [MIT 许可](./LICENSE)

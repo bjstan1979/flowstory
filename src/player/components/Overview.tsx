@@ -1,3 +1,4 @@
+import { copy } from '../../shared/language';
 import { guideKey } from '../../shared/narration';
 import { useLang, useUI } from '../../shared/i18n';
 import { GuideVoice } from './GuideVoice';
@@ -12,6 +13,7 @@ import { PALETTE } from '../theme';
 import './overview.css';
 
 interface Props {
+  onToggleLang: () => void;
   page: string;
   setPage: (page: string) => void;
   index: number;
@@ -29,6 +31,7 @@ const number = (n: number) => String(n + 1).padStart(2, '0');
 
 export function Overview({
   page,
+  onToggleLang,
   setPage,
   index,
   go,
@@ -41,6 +44,7 @@ export function Overview({
 }: Props) {
   const t = useUI();
   const lang = useLang();
+  const tr = copy(lang);
   const [silent, setSilent] = useState(muted);
   const { project, overview, acts } = spec;
   const [answer, choose] = useState<number>();
@@ -55,27 +59,15 @@ export function Overview({
     act.steps.flatMap((step, i) => {
       if (!step.scene || step.scene === 'open_html') return [];
       const title =
-        lang === 'en' && step.scene !== 'sequence'
-          ? {
-              arrange: 'Auto layout',
-              routes: 'Routing',
-              pack_html: 'Packaging',
-              translate: 'Source translation',
-              validate: 'Story validation',
-              narrate: 'Narration cache',
-              sync: 'Audio sync',
-              timing: 'Subtitle timing',
-              trace: 'Source references',
-            }[step.scene]
-          : step.scene === 'sequence'
-            ? step.animation!.title
-            : step.scene === 'pack_html'
-              ? '打包厂动画'
-              : step.scene === 'arrange'
-                ? '自动排版'
-                : step.scene === 'routes'
-                  ? '通道切换'
-                  : LESSONS[step.scene].title;
+        step.scene === 'sequence'
+          ? step.animation!.title
+          : step.scene === 'arrange'
+            ? tr('自动排版', 'Auto layout')
+            : step.scene === 'routes'
+              ? tr('通道切换', 'Routing')
+              : step.scene === 'pack_html'
+                ? tr('打包厂动画', 'Packaging')
+                : tr(LESSONS[step.scene].title, LESSONS[step.scene].en);
       return [{ title, a, i }];
     }),
   );
@@ -112,6 +104,13 @@ export function Overview({
           </button>
           <button aria-pressed={page === 'atlas'} onClick={() => setPage('atlas')}>
             {t.tabAtlas}
+          </button>
+          <button
+            className="fs-chip-btn fs-lang"
+            onClick={onToggleLang}
+            title={lang === 'en' ? 'Switch interface language' : '切换界面语言'}
+          >
+            {lang === 'en' ? 'ZH' : 'EN'}
           </button>
         </div>
         {page === 'guide' && spec.guide && audioMap[guideKey(index)] ? (
@@ -238,7 +237,7 @@ export function Overview({
       </dialog>
       <footer className="ov-credit">
         <a href="https://github.com/bjstan1979/flowstory" target="_blank" rel="noopener noreferrer">
-          Built with FlowStory
+          {tr('使用 FlowStory 制作', 'Built with FlowStory')}
         </a>
       </footer>
     </main>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FlowStory — Turn Complex Codebases into Interactive Stories</title>
-  <meta name="description" content="Stop being a rubber stamp for AI-written code. Turn any codebase into an interactive, voice-narrated, single-file HTML story with real source code X-Ray." />
+  <meta name="description" content="Follow one task through a project, explore its map and check source references in a single offline HTML story." />
   <meta property="og:title" content="FlowStory — Turn Complex Codebases into Interactive Stories" />
   <meta property="og:description" content="Interactive, voice-narrated, single-file HTML explainers for complex codebases. Built for the AI coding era." />
   <meta property="og:type" content="website" />
@@ -397,16 +397,16 @@
       </div>
 
       <h1>
-        <span class="en-only">Stop being a rubber stamp for AI-written code.</span>
-        <span class="zh-only">别再给 AI 写的代码当“橡皮印章”。</span>
+        <span class="en-only">See how a project works, one task at a time.</span>
+        <span class="zh-only">从一件具体的事，看懂整个项目。</span>
       </h1>
 
       <p class="hero-sub">
         <span class="en-only">
-          FlowStory turns complex codebases into interactive, voice-narrated visual stories that anyone can follow—with real file paths, symbols, and line numbers one click away.
+          Follow a real example, explore the map and open a station to see what happens inside. Share the animations, source references and optional voice tracks in a single offline HTML file.
         </span>
         <span class="zh-only">
-          FlowStory 把复杂代码库变成普通人也能看懂的交互式有声故事网页。生活化隐喻讲清运转逻辑，一键开启「技术透视」直达真实源码出处。
+          跟着例子看结果如何变化，再从全景图点进任意站点，看动画、查源码出处。一份 HTML 就能带走整部讲解，连同配音一起离线播放。
         </span>
       </p>
 
@@ -420,7 +420,7 @@
           <span class="zh-only">▶ 体验 Orca 交互故事</span>
         </a>
         <a class="btn" href="./demos/studio.html" target="_blank" rel="noopener">
-          <span class="en-only">Open Visual Studio</span>
+          <span class="en-only">Open FlowStory Studio</span>
           <span class="zh-only">打开可视化编辑器</span>
         </a>
       </div>
@@ -432,7 +432,7 @@
         </div>
         <div class="stat">
           <strong><span class="en-only">Real Source X-Ray</span><span class="zh-only">真实源码出处</span></strong>
-          <span><span class="en-only">Every station links to audited files, symbols &amp; line ranges.</span><span class="zh-only">每个站点绑定经审计的文件、符号和行号。</span></span>
+          <span><span class="en-only">See the files, symbols and lines cited in the story.</span><span class="zh-only">查看剧本记录的文件、符号和行号。</span></span>
         </div>
         <div class="stat">
           <strong><span class="en-only">Agent-Native Skill</span><span class="zh-only">AI Agent 原生技能</span></strong>
@@ -458,18 +458,18 @@
       <div class="gallery">
         <article class="card featured">
           <span class="card-badge badge-blue">
-            <span class="en-only">Featured · English · 40k+ ★ Repo</span>
-            <span class="zh-only">英文精选 · 4万星顶流仓库</span>
+            <span class="en-only">English story</span>
+            <span class="zh-only">英文讲解</span>
           </span>
           <h3>nanoGPT (karpathy/nanoGPT)</h3>
           <p>
-            <span class="en-only">Everyone chats with AI daily, yet few know how it picks the next word. A plain-English, high-school-friendly story of Karpathy's nanoGPT—with real PyTorch source code hidden behind X-Ray.</span>
-            <span class="zh-only">每个人每天都在和 AI 对话，却不知道它怎么猜出下一个词。用高中生也能一遍听懂的大白话拆解 Karpathy 的 nanoGPT，按技术透视直达真实源码。</span>
+            <span class="en-only">Why does the same prompt lead to different next words? Watch how nanoGPT weighs the possibilities and picks one.</span>
+            <span class="zh-only">同一句开头，为什么 AI 每次续写的词可能不同？看 nanoGPT 怎样给候选词打分、做选择。</span>
           </p>
           <ul class="card-points">
-            <li><span class="en-only">High-school-friendly English + natural offline voice (en-US-AriaNeural)</span><span class="zh-only">零行话通俗英文界面 + 自然英文离线配音</span></li>
+            <li><span class="en-only">Plain English with offline narration</span><span class="zh-only">通俗英文讲解，内嵌英文配音</span></li>
             <li><span class="en-only">3 custom SVG stages (One-Way Wall, Creativity Dial, Mistake Tuner)</span><span class="zh-only">3 段原创自定义舞台动画（只看前文墙 / 创意旋钮 / 纠错微调）</span></li>
-            <li><span class="en-only">Toggle X-Ray anytime to inspect real model.py, train.py &amp; sample.py lines</span><span class="zh-only">按 X 随时透视 model.py、train.py 与 sample.py 真实源码</span></li>
+            <li><span class="en-only">Use X-Ray to find references to model.py, train.py and sample.py</span><span class="zh-only">按 X 查看 model.py、train.py 与 sample.py 的源码出处</span></li>
           </ul>
           <div class="card-footer">
             <a class="btn btn-accent" href="./demos/nanogpt.html" target="_blank" rel="noopener">
@@ -485,12 +485,12 @@
 
         <article class="card featured">
           <span class="card-badge badge-blue">
-            <span class="en-only">Featured · Real GitHub Repo</span>
-            <span class="zh-only">精选案例 · 热门开源项目</span>
+            <span class="en-only">Chinese story</span>
+            <span class="zh-only">中文讲解</span>
           </span>
           <h3>Orca (stablyai/orca)</h3>
           <p>
-            <span class="en-only">How an AI agent orchestrator splits work across 30+ CLI agents, enforces dependency gates, routes review comments back to the right worker, and runs scheduled checks.</span>
+            <span class="en-only">How an AI agent orchestrator divides work among agents, enforces dependency gates, routes review comments back to the right worker, and runs scheduled checks.</span>
             <span class="zh-only">拆解热门项目 stablyai/orca：看它如何把大任务拆成工单、处理前置依赖放行、把批注精准退回原助手，以及定时自动巡检。</span>
           </p>
           <ul class="card-points">
@@ -512,8 +512,8 @@
 
         <article class="card">
           <span class="card-badge badge-teal">
-            <span class="en-only">Self-Explainer · Director Plan</span>
-            <span class="zh-only">自举案例 · 导演稿编译</span>
+            <span class="en-only">Chinese story · Director plan</span>
+            <span class="zh-only">中文讲解 · 导演稿编译</span>
           </span>
           <h3>FlowStory Explaining Itself</h3>
           <p>
@@ -523,7 +523,7 @@
           <ul class="card-points">
             <li><span class="en-only">Guided real-world scenario + prediction quiz</span><span class="zh-only">真实展台断网演示场景 + 互动预测题</span></li>
             <li><span class="en-only">Custom stage animation for the HTML assembly bench</span><span class="zh-only">「网页装配台」自定义舞台动画</span></li>
-            <li><span class="en-only">Verified links to FlowStory's own TypeScript source</span><span class="zh-only">直连 FlowStory 自身 TypeScript 源码</span></li>
+            <li><span class="en-only">References to FlowStory’s TypeScript files</span><span class="zh-only">标注 FlowStory 自身 TypeScript 源码出处</span></li>
           </ul>
           <div class="card-footer">
             <a class="btn btn-primary" href="./demos/flowstory.html" target="_blank" rel="noopener">
@@ -580,15 +580,15 @@
         <div class="step-card">
           <div class="step-num">1</div>
           <h3><span class="en-only">Ask Your AI Coding Agent</span><span class="zh-only">交给你的 AI 编程助手</span></h3>
-          <p><span class="en-only">Install <code>skill/SKILL.md</code> in Claude Code, Cursor, or Codex. Your agent reads the repo, writes a verified spec, audits coverage, and compiles the HTML.</span><span class="zh-only">将 <code>skill/SKILL.md</code> 交给 Claude Code、Cursor 或 Codex，AI 自动读源码、写剧本、做覆盖率审计并出片。</span></p>
-          <pre>flowstory agent . story.json -o story.html</pre>
+          <p><span class="en-only">Give <code>skill/SKILL.md</code> to your agent to draft a story. The command checks references and compiles that script.</span><span class="zh-only">把 <code>skill/SKILL.md</code> 交给 Agent 编写剧本。下方命令检查已有剧本的引用并编译。</span></p>
+          <pre>node dist/cli.js agent . story.json -o story.html</pre>
         </div>
 
         <div class="step-card">
           <div class="step-num">2</div>
           <h3><span class="en-only">Compile via CLI</span><span class="zh-only">命令行一键编译</span></h3>
-          <p><span class="en-only">Validate specs, auto-generate animations, synthesize voice narration, or call any OpenAI-compatible model directly from your terminal.</span><span class="zh-only">支持从源码抽分镜、调用任意兼容接口做 AI 导演、自动配动画与离线语音合成。</span></p>
-          <pre>npx flowstory build examples/orca.json --no-audio</pre>
+          <p><span class="en-only">After npm ci and npm run build, compile a local story with captions. Voice synthesis requires a network connection.</span><span class="zh-only">先运行 npm ci 和 npm run build，再在本地编译字幕版。合成语音时需要联网。</span></p>
+          <pre>node dist/cli.js build examples/orca.json --no-audio</pre>
         </div>
 
         <div class="step-card">
@@ -616,12 +616,20 @@
 
   <script>
     const btn = document.getElementById('langToggle');
-    const saved = localStorage.getItem('flowstory-site-lang');
+    let saved;
+    try { saved = localStorage.getItem('flowstory-site-lang'); } catch {}
+    const requested = new URLSearchParams(location.search).get('lang');
+    if (requested === 'en' || requested === 'zh') saved = requested;
     const initial = saved || (navigator.language.startsWith('zh') ? 'zh' : 'en');
     function applyLang(lang) {
       document.body.dataset.lang = lang;
       btn.textContent = lang === 'en' ? '中文' : 'English';
-      localStorage.setItem('flowstory-site-lang', lang);
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.title = lang === 'en' ? 'FlowStory · Interactive project tours' : 'FlowStory · 项目动画讲解';
+      document.querySelectorAll('a[href*="demos/studio.html"]').forEach(link => {
+        link.href = './demos/studio.html?lang=' + lang;
+      });
+      try { localStorage.setItem('flowstory-site-lang', lang); } catch {}
     }
     applyLang(initial);
     btn.addEventListener('click', () => {

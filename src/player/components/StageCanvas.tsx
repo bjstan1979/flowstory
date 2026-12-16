@@ -317,10 +317,10 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
             <Workflow size={16} />
             {t.flowchartView}
           </button>
-          <button aria-label="Zoom out" onClick={() => zoom(0.8)}>
+          <button aria-label={lang==='en'?'Zoom out':'缩小'} onClick={() => zoom(0.8)}>
             <Minus size={16} />
           </button>
-          <button aria-label="Zoom in" onClick={() => zoom(1.25)}>
+          <button aria-label={lang==='en'?'Zoom in':'放大'} onClick={() => zoom(1.25)}>
             <Plus size={16} />
           </button>
         </div>

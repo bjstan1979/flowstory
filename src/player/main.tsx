@@ -22,6 +22,9 @@ function loadBundle(): ExplainerBundle | null {
 
 const bundle = loadBundle();
 if (bundle) document.title = bundle.spec.project.title;
+const en = (new URLSearchParams(location.search).get('lang') ?? navigator.language).startsWith(
+  'en',
+);
 const rootEl = document.getElementById('root');
 
 if (rootEl) {
@@ -32,9 +35,11 @@ if (rootEl) {
       ) : (
         <div className="fs-empty-state">
           <div className="fs-welcome-card">
-            <h2>FlowStory 播放器模板</h2>
+            <h2>FlowStory {en ? 'player template' : '播放器模板'}</h2>
             <p>
-              当前页面尚未注入故事脚本数据。请使用 CLI 工具编译一份 <code>explainer.json</code>：
+              {en
+                ? 'No story data found. Compile a story using the CLI.'
+                : '当前页面尚未注入故事脚本数据。请使用 CLI 工具编译剧本。'}
             </p>
             <pre className="fs-code-sample">
               npm run flowstory -- build examples/flowstory-self.json -o dist/demo.html

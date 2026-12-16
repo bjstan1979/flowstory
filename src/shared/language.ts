@@ -9,3 +9,9 @@ export function detectSpecLang(spec: ExplainerSpec): Lang {
   const sample = `${spec.project.title} ${spec.project.tagline} ${spec.project.summary}`;
   return CJK_RE.test(sample) ? 'zh' : 'en';
 }
+
+export type Copy = (zh: string, en: string) => string;
+export const copy =
+  (lang: Lang): Copy =>
+  (zh, en) =>
+    lang === 'en' ? en : zh;
