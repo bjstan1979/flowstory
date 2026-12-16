@@ -22,6 +22,7 @@ def check_demo(b, name):
             Path(__file__).resolve().parents[1] / "dist" / ("demo-" + name + ".html")
         ).as_uri()
     )
+    p.get_by_role("button", name="首页概览", exact=True).click()
     p.locator(".fs-scene-cta").click()
     p.get_by_role("button", name="打包厂动画", exact=True).click()
     p.wait_for_function('document.querySelector("input").value>40')

@@ -17,11 +17,17 @@ interface AppProps {
 
 export const App: React.FC<AppProps> = ({ bundle }) => {
   const player = useTourPlayer(bundle);
+  const [page, setPage] = useState(bundle.spec.guide ? 'guide' : 'home');
+  const [index, go] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
 
   if (!player.hasStarted) {
     return (
       <Overview
+        page={page}
+        setPage={setPage}
+        index={index}
+        go={go}
         spec={bundle.spec}
         hasAudio={player.hasAnyAudio}
         muted={player.isMuted}

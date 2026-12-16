@@ -87,7 +87,7 @@ for (const act of sample.spec.acts)
       ];
     step.animation.direction = d;
   });
-const storageKey = 'flowstory.studio.v6';
+const storageKey = 'flowstory.studio.v7';
 type Frame = Selection & { doc: Project };
 function initial(doc: Project): Frame {
   const first = doc.spec.acts[0].steps.findIndex((step) => step.animation);
@@ -424,7 +424,7 @@ function Studio() {
       <header className="top">
         <div className="logo">
           <Layers size={23} />
-          FlowStory <em>Studio</em> <small>V6</small>
+          FlowStory <em>Studio</em> <small>V7</small>
         </div>
         <button onClick={() => setModal('open')}>
           <FolderOpen size={17} />

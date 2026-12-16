@@ -1,3 +1,4 @@
+import { compilePlan } from '../shared/director';
 import { DATA_SCRIPT_PLACEHOLDER, playerHtml } from '../shared/html';
 export { escapeJsonForHtml } from '../shared/html';
 
@@ -38,6 +39,13 @@ export async function loadAndValidateSpec(inputPath: string): Promise<ExplainerS
     throw new Error(`Failed to parse JSON in "${inputPath}": ${msg}`);
   }
 
+  if (
+    parsed &&
+    typeof parsed === 'object' &&
+    'format' in parsed &&
+    parsed.format === 'FlowStory-Director-1'
+  )
+    return compilePlan(parsed);
   const result = validateExplainerSpec(parsed);
   if (!result.ok) {
     throw new SpecValidationError(result.errors);

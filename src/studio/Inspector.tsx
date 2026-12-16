@@ -92,7 +92,7 @@ export function Inspector({
   const update = (fn: (d: Direction) => void) => edit((_, a, s) => fn(s.animation!.direction!));
   const b = anim?.beats[beat];
   const pair = step.scene === 'pack_html' || step.scene === 'open_html';
-  const { project, overview } = doc.spec;
+  const { project, overview, guide } = doc.spec;
   const key = act.id + ':' + step.id;
   const track = doc.tracks[key];
   const file = useRef<HTMLInputElement>(null);
@@ -521,6 +521,76 @@ export function Inspector({
               value={project.summary}
               onChange={(v) => edit((d) => (d.spec.project.summary = v))}
             />
+            {guide && (
+              <details>
+                <summary>看个例子</summary>
+                <Field
+                  label="开场问题"
+                  value={guide.question}
+                  onChange={(v) => edit((d) => (d.spec.guide!.question = v))}
+                />
+                <Field
+                  area
+                  label="具体情境"
+                  value={guide.situation}
+                  onChange={(v) => edit((d) => (d.spec.guide!.situation = v))}
+                />
+                {guide.steps.map((step, i) => (
+                  <div key={i}>
+                    {(['title', 'before', 'after', 'why'] as const).map((key) => (
+                      <Field
+                        key={key}
+                        label={
+                          i +
+                          1 +
+                          ' · ' +
+                          { title: '动作', before: '之前', after: '之后', why: '原因' }[key]
+                        }
+                        value={step[key]}
+                        onChange={(v) => edit((d) => (d.spec.guide!.steps[i][key] = v))}
+                      />
+                    ))}
+                  </div>
+                ))}
+                <Field
+                  label="预测题"
+                  value={guide.quiz.question}
+                  onChange={(v) => edit((d) => (d.spec.guide!.quiz.question = v))}
+                />
+                {guide.quiz.choices.map((c, i) => (
+                  <Field
+                    key={i}
+                    label={'选项 ' + (i + 1)}
+                    value={c}
+                    onChange={(v) => edit((d) => (d.spec.guide!.quiz.choices[i] = v))}
+                  />
+                ))}
+                <label className="field">
+                  正确选项
+                  <select
+                    value={guide.quiz.correct}
+                    onChange={(e) =>
+                      edit((d) => (d.spec.guide!.quiz.correct = e.target.value === '0' ? 0 : 1))
+                    }
+                  >
+                    <option value={0}>1</option>
+                    <option value={1}>2</option>
+                  </select>
+                </label>
+                <Field
+                  area
+                  label="答案解释"
+                  value={guide.quiz.explanation}
+                  onChange={(v) => edit((d) => (d.spec.guide!.quiz.explanation = v))}
+                />
+                <Field
+                  area
+                  label="一句话结论"
+                  value={guide.takeaway}
+                  onChange={(v) => edit((d) => (d.spec.guide!.takeaway = v))}
+                />
+              </details>
+            )}
             {!overview && (
               <button
                 className="wide"

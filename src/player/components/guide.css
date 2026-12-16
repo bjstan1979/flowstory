@@ -1,0 +1,267 @@
+.walk,
+.atlas {
+  width: min(1040px, 94%);
+  margin: 0 auto;
+  padding: clamp(18px, 4vh, 54px) 0 50px;
+  line-height: 1.65;
+}
+.walk {
+  text-align: center;
+}
+.walk-tabs,
+.walk-buttons,
+.walk nav,
+.change,
+.atlas-tabs,
+.atlas-head,
+.answers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.fs-overview :is(.walk-tabs, .walk, .atlas) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: white;
+  color: #244260;
+  border: 1px solid #d1e0ed;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 600;
+}
+.fs-overview .walk-tabs button {
+  border: none;
+  background: transparent;
+  padding: 7px 13px;
+}
+.fs-overview :is(.walk-tabs, .walk, .atlas) button:is([aria-pressed='true'], :hover:enabled) {
+  background: #e0efff;
+  color: #175c9f;
+}
+.walk h1 {
+  margin: 0 0 7px;
+  font-size: clamp(25px, 3vw, 40px);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+}
+.walk > p,
+.atlas p {
+  margin: 0;
+  color: #46637e;
+  font-size: clamp(15px, 1.35vw, 19px);
+}
+.walk nav {
+  margin: 18px auto 13px;
+  gap: clamp(4px, 3vw, 44px);
+}
+.fs-overview .walk nav button {
+  border: none;
+  background: transparent;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px;
+  min-width: 0;
+  flex: 1;
+  max-width: 206px;
+  border-bottom: 4px solid transparent;
+  border-radius: 12px 12px 0 0;
+}
+.fs-overview .walk nav button[aria-current] {
+  color: #b24311;
+  border-color: #f47438;
+  background: linear-gradient(transparent, #ffeddc);
+}
+.walk nav svg {
+  width: 100%;
+  height: clamp(86px, 17vh, 164px);
+}
+.walk-card {
+  background: #ffffffed;
+  box-shadow: 0 14px 45px #26497412;
+  border: 1px solid #d8e6ef;
+  border-radius: 22px;
+  padding: 24px;
+  width: min(790px, 100%);
+  margin: auto;
+}
+.change {
+  font-size: clamp(16px, 1.75vw, 24px);
+  font-weight: bold;
+  gap: 20px;
+}
+.change svg {
+  flex: none;
+  color: #ea692e;
+}
+.change strong {
+  background: #d9f5ef;
+  color: #09665b;
+  border-radius: 12px;
+  padding: 5px 15px;
+}
+.walk-card p {
+  font-size: clamp(16px, 1.45vw, 20px);
+  margin: 16px auto;
+  color: #304660;
+  max-width: 32em;
+  text-wrap: pretty;
+}
+.fs-overview .walk .why {
+  font-size: 14px;
+  border: 0;
+  background: none;
+  color: #276498;
+  padding: 4px;
+}
+.walk-buttons,
+.answers,
+.atlas-tabs {
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+.walk button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fs-overview :is(.walk, .atlas) button.begin {
+  background: #194d89;
+  color: white;
+  border-color: #194d89;
+}
+.walk-card h2,
+.atlas h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.walk-card b {
+  color: #137a66;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 4px;
+}
+.atlas-head,
+.atlas-tabs {
+  justify-content: space-between;
+  margin: 0 0 15px;
+}
+.atlas-tabs {
+  justify-content: start;
+}
+.atlas-info {
+  font-size: 14px;
+  margin: 8px 0 20px;
+  color: #4a667c;
+}
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(295px, 100%), 1fr));
+  gap: 15px;
+}
+.atlas-grid article {
+  background: white;
+  border: 1px solid #d6e5ee;
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.fs-overview .atlas article button {
+  border: none;
+  text-align: left;
+  width: 100%;
+  justify-content: start;
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+}
+.atlas article button > svg:first-child {
+  width: 58px;
+  flex: none;
+}
+.atlas article strong {
+  flex: 1;
+  font-size: 18px;
+}
+.atlas article p {
+  font-size: 15px;
+  margin: 9px 6px;
+}
+.fs-overview .atlas article .branch {
+  background: #eff5fb;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.fs-overview .atlas article [data-kind='fallback'] {
+  background: #fff0da;
+}
+.fs-overview .atlas article [data-kind='async'] {
+  background: #daf6f0;
+}
+@media (max-width: 690px) {
+  .fs-overview header:has(.walk-tabs) {
+    padding: 8px 3%;
+    flex-wrap: wrap;
+    height: auto;
+    gap: 3px;
+  }
+  .walk-tabs {
+    order: 3;
+    width: 100%;
+    gap: 0;
+  }
+  .fs-overview .walk-tabs button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .walk-card {
+    padding: 15px 10px;
+  }
+  .walk nav svg {
+    height: auto;
+  }
+  .fs-overview .walk nav button {
+    padding: 4px;
+    font-size: 13px;
+  }
+  .walk-buttons {
+    gap: 6px;
+  }
+  .fs-overview .walk-buttons button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .change {
+    gap: 6px;
+  }
+  .change > *:not(svg) {
+    flex: 1;
+  }
+}
+.walk h1,
+.walk-card p,
+.walk > p {
+  text-wrap: balance;
+}
+.walk,
+.atlas {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .walk-card {
+    animation: reveal-step 0.32s ease-out;
+  }
+  .walk nav svg {
+    transition: transform 0.3s;
+  }
+  .walk nav [aria-current] svg {
+    transform: translateY(-5px);
+  }
+  @keyframes reveal-step {
+    from {
+      opacity: 0.25;
+      transform: translateY(8px);
+    }
+  }
+}

@@ -151,7 +151,32 @@ export const ProjectMetaSchema = z.object({
   voice: z.string().min(1).optional(),
 });
 
+export const GuideSchema = z.object({
+  question: label,
+  situation: label,
+  steps: z
+    .array(
+      z.object({
+        actId: label,
+        stationId: label,
+        title: label,
+        before: label,
+        after: label,
+        why: label,
+      }),
+    )
+    .min(1)
+    .max(5),
+  quiz: z.object({
+    question: label,
+    choices: z.tuple([label, label]),
+    correct: z.union([z.literal(0), z.literal(1)]),
+    explanation: label,
+  }),
+  takeaway: label,
+});
 export const ExplainerSpecSchema = z.object({
+  guide: GuideSchema.optional(),
   version: z.literal('1.0'),
   project: ProjectMetaSchema,
   overview: z
@@ -346,6 +371,11 @@ export function validateExplainerSpec(input: unknown): ValidationResult {
     }
   });
 
+  spec.guide?.steps.forEach(({ actId, stationId }, i) => {
+    if (!spec.acts.find((a) => a.id === actId)?.stations.some((s) => s.id === stationId)) {
+      errors.push({ path: 'guide.steps[' + i + ']', message: '找不到站点 ' + actId + '/' + stationId });
+    }
+  });
   if (errors.length > 0) {
     return { ok: false, errors };
   }

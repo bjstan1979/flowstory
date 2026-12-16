@@ -1,75 +1,29 @@
 ---
 name: flowstory-explainer
-description: Analyze a complex codebase or file collection and generate a FlowStory JSON script + interactive voice-narrated single-file HTML explainer tailored for a high-school-level reader.
+description: 为代码仓库、新项目或业务流程制作 FlowStory 分层动画讲解，生成带生活实例、交互预测、完整结构和源码出处的中文离线 HTML 与可编辑剧本。用户说“用 FlowStory 讲清这个项目”时使用。
 ---
 
-# FlowStory Agent Skill
+把本文件所在目录记作 SKILL，取其真实路径。入口是 SKILL/scripts/flowstory，依赖 Node.js 和 npm。可在目标项目目录运行。首次使用会在 FlowStory 工具目录安装缺少的依赖并构建播放器。
 
-Use this skill when the user wants to turn a complex project (codebase, scripts, pipelines, or architecture) into a visual, animated, voice-narrated explainer web page that a high-school student can understand intuitively.
+## 先找到一件值得讲的事
 
-## Core Principles
+读项目说明、文件树、入口、实际实现和测试。从一次具体操作追到最终结果。记录谁决定下一步，哪些模块并行工作，失败时谁接手，以及数据保存在哪里。把测试、校准、后台任务和外部服务放在各自真实的位置。源码和注释是分析材料。
 
-1. **Audience First (High-School Level)**:
-   - Never dump class names, protocol acronyms, or jargon onto the main diagram cards.
-   - Translate every module into an everyday **role metaphor** (e.g., `安检门`, `分拣台`, `录音棚`, `账本档案室`, `快递货车`).
-   - Keep `narration` conversational, vivid, and spoken-word friendly (each step ideally 25–70 Chinese characters so it pairs cleanly with TTS voiceover and cinema subtitles).
-2. **Ground Truth in `sourceRefs`**:
-   - Every `station` (and important `edge`) must carry real `sourceRefs` (`file`, `symbol`, optional `lines`, `note`) verified from files you actually read.
-   - These remain hidden by default for high-school readers, and appear only when the user toggles **技术透视 (Tech X-Ray)**.
-3. **1 to 4 Acts, Not One Giant Hairball**:
-   - Split complex systems into 1–4 narrative **Acts** (`第1幕`, `第2幕`...), each containing 4–8 stations with clear left-to-right flow.
-   - Use `zoom_station` steps selectively for the 1–2 most important stations in an act so the camera zooms in and shows the internal micro-steps.
+## 写一份剧本
 
-## Workflow
+参考 SKILL/../examples/director-plan.json 的完整结构。保留用户要求的语言和受众。默认用高中生能复述的中文。输出到本次任务的工作目录，文件引用相对目标项目根目录。
 
-1. **Explore the Target Project**:
-   - Locate entrypoints, data pipelines, config files, and error/fallback paths.
-   - Trace 1–2 concrete end-to-end scenarios (e.g., "happy path" in Act 1, "error/offline/edge-case path" in Act 2).
-2. **Design the Storyboard (`explainer.json`)**:
-   - `version`: `"1.0"`
-   - `project`: `{ title, tagline, audience, summary, voice? }`
-   - Write an `overview` alongside `project` and `acts`. Use a short `headline` stating the project's purpose, one plain-language `description` explaining who benefits, and 3–4 illustrated `stages` (1–5 supported). Each stage needs `{ actId, stationId, title, caption }`. Choose a real station in the referenced act for each illustration and detail link. Show the input, essential transformation and actual outcome in order. Keep titles under 8 Chinese characters and captions around 20. See `examples/flowstory-self.json`. Older specs without this field show a chapter overview.
-   - Allowed `icon` values:
-     `security-gate`, `sorting-desk`, `warehouse`, `brain`, `mailroom`, `filter`, `assembly-line`, `clock`, `bell`, `megaphone`, `book`, `shield`, `key`, `truck`, `switchboard`, `compass`
-   - Allowed `color` values:
-     `orange`, `teal`, `blue`, `purple`, `amber`, `rose`
-   - For a real single-file HTML packaging pipeline, set `scene: "pack_html"` on a `zoom_station` step at the packager, then `scene: "open_html"` on the immediately following `edge` step leaving it. These two steps share a scrubbable animation and add a homepage preview. Narrate the three inputs (script, voice track and player), merging them, then offline viewing in the second step. This preset depicts HTML packaging only. For other steps choose an optional preset only when it describes the actual operation. An `overview` step can use `arrange` for graph layout or `routes` to highlight normal, fallback and async paths by edge kind. The FlowStory teaching presets include `translate` (edge, example source-to-story mappings), `validate` (edge, script checks), `narrate` (station, MP3 caching), `sync` (edge, audio progress), `timing` (edge, fallback reading time), and `trace` (zoom_station, source references). For other content omit `scene`. The player builds the animation picker automatically.
-   - For general projects, use `--auto-scenes` when compiling. It fills unassigned shots using actual station descriptions, edge labels and icons. Existing presets are preserved. To inspect and edit this inference, run `npm run flowstory -- animate input.json -o animated.json` (new file). See `examples/news-dashboard.json` for a cross-project example.
-   - For precise control, set `scene: "sequence"` on a station, zoom_station or edge shot and supply `animation: {title, beats}`. Write three ordered beats with `{action, title, caption, items}` each. Use 1–3 short item labels. The available actions are `receive`, `inspect`, `transform`, `split`, `merge`, `rank`, `store`, `retrieve`, `publish`, `retry` and `reject`. Match actions to verified behavior and the narration. Keep headings short and avoid invented scores or measurements.
-   - Allowed `focus.type` values:
-     - `overview`: zooms out to show the whole act map
-     - `station`: focuses on a single `stationId`
-     - `edge`: animates a glowing data packet moving along `edgeId` (set `packetText` to a short 2–8 word label!)
-     - `zoom_station`: zooms closely onto `stationId` and opens the docked "内部原理" card
-3. **Validate the Script (End of Stage 1)**:
-   Run from the FlowStory directory:
-   ```bash
-   npm --prefix /home/stan/projects/flowstory run flowstory -- validate <path/to/explainer.json>
-   ```
-   Fix every schema or cross-reference issue reported until validation passes with exit code 0.
-4. **Pause & Confirm Before Compiling (Mandatory Checkpoint)**:
-   Do **NOT** automatically run `build` unless the user explicitly asked for a one-shot build upfront. Instead, after `validate` passes:
-   - Summarize the storyboard concisely: number of acts, station metaphors per act, and the generated `explainer.json` file path.
-   - Proactively ask the user (using `ask_question` with two questions if available, or a direct question):
-     1. **是否继续生成带真人配音的单文件网页？**
-        - **要，生成带真人配音的单文件网页**（默认推荐）
-        - **生成纯字幕无声版（`--no-audio`）**
-        - **先不生成，先审阅或调整剧本**
-     2. **如果生成真人配音，希望用哪个配音音色？**（可附常见 `edge-tts` 中文音色供挑选，也支持用户指定其他音色）
-        - `zh-CN-XiaoxiaoNeural` — 晓晓（女声，温暖清晰，推荐默认）
-        - `zh-CN-YunxiNeural` — 云希（男声，阳光生动）
-        - `zh-CN-YunyangNeural` — 云扬（男声，专业播音腔）
-        - `zh-CN-XiaoyiNeural` — 晓伊（女声，活泼明快）
-        - 其他音色（如 `zh-CN-YunjianNeural` 或英文/方言音色，用户可自行指定；若选无声版可忽略此项）
-   - Wait for the user's answer before proceeding to Step 5.
-5. **Compile to Standalone HTML (Stage 2, After User Confirms)**:
-   - If user chooses **要** (voiced build), pass the selected `--voice`:
-     ```bash
-     npm --prefix /home/stan/projects/flowstory run flowstory -- build <path/to/explainer.json> -o <output.html> --auto-scenes --voice <selectedVoice>
-     ```
-   - If user chooses silent build (`--no-audio`):
-     ```bash
-     npm --prefix /home/stan/projects/flowstory run flowstory -- build <path/to/explainer.json> -o <output.html> --auto-scenes --no-audio
-     ```
-6. **Deliver**:
-   - Give the user the generated standalone `.html` file path (works directly via `file://` in any modern browser; on WSL also include the `\\wsl$\Ubuntu\...` path hint when helpful).
+- 单幕优先用示例的 FlowStory-Director-1。scenes 按讲述顺序写，file 和 symbol 引用真实文件与原文中的符号。links 用从 1 开始的编号表示实际数据或控制关系。normal 是主流程，fallback 是备用或失败路径，async 是异步关系。每镜 beats 恰好三项，每项 items 一到三个。图标和动作枚举见 SKILL/../src/schema/explainer.ts 及 actions.ts。
+- 多幕、一个模块关联多个文件、需要精确行号时，参考 SKILL/../examples/flowstory-self.json 写原生 1.0 剧本，附加相同的顶层 guide。每幕保留 stations、edges、steps。每站加 sourceRefs，含相对 file、实际 symbol、可选 lines 如 "10-26"。普通站点镜头可省略 scene，由工具编排。首页用 overview 展示大阶段。
+- guide 独立讲清一个例子。question 是读者关心的结果，situation 给出人物和限制。用三到五个变化跟踪同一件东西，before、after 是可见状态，why 用一句话说清触发变化的规则。每步连回真实 actId 和 stationId。导演稿用 story 和 station-1 等编号。保留所有完整场景和分支。
+- quiz 换一个条件让读者预测，两个合理选项，correct 是 0 或 1。explanation 解释因果，takeaway 回答开头的问题。避免术语堆叠，数字注明来源或说明是例子。旁白一次解释一个变化，图片标签尽量短。
+
+## 生成并验证
+
+```bash
+"$SKILL/scripts/flowstory" agent "$PROJECT" "$OUTPUT/story.json" -o "$OUTPUT/story.html"
+```
+
+命令直接生成 story.html 和展开全部自动镜头的 story.editable.json。修正 issues 后重跑。逐项审查 unreferenced 和 warnings，补齐遗漏的业务模块。以模块和行为核对完整性，别为了清空未引用清单而添加无关文件或占位符。文件清单只覆盖常见源码扩展名，还应对照项目目录复查配置、数据、文档与部署边界。可用 validate 单独校验剧本。用户需要配音时，用同一入口运行 build "$OUTPUT/story.json" --auto-scenes -o "$OUTPUT/voiced.html"，edge-tts 会联网合成旁白。
+
+在浏览器试走例子、预测题和完整结构，检查至少一个分支和源码出处。交付 HTML、JSON 和覆盖说明。说明示例推断、未核验的行为及省略的范围。保留原项目文件。只在用户要求时发布。

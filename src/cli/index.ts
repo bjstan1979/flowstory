@@ -1,3 +1,4 @@
+import { audit } from './audit';
 import { compilePlan, directorPrompt } from '../shared/director';
 import { storyboard } from '../shared/storyboard';
 import fs from 'node:fs/promises';
@@ -9,6 +10,7 @@ function printUsage(): void {
   console.log(`FlowStory CLI — 将复杂代码库转化为高中生也能看懂的交互式故事网页
 
 用法:
+  flowstory agent <project-root> <story.json> -o <output.html>  校验项目出处、报告覆盖范围，生成离线导览
   flowstory direct <files...> -o <output.json>  使用 FLOWSTORY_MODEL 和 FLOWSTORY_CHAT_URL 指定的模型分析所选文件
   flowstory storyboard <file.ts> [file.js ...] -o <output.json>  从源码提取分镜
   flowstory validate <input.json>
@@ -84,6 +86,20 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === 'agent') {
+    const [, root, inputPath, flag, outputPath] = args;
+    if (args.length !== 5 || flag !== '-o' || !outputPath?.endsWith('.html'))
+      throw Error('Usage: flowstory agent <project-root> <story.json> -o <output.html>');
+    const spec = await loadAndValidateSpec(inputPath);
+    await audit(spec, root);
+    const editable = outputPath.slice(0, -5) + '.editable.json';
+    if (path.resolve(editable) === path.resolve(inputPath))
+      throw Error('请选择新的输出文件名，以免覆盖输入剧本');
+    const result = await compileExplainer({ inputPath, outputPath, noAudio: true, autoScenes: true });
+    await fs.writeFile(editable, JSON.stringify(withAutoScenes(spec), null, 2) + '\n');
+    console.log('已生成 ' + result.outputPath + ' 和 ' + path.resolve(editable));
+    return;
+  }
   if (command === 'storyboard' || command === 'direct') {
     const inputs = args.slice(1, -2);
     if (!inputs.length || args.at(-2) !== '-o')

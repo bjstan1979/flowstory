@@ -16,6 +16,7 @@ def verify_diagram(browser, html_name: str, expected_kinds: set[str], shot_name:
     page.on("pageerror", lambda err: errors.append(str(err)))
 
     page.goto((ROOT / "dist" / html_name).as_uri())
+    page.get_by_role("button", name="首页概览", exact=True).click()
     page.locator(".fs-primary-cta").click()
     page.locator(".fs-play-btn").click()
 

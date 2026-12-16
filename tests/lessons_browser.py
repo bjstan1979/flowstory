@@ -25,6 +25,7 @@ def verify(page, name):
             v,
         )
 
+    page.get_by_role("button", name="首页概览", exact=True).click()
     page.locator(".ov-journey button").first.click()
     click("观看相关动画")
     page.locator("[data-lesson=translate]").wait_for()

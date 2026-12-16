@@ -44,6 +44,7 @@ with sync_playwright() as w, TemporaryDirectory() as tmp:
         page = browser.new_page(offline=True)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(path.as_uri())
+        page.get_by_role("button",name="首页概览",exact=True).click(timeout=4000)
         page.locator(".fs-primary-cta").wait_for(timeout=4000)
         bundle = json.loads(page.locator("#flowstory-data").text_content())
         page.close()

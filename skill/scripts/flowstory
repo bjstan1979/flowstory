@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(dirname "$(realpath "$0")")/../.."
+if [[ ! -x "$root/node_modules/.bin/tsx" ]]; then
+  npm --prefix "$root" ci
+fi
+if [[ ${1:-} == agent || ${1:-} == build ]]; then
+  npm --prefix "$root" run build:player >&2
+fi
+exec "$root/node_modules/.bin/tsx" "$root/src/cli/index.ts" "$@"
