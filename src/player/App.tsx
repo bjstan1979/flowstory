@@ -29,6 +29,7 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
         index={index}
         go={go}
         spec={bundle.spec}
+        audioMap={bundle.audioMap}
         hasAudio={player.hasAnyAudio}
         muted={player.isMuted}
         onSample={player.playScene}

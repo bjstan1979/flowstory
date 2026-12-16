@@ -2,15 +2,17 @@
 
 双击 00-FlowStory-Studio.html，用新版 Edge 或 Chrome 打开。无需联网、安装插件或启动服务。推荐在电脑上编辑。窄屏下左右滑动镜头列表，向下滚动查看属性。
 
+01 至 03 都带离线配音。点右上角「播放讲解」跟着例子自动前进，选完答案再听解释。点「首页概览」后选「开始完整导览」听全部镜头。00 是编辑器，导入有声 HTML 可保留配音。
+
 ## 先看一个例子
 
-01 从午休只有 15 分钟的问题出发，看 yt-watch 怎么挑视频。02 从把动画带到断网教室的需求出发，介绍 FlowStory 的编译和播放。例子页可预测改变条件后的结果。点「完整结构」查看每幕的全部站点和去向，点站点看原理与源码。点「首页概览」选择分幕或单个动画。编辑器可导入 HTML 或 JSON，在「项目 → 看个例子」修改现有例子和预测题。
+01 从午休只有 15 分钟的问题出发，看 yt-watch 怎么挑视频。02 从在断网的展台播放动画的需求出发，介绍 FlowStory 的编译和播放。例子页可预测改变条件后的结果。点「完整结构」查看每幕的全部站点和去向，点站点看原理与源码。点「首页概览」选择分幕或单个动画。编辑器可导入 HTML 或 JSON，在「项目 → 看个例子」修改现有例子和预测题。
 
 ## 让 Agent 讲解新项目
 
-在 FlowStory 仓库中，skill/SKILL.md 是 Agent 的操作入口。可将 skill 目录以 flowstory-explainer 为名链接进本机的技能目录。技能依赖同一仓库的源码、Node.js 和 npm。新会话可以直接说「用 $flowstory-explainer 给这个项目做一份高中生能看懂的离线讲解，保留完整结构和源码出处」。
+在 FlowStory 仓库中，skill/SKILL.md 是 Agent 的操作入口。可将 skill 目录以 flowstory-explainer 为名链接进本机的技能目录。技能依赖同一仓库的源码、Node.js 和 npm。新会话可以直接说「用 $flowstory-explainer 给这个项目做一份普通人不懂编程也能看懂的离线讲解，保留完整结构和源码出处」。
 
-Agent 先追踪具体任务和各条分支，写出剧本，再从任意工作目录调用 skill/scripts/flowstory agent 项目根目录 剧本.json -o 成品.html。它会生成成品.html 和成品.editable.json。审计报告 issues 列出需要修复的问题，warnings 提醒核对孤立节点、定位和文字长度，unreferenced 帮助发现遗漏。仍需结合源码判断各模块的职责和调用关系。
+Agent 先追踪具体任务和各条分支，写出剧本，再从任意工作目录调用 skill/scripts/flowstory agent 项目根目录 剧本.json -o 成品.html。默认生成纯字幕版。命令末尾加 --audio 会通过 edge-tts 在线合成例子、预测题和镜头旁白，嵌入网页后可离线播放。它会生成成品.html 和成品.editable.json。审计报告 issues 列出需要修复的问题，warnings 提醒核对孤立节点、定位和文字长度，unreferenced 帮助发现遗漏。仍需结合源码判断各模块的职责和调用关系。
 
 ## 导演画布
 

@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ArrowRight, ChevronLeft, Layers, Play, BookOpen, CheckCircle2, Lightbulb } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronLeft,
+  Layers,
+  Play,
+  BookOpen,
+  CheckCircle2,
+  Lightbulb,
+} from 'lucide-react';
 import type { ExplainerSpec } from '../../schema/explainer';
 import { StationArt } from './StationArt';
 import './guide.css';
@@ -64,14 +72,20 @@ export function Structure({ spec, inspect, start }: Props) {
 export function Guide({
   spec,
   inspect,
-  start,
+  answer,
+  choose,
   index,
   go,
   complete,
-}: { index: number; go: (i: number) => void; complete: () => void } & Props) {
+}: {
+  answer?: number;
+  choose: (n?: number) => void;
+  index: number;
+  go: (i: number) => void;
+  complete: () => void;
+} & Props) {
   const guide = spec.guide!;
   const { steps, quiz } = guide;
-  const [answer, choose] = useState<number>();
   const step = steps[index];
   const route = steps.map((s) => {
     const act = spec.acts.findIndex((a) => a.id === s.actId);

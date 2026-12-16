@@ -132,7 +132,8 @@ describe('FlowStory Compiler', () => {
         ttsProvider: mockProvider,
       });
 
-      expect(result.audioClips).toBe(result.steps);
+      const { guide } = await loadAndValidateSpec(EXAMPLE_JSON);
+      expect(result.audioClips).toBe(result.steps + guide!.steps.length + 2);
       const html = await fs.readFile(outFile, 'utf8');
       expect(html).toContain('data:audio/mpeg;base64,');
       expect(html).toContain('"hasAudio":true');

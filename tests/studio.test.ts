@@ -40,3 +40,13 @@ it('moves and selects either half of a continuous scene as a pair', () => {
   expect(reorder(act, end - 2, 1)).toBe(end - 1);
   expect(act.steps).toEqual(original);
 });
+
+it('retains guide voice across HTML import and drops only edited lines', () => {
+  const spec = load().spec;
+  const audio = 'data:audio/mpeg;base64,YQ==';
+  const audioMap = { '@guide/0': audio, '@guide/1': audio };
+  const doc = importStory(JSON.stringify({ spec, audioMap }));
+  expect(bundleFor(doc).audioMap).toEqual(audioMap);
+  doc.spec.guide!.question += '换个问题';
+  expect(bundleFor(doc).audioMap).toEqual({ '@guide/1': audio });
+});

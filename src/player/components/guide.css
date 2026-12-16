@@ -265,3 +265,12 @@
     }
   }
 }
+
+.fs-overview .guide-voice {
+  background: #175bc2;
+  color: white;
+  border-color: transparent;
+}
+.fs-overview .guide-voice:hover {
+  background: #124997;
+}

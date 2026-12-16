@@ -1,3 +1,4 @@
+import { narrationJobs } from '../shared/narration';
 import { compilePlan } from '../shared/director';
 import { direct } from '../schema/direction';
 import {
@@ -57,25 +58,21 @@ export function importStory(text: string): Project {
   const spec =
     value?.format === 'FlowStory-Director-1' ? compilePlan(value) : checked(value?.spec ?? value);
   const tracks: Project['tracks'] = {};
-  for (const act of spec.acts)
-    for (const step of act.steps) {
-      const key = act.id + ':' + step.id;
-      const audio = value.audioMap?.[key];
-      if (typeof audio === 'string' && /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(audio)) {
-        tracks[key] = { text: step.narration, audio };
-      }
+  for (const { key, text } of narrationJobs(spec)) {
+    const audio = value.audioMap?.[key];
+    if (typeof audio === 'string' && /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(audio)) {
+      tracks[key] = { text, audio };
     }
+  }
   return { spec, tracks };
 }
 
 export function bundleFor(doc: Project): ExplainerBundle {
   const { spec, tracks } = doc;
   const audioMap: Record<string, string> = {};
-  for (const act of spec.acts)
-    for (const step of act.steps) {
-      const key = act.id + ':' + step.id;
-      if (tracks[key]?.text === step.narration) audioMap[key] = tracks[key].audio;
-    }
+  for (const { key, text } of narrationJobs(spec)) {
+    if (tracks[key]?.text === text) audioMap[key] = tracks[key].audio;
+  }
   return {
     spec,
     audioMap,

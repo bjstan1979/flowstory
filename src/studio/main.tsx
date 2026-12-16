@@ -192,7 +192,8 @@ function Studio() {
   current.current = frame;
   const bundle = useMemo(() => bundleFor(doc), [doc]);
   const validation = useMemo(() => validateExplainerSpec(spec), [spec]);
-  const count = Object.keys(bundle.audioMap).length;
+  const count = Object.keys(bundle.audioMap).filter(key => key.includes(':')).length;
+  const guideCount = Object.keys(bundle.audioMap).length - count;
   const total = spec.acts.reduce((n, a) => n + a.steps.length, 0);
   const [start, end] = pairBounds(act, s);
   useEffect(() => {
@@ -640,7 +641,7 @@ function Studio() {
         {modal === 'export' && (
           <div className="options">
             <p>
-              {total} 个镜头 · {count} 段配音 · {total - count} 个纯字幕镜头
+              {total} 个镜头 · {count} 段配音 · {total - count} 个纯字幕镜头{guideCount > 0 && ` · 例子配音 ${guideCount} 段`}
             </p>
             <button onClick={() => exportFile('html')}>
               <FileVideo />

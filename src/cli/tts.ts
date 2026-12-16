@@ -1,3 +1,4 @@
+import { narrationJobs } from '../shared/narration';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -94,16 +95,7 @@ export async function synthesizeSpecAudio(
   const provider = options.provider ?? new EdgeTtsProvider(cacheDir);
   const concurrency = Math.max(1, options.concurrency ?? 3);
 
-  const jobs: Array<{ key: string; text: string }> = [];
-  for (const act of options.spec.acts) {
-    for (const step of act.steps) {
-      jobs.push({
-        key: `${act.id}:${step.id}`,
-        text: step.narration,
-      });
-    }
-  }
-
+  const jobs = narrationJobs(options.spec);
   const audioMap: Record<string, string> = {};
   let cursor = 0;
   let completed = 0;

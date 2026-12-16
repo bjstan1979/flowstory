@@ -7,10 +7,10 @@ import path from 'node:path';
 import { compileExplainer, loadAndValidateSpec, SpecValidationError } from './compiler';
 
 function printUsage(): void {
-  console.log(`FlowStory CLI — 将复杂代码库转化为高中生也能看懂的交互式故事网页
+  console.log(`FlowStory CLI — 将复杂代码库转化为普通人也能看懂的交互式故事网页
 
 用法:
-  flowstory agent <project-root> <story.json> -o <output.html>  校验项目出处、报告覆盖范围，生成离线导览
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio]  校验项目出处、报告覆盖范围，生成离线导览
   flowstory direct <files...> -o <output.json>  使用 FLOWSTORY_MODEL 和 FLOWSTORY_CHAT_URL 指定的模型分析所选文件
   flowstory storyboard <file.ts> [file.js ...] -o <output.json>  从源码提取分镜
   flowstory validate <input.json>
@@ -20,6 +20,7 @@ function printUsage(): void {
 选项:
   -o, --output <path>   输出单文件 HTML 路径 (默认: dist/<inputName>.html)
   --auto-scenes         为未指定场景的镜头自动配图和动作
+  --audio               agent 联网合成例子与完整导览的旁白并嵌入网页
   --no-audio            跳过 TTS 配音合成，生成纯字幕节奏模式网页
   --voice <name>        指定 edge-tts 语音 (默认: zh-CN-XiaoxiaoNeural)
   -h, --help            显示帮助信息
@@ -88,16 +89,17 @@ async function main(): Promise<void> {
 
   if (command === 'agent') {
     const [, root, inputPath, flag, outputPath] = args;
-    if (args.length !== 5 || flag !== '-o' || !outputPath?.endsWith('.html'))
-      throw Error('Usage: flowstory agent <project-root> <story.json> -o <output.html>');
+    const voiced = args[5] === '--audio';
+    if (args.length !== (voiced ? 6 : 5) || flag !== '-o' || !outputPath?.endsWith('.html'))
+      throw Error('Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio]');
     const spec = await loadAndValidateSpec(inputPath);
     await audit(spec, root);
     const editable = outputPath.slice(0, -5) + '.editable.json';
     if (path.resolve(editable) === path.resolve(inputPath))
       throw Error('请选择新的输出文件名，以免覆盖输入剧本');
-    const result = await compileExplainer({ inputPath, outputPath, noAudio: true, autoScenes: true });
+    const result = await compileExplainer({ inputPath, outputPath, noAudio: !voiced, autoScenes: true });
     await fs.writeFile(editable, JSON.stringify(withAutoScenes(spec), null, 2) + '\n');
-    console.log('已生成 ' + result.outputPath + ' 和 ' + path.resolve(editable));
+    console.log('已生成 ' + result.outputPath + ' 和 ' + path.resolve(editable) + '，' + result.audioClips + ' 段音频');
     return;
   }
   if (command === 'storyboard' || command === 'direct') {

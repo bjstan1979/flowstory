@@ -1,3 +1,5 @@
+import { guideKey } from '../../shared/narration';
+import { GuideVoice } from './GuideVoice';
 import { Guide, Structure } from './Guide';
 import './lesson.css';
 import { LESSONS } from '../../schema/lessons';
@@ -14,6 +16,7 @@ interface Props {
   index: number;
   go: (index: number) => void;
   spec: ExplainerSpec;
+  audioMap: Record<string, string>;
   hasAudio: boolean;
   muted: boolean;
   onSample: (act: number, step: number, muted: boolean) => void;
@@ -23,9 +26,22 @@ interface Props {
 const shortTitle = (title: string) => title.replace(/^第\d+幕[：:]\s*/, '');
 const number = (n: number) => String(n + 1).padStart(2, '0');
 
-export function Overview({ page, setPage, index, go, spec, hasAudio, muted, onSample, onStart }: Props) {
+export function Overview({
+  page,
+  setPage,
+  index,
+  go,
+  spec,
+  audioMap,
+  hasAudio,
+  muted,
+  onSample,
+  onStart,
+}: Props) {
   const [silent, setSilent] = useState(muted);
   const { project, overview, acts } = spec;
+  const [answer, choose] = useState<number>();
+  const quiz = index === spec.guide?.steps.length;
   const content = {
     spec,
     inspect: (a: number, id: string) => onStart(silent, a, id),
@@ -83,7 +99,14 @@ export function Overview({ page, setPage, index, go, spec, hasAudio, muted, onSa
             完整结构
           </button>
         </div>
-        {hasAudio ? (
+        {page === 'guide' && spec.guide && audioMap[guideKey(index)] ? (
+          <GuideVoice
+            src={audioMap[guideKey(quiz && answer !== undefined ? index + 1 : index)]}
+            advance={quiz ? undefined : () => go(index + 1)}
+            waitingForAnswer={quiz && answer === undefined}
+            unmute={() => setSilent(false)}
+          />
+        ) : hasAudio ? (
           <button className="ov-volume" aria-pressed={!silent} onClick={() => setSilent(!silent)}>
             {silent ? <VolumeX size={17} /> : <Volume2 size={17} />}
             {silent ? '仅字幕' : '语音讲解'}
@@ -93,7 +116,14 @@ export function Overview({ page, setPage, index, go, spec, hasAudio, muted, onSa
         )}
       </header>
       {page === 'guide' && spec.guide ? (
-        <Guide {...content} index={index} go={go} complete={() => setPage('atlas')} />
+        <Guide
+          {...content}
+          answer={answer}
+          choose={choose}
+          index={index}
+          go={go}
+          complete={() => setPage('atlas')}
+        />
       ) : page === 'atlas' ? (
         <Structure {...content} />
       ) : (
