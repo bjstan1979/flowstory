@@ -45,7 +45,10 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
           audioMap={bundle.audioMap}
           hasAudio={player.hasAnyAudio}
           muted={player.isMuted}
-          onSample={player.playScene}
+          onSample={(act, step, muted) => {
+            setShowScene(true);
+            player.playScene(act, step, muted);
+          }}
           onStart={player.startTour}
         />
       </LangContext.Provider>
@@ -65,7 +68,10 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
       <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
         <ActTabs
           onToggleLang={toggleLang}
-          onHome={player.goHome}
+          onHome={() => {
+            setShowScene(true);
+            player.goHome();
+          }}
           project={bundle.spec.project}
           acts={bundle.spec.acts}
           actIndex={player.actIndex}
