@@ -138,6 +138,12 @@ function functions({ name, source }: FileInput) {
         : statement;
     if (n?.type === 'FunctionDeclaration')
       list.push({ file: name, symbol: n.id?.name ?? 'default', fn: n });
+    if (n?.type === 'ArrowFunctionExpression' || n?.type === 'FunctionExpression')
+      list.push({
+        file: name,
+        symbol: n.type === 'FunctionExpression' ? (n.id?.name ?? 'default') : 'default',
+        fn: n,
+      });
     if (n?.type === 'VariableDeclaration')
       for (const v of n.declarations) {
         if (
@@ -199,7 +205,7 @@ export function storyboard(files: FileInput[], lang: Lang = 'zh') {
     const focus = calls.find((c) => c.title !== tr('调用函数', 'Function call')) ?? calls[0];
     const rest = calls
       .slice(calls.indexOf(focus) + 1)
-      .filter((c) => c.call !== focus.call && c.line >= focus.line);
+      .filter((c) => c.call !== focus.call);
     const last =
       rest.filter((c) => c.title !== tr('调用函数', 'Function call')).at(-1) ?? rest.at(-1);
     const eventBeat = (c: Event): Beat => ({

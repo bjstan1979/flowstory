@@ -3,7 +3,7 @@ import { Tracks } from './Tracks';
 import type { Edit } from './Inspector';
 import { useState } from 'react';
 import type { MoveActor } from '../player/components/Director';
-import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { Play, Pause, RotateCcw, Volume2, VolumeX, Film, ChevronRight } from 'lucide-react';
 import { TourStage } from '../player/App';
 import { useTourPlayer } from '../player/hooks/useTourPlayer';
@@ -50,6 +50,11 @@ export function Preview({
     progress: step.animation ? marks[beat] : step.scene === 'arrange' ? 0.83 : 0.56,
   });
   const audio = !!bundle.audioMap[p.currentAct.id + ':' + step.id];
+  const hadAudio = useRef(audio);
+  useEffect(() => {
+    if (!hadAudio.current && audio && p.isMuted) p.toggleMute();
+    hadAudio.current = audio;
+  }, [audio, p]);
   const percent = Math.round(p.stepProgress * 100);
   useImperativeHandle(monitor, () => ({
     pause: p.pause,

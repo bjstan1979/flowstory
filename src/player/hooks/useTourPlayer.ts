@@ -21,6 +21,7 @@ export interface TourPlayerState {
   replayStep: (act: number, step: number) => void;
   returnToMap: () => void;
   togglePlay: () => void;
+  resume: () => void;
   pause: () => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -161,6 +162,15 @@ export function useTourPlayer(
     }
     setIsPlaying(!isPlaying);
   }, [isPlaying, preview, currentStep, actIndex, stepIndex, acts, currentAct, move, seek, editing]);
+  const resume = useCallback(() => {
+    setInspectedStationId(null);
+    if (position.current >= 1) {
+      setIsPlaying(true);
+      advance();
+    } else {
+      setIsPlaying(true);
+    }
+  }, [advance]);
   const toggleXray = useCallback(() => setXrayMode((v) => !v), []);
   const inspectStation = (id: string | null) => {
     if (id) pause();
@@ -301,6 +311,7 @@ export function useTourPlayer(
     startTour,
     goHome,
     togglePlay,
+    resume,
     pause,
     nextStep,
     prevStep,

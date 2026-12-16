@@ -21,6 +21,7 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const [page, setPage] = useState(bundle.spec.guide ? 'guide' : 'home');
   const [index, go] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
+  const [showScene, setShowScene] = useState(true);
 
   const [lang, setLang] = useState(() => {
     const q = new URLSearchParams(location.search).get('lang');
@@ -55,7 +56,10 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const first = player.stepIndex - (scene === 'open_html' ? 1 : 0);
   const paired = scene === 'pack_html' || scene === 'open_html';
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
-  const replay = () => player.replayStep(player.actIndex, first);
+  const replay = () => {
+    setShowScene(true);
+    player.replayStep(player.actIndex, first);
+  };
   return (
     <LangContext.Provider value={lang}>
       <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
@@ -71,7 +75,13 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
           onResetCamera={() => setResetSignal((n) => n + 1)}
         />
 
-        <TourStage player={player} resetSignal={resetSignal} bundle={bundle} />
+        <TourStage
+          player={player}
+          resetSignal={resetSignal}
+          bundle={bundle}
+          showScene={showScene}
+          setShowScene={setShowScene}
+        />
         <SubtitleBar
           steps={player.currentAct.steps}
           stepIndex={player.stepIndex}
@@ -90,6 +100,7 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
           }}
           onReplay={scene ? replay : undefined}
           onPause={player.pause}
+          onResume={player.resume}
           onTogglePlay={player.togglePlay}
           onPrev={player.prevStep}
           onNext={player.nextStep}
@@ -109,6 +120,8 @@ export function TourStage({
   onMove,
   wide,
   onBeat,
+  showScene: controlledShowScene,
+  setShowScene: controlledSetShowScene,
 }: {
   player: ReturnType<typeof useTourPlayer>;
   resetSignal: number;
@@ -117,9 +130,13 @@ export function TourStage({
   onMove?: MoveActor;
   wide?: boolean;
   onBeat?: (progress: number) => void;
+  showScene?: boolean;
+  setShowScene?: (value: boolean) => void;
 }) {
   const ui = useUI();
-  const [showScene, setScene] = useState(true);
+  const [localShowScene, setLocalShowScene] = useState(true);
+  const showScene = controlledShowScene ?? localShowScene;
+  const setScene = controlledSetShowScene ?? setLocalShowScene;
   const inspectedStation = player.inspectedStationId
     ? (player.currentAct.stations.find((s) => s.id === player.inspectedStationId) ?? null)
     : null;
@@ -153,6 +170,9 @@ export function TourStage({
     player.currentAct.stations.find((s) => s.id === player.currentAct.steps[first].focus.stationId);
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
   const animation = showScene ? player.currentStep.animation : undefined;
+  const reducedMotion =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const directorCovers = !!animation?.direction && reducedMotion;
   const inspectIndex = inspectedStation
     ? sceneForStation(player.currentAct, inspectedStation.id)
     : -1;
@@ -161,7 +181,9 @@ export function TourStage({
       <div
         className="fs-canvas-wrap"
         inert={
-          (!!factory && time > 0.12 && time < 1.94) || (!!lesson && time > 0.085 && time < 0.95)
+          (!!factory && time > 0.12 && time < 1.94) ||
+          (!!lesson && time > 0.085 && time < 0.95) ||
+          directorCovers
         }
       >
         <StageCanvas
@@ -177,9 +199,8 @@ export function TourStage({
       </div>
       {!editing &&
         showScene &&
-        (lesson || factory) &&
-        time > 0.1 &&
-        time < (factory ? 1.93 : 0.94) && (
+        (directorCovers ||
+          ((lesson || factory) && time > 0.1 && time < (factory ? 1.93 : 0.94))) && (
           <button className="fs-map-switch" onClick={() => setScene(false)}>
             {ui.viewFlowchart}
           </button>

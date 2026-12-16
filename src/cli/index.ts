@@ -127,15 +127,24 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'agent') {
-    const [, root, inputPath, flag, outputPath] = args;
-    const flags = args.slice(5);
-    const voiced = flags.includes('--audio');
-    const capture = flags.includes('--capture');
-    if (
-      args.length !== 5 + Number(voiced) + Number(capture) ||
-      (flag !== '-o' && flag !== '--output') ||
-      !outputPath?.endsWith('.html')
-    )
+    const rest = args.slice(1);
+    const positional: string[] = [];
+    let outputPath: string | undefined;
+    let voiced = false;
+    let capture = false;
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i];
+      if ((arg === '-o' || arg === '--output') && (!rest[i + 1] || rest[i + 1].startsWith('-'))) {
+        throw Error('Missing value for ' + arg);
+      }
+      if (arg === '-o' || arg === '--output') outputPath = rest[++i];
+      else if (arg === '--audio') voiced = true;
+      else if (arg === '--capture') capture = true;
+      else if (!arg.startsWith('-')) positional.push(arg);
+      else throw Error('Unknown argument: ' + arg);
+    }
+    const [root, inputPath] = positional;
+    if (positional.length !== 2 || !outputPath?.endsWith('.html'))
       throw Error(
         'Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]',
       );
@@ -218,8 +227,20 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'animate') {
-    const [input, flag, output] = args.slice(1);
-    if (!input || (flag !== '-o' && flag !== '--output') || !output || args.length !== 4)
+    const rest = args.slice(1);
+    const positional: string[] = [];
+    let output: string | undefined;
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i];
+      if ((arg === '-o' || arg === '--output') && (!rest[i + 1] || rest[i + 1].startsWith('-'))) {
+        throw new Error('Missing value for ' + arg);
+      }
+      if (arg === '-o' || arg === '--output') output = rest[++i];
+      else if (!arg.startsWith('-')) positional.push(arg);
+      else throw new Error('Unknown argument: ' + arg);
+    }
+    const [input] = positional;
+    if (positional.length !== 1 || !output)
       throw new Error('Usage: flowstory animate <input.json> -o <animated.json>');
     const spec = withAutoScenes(await loadAndValidateSpec(input));
     await fs.mkdir(path.dirname(path.resolve(output)), { recursive: true });

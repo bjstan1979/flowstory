@@ -14,6 +14,7 @@ interface SubtitleBarProps {
   hasAnyAudio: boolean;
   onSeek: (value: number) => void;
   onPause: () => void;
+  onResume?: () => void;
   onReplay?: () => void;
   onTogglePlay: () => void;
   onPrev: () => void;
@@ -36,6 +37,7 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
   hasAnyAudio,
   onSeek,
   onPause,
+  onResume,
   onReplay,
   onTogglePlay,
   onPrev,
@@ -88,7 +90,7 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
             onPause();
           }}
           onLostPointerCapture={() => {
-            if (resume.current) onTogglePlay();
+            if (resume.current) (onResume ?? onTogglePlay)();
             resume.current = false;
           }}
           onChange={(e) => onSeek(Number(e.target.value) / 1000)}

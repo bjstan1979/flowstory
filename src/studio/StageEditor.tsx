@@ -1,7 +1,7 @@
 import { validationCopy } from '../shared/validationCopy';
 import { useLang } from '../shared/i18n';
 import { copy } from '../shared/language';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { lessonProgress, ACCENT_COLORS, StageSchema, type Stage } from '../schema/stage';
 
 export function StageEditor({
@@ -19,6 +19,10 @@ export function StageEditor({
   const [frame, setFrame] = useState(-1);
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<{ path: string; message: string } | null>(null);
+  useEffect(() => {
+    setDraft(undefined);
+    setError(null);
+  }, [stage]);
   const object = stage.objects[index] ?? stage.objects[0];
   const key = object.keys?.[frame];
   const current = key ?? object;

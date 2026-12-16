@@ -45,6 +45,45 @@ describe('storyboard regressions', () => {
     );
     expect(spec.acts[0].stations.map((s) => s.metaphorTitle)).toEqual(['add', 'sub']);
   });
+
+  it('keeps outer calls in multi-line nested call expressions', () => {
+    const spec = storyboard(
+      [
+        {
+          name: 'config.ts',
+          source: [
+            'export function saveConfig(raw: string) {',
+            '  return writeFileSync(',
+            '    "config.json",',
+            '    JSON.parse(raw),',
+            '  );',
+            '}',
+          ].join('\n'),
+        },
+      ],
+      'en',
+    );
+    const beats = spec.acts[0].steps[0].animation!.beats;
+    expect(beats[1].items).toEqual(['parse()', 'config.ts · L4']);
+    expect(beats[2].items).toEqual(['writeFileSync()', 'config.ts · L2']);
+  });
+
+  it('extracts export default arrow functions and function expressions', () => {
+    const spec = storyboard(
+      [
+        {
+          name: 'handler.ts',
+          source: 'export default (items: string[]) => items.filter(Boolean).join(",");\n',
+        },
+        {
+          name: 'legacy.js',
+          source: 'export default function named(x) { return JSON.stringify(x); }\n',
+        },
+      ],
+      'en',
+    );
+    expect(spec.acts[0].stations.map((s) => s.metaphorTitle)).toEqual(['default', 'named']);
+  });
 });
 
 describe('motion pose regressions', () => {
@@ -189,7 +228,7 @@ describe('CLI argument parsing & storyboard path regressions', () => {
       await expect(fs.stat(path.resolve('.', spec.acts[0].stations[0].sourceRefs[0].file))).resolves.toBeTruthy();
 
       const animOut = path.join(tmpDir, 'anim.json');
-      execFileSync(tsxBin, [cliEntry, 'animate', 'examples/news-dashboard.json', '--output', animOut], {
+      execFileSync(tsxBin, [cliEntry, 'animate', '--output', animOut, 'examples/news-dashboard.json'], {
         stdio: 'pipe',
       });
       const animSpec = JSON.parse(await fs.readFile(animOut, 'utf8'));

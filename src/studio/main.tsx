@@ -330,18 +330,32 @@ function Studio() {
     commit(f);
     open(f);
   }
+  function restore(target: Frame) {
+    if (
+      target.a !== a ||
+      target.s !== s ||
+      target.doc.spec.acts[target.a]?.steps[target.s]?.id !== step.id
+    ) {
+      open(target);
+      return;
+    }
+    lastEdit.current = null;
+    monitor.current?.pause();
+    setFrame(target);
+    setModal(null);
+  }
   function undo() {
     if (past.length) {
       setFuture([frame, ...future]);
       setPast(past.slice(0, -1));
-      open(past.at(-1)!);
+      restore(past.at(-1)!);
     }
   }
   function redo() {
     if (future.length) {
       setPast([...past, frame]);
       setFuture(future.slice(1));
-      open(future[0]);
+      restore(future[0]);
     }
   }
   useEffect(() => {
