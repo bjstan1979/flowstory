@@ -174,6 +174,8 @@ export function TourStage({
         station && (
           <LessonScene
             key={player.currentAct.id + ':' + player.currentStep.id}
+            act={player.currentAct}
+            focus={player.currentStep.focus}
             kind={lesson}
             animation={player.currentStep.animation}
             station={station}

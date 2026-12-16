@@ -107,7 +107,27 @@ export const DirectionSchema = z.object({
   actors: z.tuple([ActorSchema, ActorSchema, ActorSchema]),
 });
 export type Direction = z.infer<typeof DirectionSchema>;
+export const VISUALS = [
+  'network',
+  'compose',
+  'divide',
+  'dependency',
+  'parallel',
+  'collect',
+  'dialogue',
+  'approval',
+  'monitor',
+  'review',
+  'release',
+  'bot',
+  'remote',
+  'notify',
+  'schedule',
+  'manual',
+] as const;
+
 export const AnimationSchema = z.object({
+  visual: z.enum(VISUALS).optional(),
   title: label,
   direction: DirectionSchema.optional(),
   beats: z.tuple([BeatSchema, BeatSchema, BeatSchema]),
@@ -312,7 +332,9 @@ export function validateExplainerSpec(input: unknown): ValidationResult {
           errors.push({ path: focusPath, message: 'A sequence needs a station or edge target.' });
       } else if (step.scene && step.scene !== 'pack_html' && step.scene !== 'open_html') {
         const expected =
-          step.scene === 'arrange' || step.scene === 'routes' ? 'overview' : LESSONS[step.scene].focus;
+          step.scene === 'arrange' || step.scene === 'routes'
+            ? 'overview'
+            : LESSONS[step.scene].focus;
         if (type !== expected)
           errors.push({
             path: `${actPath}.steps[${stepIdx}].scene`,
@@ -325,7 +347,9 @@ export function validateExplainerSpec(input: unknown): ValidationResult {
             ? type === 'zoom_station' && act.steps[stepIdx + 1]?.scene === 'open_html'
             : type === 'edge' &&
               previous?.scene === 'pack_html' &&
-              act.edges.some((edge) => edge.id === edgeId && edge.from === previous.focus.stationId);
+              act.edges.some(
+                (edge) => edge.id === edgeId && edge.from === previous.focus.stationId,
+              );
         if (!valid)
           errors.push({
             path: `${actPath}.steps[${stepIdx}].scene`,
@@ -373,7 +397,10 @@ export function validateExplainerSpec(input: unknown): ValidationResult {
 
   spec.guide?.steps.forEach(({ actId, stationId }, i) => {
     if (!spec.acts.find((a) => a.id === actId)?.stations.some((s) => s.id === stationId)) {
-      errors.push({ path: 'guide.steps[' + i + ']', message: '找不到站点 ' + actId + '/' + stationId });
+      errors.push({
+        path: 'guide.steps[' + i + ']',
+        message: '找不到站点 ' + actId + '/' + stationId,
+      });
     }
   });
   if (errors.length > 0) {

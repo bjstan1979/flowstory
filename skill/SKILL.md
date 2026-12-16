@@ -24,6 +24,18 @@ description: 为代码仓库、新项目或业务流程制作 FlowStory 分层�
 - guide 独立讲清一个例子。question 是读者关心的结果，situation 给出人物和限制。用三到五个变化跟踪同一件东西，before、after 是可见状态，why 用一句话说清触发变化的规则。每步连回真实 actId 和 stationId。导演稿用 story 和 station-1 等编号。保留所有完整场景和分支。
 - quiz 换一个条件让读者预测，两个合理选项，correct 是 0 或 1。explanation 解释因果，takeaway 回答开头的问题。避免术语堆叠，数字注明来源或说明是例子。旁白一次解释一个变化，图片标签尽量短。
 
+## 逐站设计下钻画面
+
+先问“这里发生了什么独特的变化”。总指挥把一件事拆成多张卡，工位让几条进度同时推进，汇报把多路结果收成一份。避免反复画“起点、角色、送往下一站”。同一对象在不同站点保持同名，示意数量要标明。给站点和边的目标都检查一次。
+
+原生剧本在 step 上设 scene 为 sequence，animation 含 title、visual 和三个 beats。导演稿直接在 scene 上设 visual。visual 对应的动画取代默认运镜，原生稿别再设 direction。每段用 title 写短动作、caption 写因果、items 第一项写图上的短标签（建议六字以内）。可用的演示方式如下。
+
+- compose 填写需求，divide 一分多，dependency 前置依赖，parallel 并行工位，collect 多合一。divide 第二段、collect 第一段的 items 按实际分支给出一至三个标签。
+- dialogue 问答，approval 审批，monitor 监控，review 逐行批注，release 提交变更。
+- bot 群内接单，remote 远程执行，notify 手机答复，schedule 定时检查，manual 更新手册。
+
+仅在机制相符时使用。没有合适演示时手写动作或让工具按真实站点关系自动编排。检查 warnings 中重复演示的提示，比较相邻站点在静音下能否区分。
+
 ## 生成并验证
 
 ```bash

@@ -47,29 +47,31 @@ export function sequenceFor(act: ActSpec, step: TourStepSpec): TourStepSpec {
   const steps = station.detail.internalSteps;
   const input = before.map((e) => e.packetLabel ?? e.label);
   const output = after.map((e) => e.packetLabel ?? e.label);
+  const name = (id: string) => act.stations.find((s) => s.id === id)!.metaphorTitle;
   const title = edge?.label ?? station.metaphorTitle;
   return {
     ...step,
     scene: 'sequence',
     animation: {
       title,
+      visual: 'network',
       beats: [
         {
           action: input.length > 1 ? 'merge' : 'receive',
-          title: input.length ? '接收输入' : '起点',
-          caption: input.join('、') || steps[0].title,
+          title: input.length ? before.map((e) => name(e.from)).join('、') : steps[0].title,
+          caption: input.join('、') || steps[0].description,
           items: input.length ? input.slice(0, 3) : [steps[0].title],
         },
         {
           action: byIcon[station.icon],
-          title: station.roleBadge,
+          title: station.metaphorTitle,
           caption: station.summary,
           items: steps.slice(0, 3).map((s) => s.title),
         },
         {
           action: output.length > 1 ? 'split' : 'publish',
-          title: output.length ? '送往下一站' : '结果',
-          caption: output.join('、') || station.detail.keyTakeaway || steps.at(-1)!.title,
+          title: output.length ? after.map((e) => name(e.to)).join('、') : steps.at(-1)!.title,
+          caption: output.join('、') || station.detail.keyTakeaway || steps.at(-1)!.description,
           items: output.length ? output.slice(0, 3) : [steps.at(-1)!.title],
         },
       ],
@@ -80,6 +82,9 @@ export function sequenceFor(act: ActSpec, step: TourStepSpec): TourStepSpec {
 export function withAutoScenes(spec: ExplainerSpec): ExplainerSpec {
   return {
     ...spec,
-    acts: spec.acts.map((act) => ({ ...act, steps: act.steps.map((step) => sequenceFor(act, step)) })),
+    acts: spec.acts.map((act) => ({
+      ...act,
+      steps: act.steps.map((step) => sequenceFor(act, step)),
+    })),
   };
 }

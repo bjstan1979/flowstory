@@ -1,0 +1,142 @@
+.mechanism {
+  width: min(94%, 1130px);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mechanism-route,
+.mechanism-route strong,
+.mechanism-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.mechanism-route {
+  color: #4a6684;
+  font-weight: 600;
+  font-size: 16px;
+}
+.mechanism-route span {
+  max-width: 25%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mechanism-route strong {
+  font-size: clamp(17px, 2vw, 26px);
+  color: var(--tone);
+  gap: 8px;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+}
+.mechanism-route strong svg {
+  width: 64px;
+  flex-shrink: 0;
+}
+.mechanism-body {
+  flex: 1;
+  min-height: 0;
+  gap: 5%;
+}
+.mechanism-art {
+  width: 55%;
+  height: 100%;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #183550;
+  filter: drop-shadow(0 12px 9px #25497d16);
+}
+.mechanism-list {
+  width: 40%;
+  display: grid;
+  gap: 12px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 4px;
+}
+.lesson .mechanism .lesson-beat {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  padding: 16px;
+  text-align: left;
+  background: #ffffffac;
+  border: 2px solid transparent;
+  opacity: 1;
+  height: auto;
+}
+.mechanism .lesson-beat b {
+  color: var(--tone);
+  background: var(--wash);
+  border-radius: 10px;
+  align-self: start;
+  text-align: center;
+  padding: 7px 0;
+}
+.lesson .mechanism .lesson-beat:is(:hover, [aria-pressed='true']) {
+  border-color: var(--tone);
+  background: white;
+}
+.mechanism .lesson-beat[aria-pressed='true'] b {
+  color: white;
+  background: var(--tone);
+}
+.mechanism .lesson-beat strong {
+  justify-content: start;
+  color: #183550;
+}
+.mechanism .lesson-beat small {
+  margin-top: 5px;
+  font-weight: 500;
+}
+@media (max-height: 760px) {
+  .lesson .mechanism .lesson-beat {
+    padding: 8px;
+  }
+  .mechanism-list {
+    gap: 5px;
+  }
+  .mechanism-route strong svg {
+    width: 45px;
+  }
+  .lesson:has(.mechanism) .factory-foot {
+    min-height: 28px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .mechanism-body {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mechanism-art {
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+  }
+  .mechanism-route {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .mechanism-route strong svg {
+    width: 34px;
+  }
+  .mechanism-list {
+    width: 100%;
+    gap: 4px;
+    max-height: 56%;
+  }
+  .lesson .mechanism .lesson-beat {
+    padding: 6px;
+    gap: 6px;
+  }
+  .lesson .mechanism .lesson-beat:not([aria-pressed='true']) small {
+    display: none;
+  }
+  .lesson:has(.mechanism) .factory-foot {
+    min-height: 24px;
+    padding-bottom: 2px;
+    font-size: 12px;
+  }
+}

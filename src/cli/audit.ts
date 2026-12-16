@@ -18,6 +18,28 @@ export async function audit(spec: ExplainerSpec, project: string) {
     }
   }
   for (const act of spec.acts) {
+    const layouts = new Map<string, string[]>();
+    for (const step of act.steps) {
+      if (step.focus.type === 'overview' || (step.scene && step.scene !== 'sequence')) continue;
+      const anim = step.animation;
+      const layout = anim?.direction
+        ? anim.direction.actors.map((a) => a.icon).join('/')
+        : (anim?.visual ?? anim?.beats.map((b) => b.action).join('/') ?? 'network');
+      const group = layouts.get(layout) ?? [];
+      group.push(step.id);
+      layouts.set(layout, group);
+    }
+    for (const [layout, group] of layouts) {
+      if (group.length >= 3)
+        warnings.push(
+          act.id +
+            ' 的 ' +
+            group.join('、') +
+            ' 共用 ' +
+            layout +
+            '，请核对是否需要用不同的 visual 讲清各站机制',
+        );
+    }
     const connected = new Set(act.edges.flatMap((e) => [e.from, e.to]));
     for (const st of act.stations) {
       if (!st.sourceRefs?.length) issues.push(act.id + '/' + st.id + ' 缺少 sourceRefs');
@@ -77,7 +99,9 @@ export async function audit(spec: ExplainerSpec, project: string) {
       if (entry.isDirectory()) await inventory(file);
       else if (
         entry.isFile() &&
-        /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|cpp|c|cs|rb|php|vue|swift|sh|sql|gd)$/i.test(entry.name) &&
+        /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|cpp|c|cs|rb|php|vue|swift|sh|sql|gd)$/i.test(
+          entry.name,
+        ) &&
         !read.has(file)
       )
         unreviewed.push(file);

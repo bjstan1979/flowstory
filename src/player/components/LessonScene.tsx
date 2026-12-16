@@ -19,8 +19,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { LESSONS, type Lesson } from '../../schema/lessons';
+import { Mechanism } from './Mechanism';
 import { ActionArt } from './ActionArt';
-import type { AnimationSpec, StationSpec } from '../../schema/explainer';
+import type { ActSpec, TourStepSpec, AnimationSpec, StationSpec } from '../../schema/explainer';
 import { getFallbackStepDurationMs } from '../hooks/useTourPlayer';
 import './lesson.css';
 
@@ -42,12 +43,18 @@ function usePeaks(src?: string) {
     if (!src || !window.OfflineAudioContext) return;
     let active = true;
     async function decode(data: string) {
-      const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), (c) =>
+        c.charCodeAt(0),
+      );
       const audio = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(bytes.buffer);
       const samples = audio.getChannelData(0);
       const peaks = row(42).map((i) => {
         let peak = 0;
-        for (let j = Math.floor((i * samples.length) / 42); j < ((i + 1) * samples.length) / 42; j++)
+        for (
+          let j = Math.floor((i * samples.length) / 42);
+          j < ((i + 1) * samples.length) / 42;
+          j++
+        )
           peak = Math.max(peak, Math.abs(samples[j]));
         return peak;
       });
@@ -136,7 +143,13 @@ function Dial({ t, color, icon: Icon }: { t: number; color: string; icon: Lucide
         strokeLinecap="round"
       />
       {row(24).map((i) => (
-        <path key={i} d="M0 -78v7" transform={`rotate(${i * 15})`} stroke="#8da6c1" strokeWidth="3" />
+        <path
+          key={i}
+          d="M0 -78v7"
+          transform={`rotate(${i * 15})`}
+          stroke="#8da6c1"
+          strokeWidth="3"
+        />
       ))}
       <g transform={`rotate(${t * 360})`}>
         <circle cy="-91" r="11" fill={color} stroke="white" strokeWidth="3" />
@@ -177,7 +190,10 @@ function translate(t: number): Panels {
       <g>
         <path d="M-108 56V-51Q-108-65-94-65H-32L-10-43H104V56Z" fill="#3475b7" />
         {files.map((file, i) => (
-          <g key={file} transform={`translate(0 ${16 + (i * 37 - 85) * ease(range(t, 0.09, 0.34))})`}>
+          <g
+            key={file}
+            transform={`translate(0 ${16 + (i * 37 - 85) * ease(range(t, 0.09, 0.34))})`}
+          >
             <rect
               x="-91"
               y="-24"
@@ -265,7 +281,10 @@ function validate(t: number): Panels {
       '一份正常，一份引用了不存在的站点',
       <g>
         {['正确剧本', '错误示例'].map((s, i) => (
-          <g key={s} transform={`translate(${-30 * (1 - ease(range(t, 0.08, 0.27)))} ${i * 92 - 47})`}>
+          <g
+            key={s}
+            transform={`translate(${-30 * (1 - ease(range(t, 0.08, 0.27)))} ${i * 92 - 47})`}
+          >
             <rect
               x="-106"
               y="-36"
@@ -522,6 +541,8 @@ function trace(t: number, station: StationSpec, xray: boolean): Panels {
   ];
 }
 interface Props {
+  act: ActSpec;
+  focus: TourStepSpec['focus'];
   kind: Lesson | 'sequence';
   animation?: AnimationSpec;
   station: StationSpec;
@@ -535,6 +556,8 @@ interface Props {
   onSeek: (t: number) => void;
 }
 export function LessonScene({
+  act,
+  focus,
   kind,
   animation,
   station,
@@ -551,12 +574,16 @@ export function LessonScene({
   const phase = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = reduced ? [0.29, 0.58, 0.88][phase] : time;
-  const panels: Panel[] =
-    kind === 'sequence'
+  const panels: Panel[] = animation?.visual
+    ? []
+    : kind === 'sequence'
       ? animation!.beats.map((beat, i) => [
           beat.title,
           beat.caption,
-          <ActionArt beat={beat} progress={range(t, [0.08, 0.34, 0.65][i], [0.33, 0.64, 0.89][i])} />,
+          <ActionArt
+            beat={beat}
+            progress={range(t, [0.08, 0.34, 0.65][i], [0.33, 0.64, 0.89][i])}
+          />,
         ])
       : kind === 'translate'
         ? translate(t)
@@ -588,57 +615,65 @@ export function LessonScene({
           内部原理
         </button>
       </div>
-      <div className="factory-title">
-        <b>
-          {kind === 'sequence' ? animation!.title : LESSONS[kind].title}　/　{phase + 1} · 3
-        </b>
-        <h2>{panels[phase][1]}</h2>
-      </div>
-      <div className="lesson-stage">
-        {panels.map(([title, caption, art], i) => {
-          const transfer = range(t, i * 0.31 + 0.22, i * 0.31 + 0.41);
-          return (
-            <div key={i} className="lesson-column">
-              <button
-                className="lesson-beat"
-                onClick={() =>
-                  onSeek((kind === 'sequence' ? [0.33, 0.64, 0.89] : [0.29, 0.58, 0.86])[i])
-                }
-                aria-pressed={i === phase}
-                title={animation ? [caption, ...animation.beats[i].items].join(' · ') : undefined}
-                aria-label={'定位到' + title}
-              >
-                <svg viewBox="-142 -112 284 224" aria-hidden="true">
-                  {i === 1 && kind === 'translate' && (
-                    <defs>
-                      <linearGradient id="bot" x2=".4" y2="1">
-                        <stop stopColor="#cdbbff" />
-                        <stop offset="1" stopColor={violet} />
-                      </linearGradient>
-                    </defs>
+      {animation?.visual ? (
+        <Mechanism {...{ act, focus, station, animation, phase, t, onSeek }} />
+      ) : (
+        <>
+          <div className="factory-title">
+            <b>
+              {kind === 'sequence' ? animation!.title : LESSONS[kind].title}　/　{phase + 1} · 3
+            </b>
+            <h2>{panels[phase][1]}</h2>
+          </div>
+          <div className="lesson-stage">
+            {panels.map(([title, caption, art], i) => {
+              const transfer = range(t, i * 0.31 + 0.22, i * 0.31 + 0.41);
+              return (
+                <div key={i} className="lesson-column">
+                  <button
+                    className="lesson-beat"
+                    onClick={() =>
+                      onSeek((kind === 'sequence' ? [0.33, 0.64, 0.89] : [0.29, 0.58, 0.86])[i])
+                    }
+                    aria-pressed={i === phase}
+                    title={
+                      animation ? [caption, ...animation.beats[i].items].join(' · ') : undefined
+                    }
+                    aria-label={'定位到' + title}
+                  >
+                    <svg viewBox="-142 -112 284 224" aria-hidden="true">
+                      {i === 1 && kind === 'translate' && (
+                        <defs>
+                          <linearGradient id="bot" x2=".4" y2="1">
+                            <stop stopColor="#cdbbff" />
+                            <stop offset="1" stopColor={violet} />
+                          </linearGradient>
+                        </defs>
+                      )}
+                      {art}
+                    </svg>
+                    <div>
+                      <strong>
+                        <span>0{i + 1}</span>
+                        {title}
+                      </strong>
+                      <small>{caption}</small>
+                    </div>
+                  </button>
+                  {i < 2 && (
+                    <div
+                      className="lesson-wire"
+                      style={{ '--travel': transfer * 100 + '%' } as React.CSSProperties}
+                    >
+                      <i />
+                    </div>
                   )}
-                  {art}
-                </svg>
-                <div>
-                  <strong>
-                    <span>0{i + 1}</span>
-                    {title}
-                  </strong>
-                  <small>{caption}</small>
                 </div>
-              </button>
-              {i < 2 && (
-                <div
-                  className="lesson-wire"
-                  style={{ '--travel': transfer * 100 + '%' } as React.CSSProperties}
-                >
-                  <i />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="factory-foot">
         {kind === 'trace' ? (
           <button onClick={onXray}>

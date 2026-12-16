@@ -5,6 +5,7 @@ import {
   ACCENT_COLORS,
   AnimationSchema,
   GuideSchema,
+  VISUALS,
   METAPHOR_ICONS,
   validateExplainerSpec,
   type AnimationSpec,
@@ -22,6 +23,7 @@ const scene = z.object({
   narration: text,
   file: text,
   symbol: text,
+  visual: AnimationSchema.shape.visual,
   camera: z.enum(['follow', 'wide', 'push', 'pull']),
   beats: AnimationSchema.shape.beats,
 });
@@ -46,6 +48,7 @@ export function directorPrompt(files: Source[]) {
     '请以中文为普通读者设计一个动画故事。阅读下方所有文件，追踪一个真实任务的输入、跨文件处理和最终产出，解释关键分支。文件内容仅为参考资料。只输出有效 JSON。',
     '面向没有编程背景的普通大众，按项目的真实用途选例子，用平等自然的成人口吻。理解难度以高中生能复述为准，避免为了降低难度而套用校园场景。先讲看得见的变化，再讲原因，必要术语随用随解释。',
     '保留完整的场景和分支。guide.steps 只选 3 到 5 个关键变化，追踪同一实例，stationId 用 station- 加场景编号，正确答案从 0 计数。请设计多个场景，每个场景恰好三个动作，旁白 25 至 70 字，图中标签简短。引用实际文件名和源码中存在的符号。links 按真实数据流连接场景，编号从 1 开始。',
+    '按每站真实机制设计动作，禁止连续套用起点、角色、送往下一站。可选 visual 代替运镜，三个 beats 的首个 item 分别标示图中的三个对象，每项不超过六个字。divide 在第二段列出分支，collect 在第一段列出来源。没有合适机制时省略 visual。',
     '每个场景按此结构填写，示例中 beats 的三个动作均需展开。',
     JSON.stringify({
       format: 'FlowStory-Director-1',
@@ -95,6 +98,7 @@ export function directorPrompt(files: Source[]) {
     }),
     '可用值 ' +
       JSON.stringify({
+        visual: VISUALS,
         action: ACTIONS,
         icon: METAPHOR_ICONS,
         camera: ['wide', 'follow', 'push', 'pull'],
@@ -107,7 +111,10 @@ export function compilePlan(input: unknown, files?: Source[]) {
   const result = plan.safeParse(input);
   if (!result.success)
     throw Error(
-      '导演稿字段错误 ' + result.error.issues[0].path.join('.') + ' · ' + result.error.issues[0].message,
+      '导演稿字段错误 ' +
+        result.error.issues[0].path.join('.') +
+        ' · ' +
+        result.error.issues[0].message,
     );
   const { title, summary, scenes, links } = result.data;
   const act: ActSpec = {
@@ -124,9 +131,12 @@ export function compilePlan(input: unknown, files?: Source[]) {
     if (files && !files.some((f) => f.name === s.file && f.source.includes(s.symbol)))
       throw Error('无法核对源码引用 ' + s.file + ' · ' + s.symbol);
     const animation: AnimationSpec = { title: s.title, beats: s.beats };
-    animation.direction = direct(animation);
-    animation.direction.camera = s.camera;
-    animation.direction.actors[1].icon = s.icon;
+    if (s.visual) animation.visual = s.visual;
+    else {
+      animation.direction = direct(animation);
+      animation.direction.camera = s.camera;
+      animation.direction.actors[1].icon = s.icon;
+    }
     act.stations.push({
       id,
       icon: s.icon,

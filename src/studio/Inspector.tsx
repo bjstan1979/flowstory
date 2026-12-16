@@ -5,6 +5,7 @@ import { AudioLines, Trash2, WandSparkles, ArrowLeftRight } from 'lucide-react';
 import { ACTIONS, type Action } from '../schema/actions';
 import {
   METAPHOR_ICONS,
+  VISUALS,
   ACCENT_COLORS,
   type ActSpec,
   type StationSpec,
@@ -13,6 +14,25 @@ import {
 import { StationArt } from '../player/components/StationArt';
 import { PALETTE } from '../player/theme';
 import { makeSequence, names, sceneTarget, title, type Project } from './project';
+
+const visualNames: Record<(typeof VISUALS)[number], string> = {
+  network: '站点关系',
+  compose: '填写需求',
+  divide: '拆分任务',
+  dependency: '依赖顺序',
+  parallel: '并行工作',
+  collect: '汇总结果',
+  dialogue: '问答',
+  approval: '审批放行',
+  monitor: '进度监控',
+  review: '批注反馈',
+  release: '发布变更',
+  bot: '机器人接单',
+  remote: '远程工作',
+  notify: '手机通知',
+  schedule: '定时触发',
+  manual: '更新手册',
+};
 
 export type Tab = '导演' | '动作' | '镜头' | '站点' | '项目';
 export type Edit = (fn: (project: Project, act: ActSpec, step: TourStepSpec) => void) => void;
@@ -87,7 +107,8 @@ export function Inspector({
   const station = sceneTarget(act, step);
   const anim = step.animation;
   const direction = anim?.direction;
-  const subject = (d: Direction) => d.layers?.[selected - 3] ?? d.actors[selected < 3 ? selected : beat];
+  const subject = (d: Direction) =>
+    d.layers?.[selected - 3] ?? d.actors[selected < 3 ? selected : beat];
   const actor = direction && subject(direction);
   const update = (fn: (d: Direction) => void) => edit((_, a, s) => fn(s.animation!.direction!));
   const b = anim?.beats[beat];
@@ -134,7 +155,9 @@ export function Inspector({
                 <span>运镜方式</span>
                 <select
                   value={direction.camera}
-                  onChange={(e) => update((d) => (d.camera = e.target.value as Direction['camera']))}
+                  onChange={(e) =>
+                    update((d) => (d.camera = e.target.value as Direction['camera']))
+                  }
                 >
                   <option value="follow">跟随 · 依次靠近三个角色</option>
                   <option value="push">推进 · 聚焦中央角色</option>
@@ -237,6 +260,26 @@ export function Inspector({
                 value={anim.title}
                 onChange={(v) => edit((_, a, s) => (s.animation!.title = v))}
               />
+              {!direction && (
+                <label className="field">
+                  <span>演示方式</span>
+                  <select
+                    value={anim.visual ?? ''}
+                    onChange={(e) =>
+                      edit((_, a, s) => {
+                        s.animation!.visual = (e.target.value || undefined) as typeof anim.visual;
+                      })
+                    }
+                  >
+                    <option value="">三段动作</option>
+                    {VISUALS.map((v) => (
+                      <option key={v} value={v}>
+                        {visualNames[v]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <div className="segment">
                 {anim.beats.map((item, i) => (
                   <button key={i} aria-pressed={beat === i} onClick={() => choose(i)}>
@@ -244,21 +287,27 @@ export function Inspector({
                   </button>
                 ))}
               </div>
-              <label className="field">
-                <span>动作类型</span>
-                <select
-                  value={b.action}
-                  onChange={(e) =>
-                    edit((_, a, s) => (s.animation!.beats[beat].action = e.target.value as Action))
-                  }
-                >
-                  {ACTIONS.map((action) => (
-                    <option key={action} value={action}>
-                      {names[action]}　{action}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {anim.visual && !direction ? (
+                <p>演示画面由上方的演示方式决定。选择“三段动作”可逐段设置动作类型。</p>
+              ) : (
+                <label className="field">
+                  <span>动作类型</span>
+                  <select
+                    value={b.action}
+                    onChange={(e) =>
+                      edit(
+                        (_, a, s) => (s.animation!.beats[beat].action = e.target.value as Action),
+                      )
+                    }
+                  >
+                    {ACTIONS.map((action) => (
+                      <option key={action} value={action}>
+                        {names[action]}　{action}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <Field
                 label="环节标题"
                 value={b.title}
@@ -285,7 +334,10 @@ export function Inspector({
                       edit((_, a, s) => {
                         const actors = s.animation!.direction?.actors;
                         if (actors)
-                          [actors[beat], actors[beat + delta]] = [actors[beat + delta], actors[beat]];
+                          [actors[beat], actors[beat + delta]] = [
+                            actors[beat + delta],
+                            actors[beat],
+                          ];
                         const beats = s.animation!.beats;
                         [beats[beat], beats[beat + delta]] = [beats[beat + delta], beats[beat]];
                       });
@@ -325,7 +377,11 @@ export function Inspector({
           ))}
         {tab === '镜头' && (
           <>
-            <Field label="分幕标题" value={act.title} onChange={(v) => edit((_, a) => (a.title = v))} />
+            <Field
+              label="分幕标题"
+              value={act.title}
+              onChange={(v) => edit((_, a) => (a.title = v))}
+            />
             <Field
               label="分幕副标题"
               value={act.subtitle}
@@ -346,7 +402,8 @@ export function Inspector({
                     onChange={(e) => {
                       const mode = e.target.value;
                       edit((_, a, s) => {
-                        if (mode === 'sequence') makeSequence(a, s, station?.id ?? a.stations[0].id);
+                        if (mode === 'sequence')
+                          makeSequence(a, s, station?.id ?? a.stations[0].id);
                         else {
                           delete s.animation;
                           s.scene = mode as 'arrange' | 'routes';
@@ -490,7 +547,9 @@ export function Inspector({
                     area
                     label="步骤说明"
                     value={internal.description}
-                    onChange={(v) => stationEdit((st) => (st.detail.internalSteps[i].description = v))}
+                    onChange={(v) =>
+                      stationEdit((st) => (st.detail.internalSteps[i].description = v))
+                    }
                   />
                 </div>
               ))}
@@ -642,7 +701,9 @@ export function Inspector({
                           value={index}
                           onChange={(e) => {
                             const { actId, stationId } = targets[+e.target.value];
-                            edit((d) => Object.assign(d.spec.overview!.stages[i], { actId, stationId }));
+                            edit((d) =>
+                              Object.assign(d.spec.overview!.stages[i], { actId, stationId }),
+                            );
                           }}
                         >
                           {targets.map((t, j) => (
