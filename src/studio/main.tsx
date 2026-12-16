@@ -1,4 +1,5 @@
 import { directorPrompt } from '../shared/director';
+import { LangContext, UI, type Lang } from '../shared/i18n';
 import { keyAt } from '../schema/motion';
 import { storyboard } from '../shared/storyboard';
 import { FileCode2 } from 'lucide-react';
@@ -178,6 +179,27 @@ function Studio() {
   const [selected, setSelected] = useState(1);
   const [beat, setBeat] = useState(1);
   const [tab, setTab] = useState<Tab>(step.animation?.stage || step.animation?.direction ? '导演' : '动作');
+  const [studioLang, setStudioLang] = useState<Lang>(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('lang');
+      if (q === 'en' || q === 'zh') return q;
+      const saved = localStorage.getItem('flowstory.studio.lang');
+      if (saved === 'en' || saved === 'zh') return saved;
+    } catch {
+      // ignore
+    }
+    return 'zh';
+  });
+  const toggleStudioLang = () => {
+    const next: Lang = studioLang === 'zh' ? 'en' : 'zh';
+    setStudioLang(next);
+    try {
+      localStorage.setItem('flowstory.studio.lang', next);
+    } catch {
+      // ignore
+    }
+  };
+  const ui = UI[studioLang];
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
@@ -413,8 +435,9 @@ function Studio() {
     setNotice('已提交浏览器下载，可在下载列表查看。');
   }
   return (
-    <div
-      className="studio"
+    <LangContext.Provider value={studioLang}>
+      <div
+        className="studio"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -427,38 +450,53 @@ function Studio() {
       <header className="top">
         <div className="logo">
           <Layers size={23} />
-          FlowStory <em>Studio</em> <small>V7</small>
+          FlowStory <em>Studio</em> <small>V8</small>
         </div>
         <button onClick={() => setModal('open')}>
           <FolderOpen size={17} />
-          打开
+          {ui.studioOpen}
         </button>
-        <button aria-label="撤销" title="撤销 Ctrl+Z" disabled={!past.length} onClick={undo}>
+        <button aria-label={ui.studioUndo} title={`${ui.studioUndo} Ctrl+Z`} disabled={!past.length} onClick={undo}>
           <Undo2 size={17} />
         </button>
-        <button aria-label="重做" title="重做 Ctrl+Y" disabled={!future.length} onClick={redo}>
+        <button aria-label={ui.studioRedo} title={`${ui.studioRedo} Ctrl+Y`} disabled={!future.length} onClick={redo}>
           <Redo2 size={17} />
         </button>
         <strong>{spec.project.title}</strong>
         <span className="draft">
           {status === '已存本地' && <Check size={13} />}
-          {status}
+          {studioLang === 'en'
+            ? status === '已存本地'
+              ? 'Saved'
+              : status === '示例项目'
+                ? 'Demo'
+                : status === '本地草稿'
+                  ? 'Draft'
+                  : status === '保存中'
+                    ? 'Saving...'
+                    : status === '待修正'
+                      ? 'Needs fix'
+                      : status
+            : status}
         </span>
+        <button className="outline" type="button" onClick={toggleStudioLang} title="Switch Studio UI Language">
+          {ui.studioLangBtn}
+        </button>
         <button className="outline" disabled={!validation.ok} onClick={() => setModal('preview')}>
           <Play size={14} />
-          完整预览
+          {ui.studioPreview}
         </button>
         <button className="primary" disabled={!validation.ok} onClick={() => setModal('export')}>
           <Download size={16} />
-          导出
+          {ui.studioExport}
         </button>
       </header>
       <div className="workspace">
         <aside className="shots">
           <div className="panel-head">
             <Clapperboard size={17} />
-            镜头列表 <small>{total}</small>
-            <button title="新增镜头" aria-label="新增镜头" onClick={() => modify('add')}>
+            {ui.studioShots} <small>{total}</small>
+            <button title={studioLang === 'en' ? 'Add shot' : '新增镜头'} aria-label={studioLang === 'en' ? 'Add shot' : '新增镜头'} onClick={() => modify('add')}>
               <Plus size={18} />
             </button>
           </div>
@@ -466,7 +504,7 @@ function Studio() {
             {spec.acts.map((part, i) => (
               <section key={part.id}>
                 <h3>
-                  第 {i + 1} 幕　{part.title.replace(/^第\d+幕[：:]\s*/, '')}
+                  {ui.actNum(i)}　{part.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}
                 </h3>
                 {part.steps.map((item, j) => {
                   const st = sceneTarget(part, item);
@@ -667,7 +705,8 @@ function Studio() {
           {notice}
         </div>
       )}
-    </div>
+      </div>
+    </LangContext.Provider>
   );
 }
 createRoot(document.getElementById('root')!).render(<Studio />);

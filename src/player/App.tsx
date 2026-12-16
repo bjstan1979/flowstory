@@ -1,3 +1,4 @@
+import { detectSpecLang, LangContext, useUI } from '../shared/i18n';
 import { Director, type MoveActor } from './components/Director';
 import { LessonScene } from './components/LessonScene';
 import { sceneForStation } from '../schema/lessons';
@@ -21,20 +22,24 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const [index, go] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
 
+  const lang = detectSpecLang(bundle.spec);
+
   if (!player.hasStarted) {
     return (
-      <Overview
-        page={page}
-        setPage={setPage}
-        index={index}
-        go={go}
-        spec={bundle.spec}
-        audioMap={bundle.audioMap}
-        hasAudio={player.hasAnyAudio}
-        muted={player.isMuted}
-        onSample={player.playScene}
-        onStart={player.startTour}
-      />
+      <LangContext.Provider value={lang}>
+        <Overview
+          page={page}
+          setPage={setPage}
+          index={index}
+          go={go}
+          spec={bundle.spec}
+          audioMap={bundle.audioMap}
+          hasAudio={player.hasAnyAudio}
+          muted={player.isMuted}
+          onSample={player.playScene}
+          onStart={player.startTour}
+        />
+      </LangContext.Provider>
     );
   }
 
@@ -44,7 +49,8 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
   const replay = () => player.playScene(player.actIndex, first, player.isMuted);
   return (
-    <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
+    <LangContext.Provider value={lang}>
+      <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
       <ActTabs
         onHome={player.goHome}
         project={bundle.spec.project}
@@ -82,7 +88,8 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
         onChangeRate={player.setPlaybackRate}
         onToggleMute={player.toggleMute}
       />
-    </div>
+      </div>
+    </LangContext.Provider>
   );
 };
 export function TourStage({
@@ -102,6 +109,7 @@ export function TourStage({
   wide?: boolean;
   onBeat?: (progress: number) => void;
 }) {
+  const ui = useUI();
   const [showScene, setScene] = useState(true);
   const inspectedStation = player.inspectedStationId
     ? (player.currentAct.stations.find((s) => s.id === player.inspectedStationId) ?? null)
@@ -150,7 +158,7 @@ export function TourStage({
       </div>
       {!editing && showScene && (lesson || factory) && time > 0.1 && time < (factory ? 1.93 : 0.94) && (
         <button className="fs-map-switch" onClick={() => setScene(false)}>
-          查看流程图
+          {ui.viewFlowchart}
         </button>
       )}
       {animation?.direction ? (

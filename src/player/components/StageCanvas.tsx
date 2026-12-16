@@ -10,6 +10,7 @@ import {
   type PositionedStation,
 } from '../layout';
 import { PALETTE } from '../theme';
+import { useUI } from '../../shared/i18n';
 
 interface StageCanvasProps {
   scene: boolean;
@@ -112,6 +113,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   scene,
   setScene,
 }) => {
+  const t = useUI();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({});
 
@@ -308,16 +310,16 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         <div className="fs-view-tools">
           <button aria-pressed={scene} onClick={() => setScene(true)}>
             <Route size={16} />
-            场景
+            {t.sceneView}
           </button>
           <button aria-pressed={!scene} onClick={() => setScene(false)}>
             <Workflow size={16} />
-            流程图
+            {t.flowchartView}
           </button>
-          <button aria-label="缩小" onClick={() => zoom(0.8)}>
+          <button aria-label="Zoom out" onClick={() => zoom(0.8)}>
             <Minus size={16} />
           </button>
-          <button aria-label="放大" onClick={() => zoom(1.25)}>
+          <button aria-label="Zoom in" onClick={() => zoom(1.25)}>
             <Plus size={16} />
           </button>
         </div>
@@ -702,24 +704,24 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       </div>
 
       {!scene && (
-        <aside className="fs-diag-legend" aria-label="流程图图例">
+        <aside className="fs-diag-legend" aria-label={t.legendAria}>
           <span className="fs-diag-legend-item">
             <i className="fs-legend-line is-normal" />
-            主流程
+            {t.legendMain}
           </span>
           {hasFallbackEdge && (
             <span className="fs-diag-legend-item">
               <i className="fs-legend-line is-fallback" />
-              兜底/异常
+              {t.legendFallback}
             </span>
           )}
           {hasAsyncEdge && (
             <span className="fs-diag-legend-item">
               <i className="fs-legend-line is-async" />
-              后台同步
+              {t.legendAsync}
             </span>
           )}
-          <span className="fs-diag-legend-tip">点击节点看原理</span>
+          <span className="fs-diag-legend-tip">{t.legendTip}</span>
         </aside>
       )}
     </div>

@@ -12,7 +12,7 @@ Turn complex codebases into interactive, voice-narrated, single-file HTML storie
 </p>
 
 <p>
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://bjstan1979.github.io/flowstory/demos/orca.html">▶ Try Orca Demo</a> · <a href="https://bjstan1979.github.io/flowstory/demos/studio.html">Open Studio</a>
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="https://bjstan1979.github.io/flowstory/demos/nanogpt.html">▶ Try nanoGPT Demo (EN)</a> · <a href="https://bjstan1979.github.io/flowstory/demos/orca.html">▶ Orca Demo (ZH)</a> · <a href="https://bjstan1979.github.io/flowstory/demos/studio.html">Open Studio</a>
 </p>
 
 <br />
@@ -29,7 +29,8 @@ Every demo below is a **single offline HTML file** compiled by FlowStory — ani
 
 | Showcase | What It Explains | Interactive Demo | Spec |
 | :--- | :--- | :--- | :--- |
-| **Orca (`stablyai/orca`)** | Multi-agent dispatch, dependency gates, review-comment routing, and scheduled checks with V8 custom SVG stages | [▶ Launch Orca Story](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
+| **nanoGPT (`karpathy/nanoGPT`)** *(EN)* | How 300 lines of PyTorch turn your prompt into the next word: causal masks, temperature & top-k wheel, and AdamW backprop | [▶ Launch nanoGPT Story](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
+| **Orca (`stablyai/orca`)** *(ZH)* | Multi-agent dispatch, dependency gates, review-comment routing, and scheduled checks with V8 custom SVG stages | [▶ Launch Orca Story](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
 | **FlowStory (Self)** | How FlowStory compiles a repository and director plan into an offline single-file story | [▶ Launch Self-Explainer](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
 | **FlowStory Studio** | Zero-install visual editor — drag actors, tweak keyframes, edit stages, preserve audio, and export HTML | [Open Visual Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |
 
@@ -141,6 +142,7 @@ Drop any FlowStory `.html`, `.json`, or JS/TS source files into Studio to edit s
 | `flowstory validate <input.json>` | Validate spec schema, station/edge references, and stage timelines with Zod |
 | `flowstory animate <input.json> -o <out.json>` | Auto-populate default animations for steps without custom scenes |
 | `flowstory build <input.json> [-o <out.html>] [--auto-scenes] [--no-audio] [--voice <name>]` | Compile a spec into a standalone single-file HTML explainer |
+| `flowstory video <input.html\|input.json> [-o <out.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <index>] [--no-audio]` | Export a narrated 16:9 H.264/AAC **MP4 video** ready for X, YouTube, and Bilibili |
 
 See [ANIMATIONS.md](./ANIMATIONS.md) for the complete list of built-in visual actions and custom stage primitives.
 
@@ -188,10 +190,10 @@ npm test              # Run unit tests
 - [x] V8 custom SVG stage engine with scrubbable keyframes
 - [x] Standalone FlowStory Studio visual editor
 - [x] Agent Skill + source-reference coverage auditor (`flowstory agent`)
+- [x] Full English & Chinese Player/Studio UI localization (auto-detects spec language)
+- [x] One-command MP4 video export (`flowstory video`) for X, YouTube, and Bilibili
 - [ ] Pure Node.js TTS providers (remove Python `edge-tts` dependency) + OpenAI/ElevenLabs TTS
-- [ ] Full English & multilingual player/studio UI localization
 - [ ] One-command `npx flowstory explain <owner/repo>` for any GitHub repository
-- [ ] One-command MP4/WebM video export for YouTube, Bilibili, and X demos
 
 ## License
 

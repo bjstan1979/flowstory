@@ -1,6 +1,7 @@
 import { RotateCcw, SkipBack, SkipForward, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import React from 'react';
 import type { TourStepSpec } from '../../schema/explainer';
+import { useUI } from '../../shared/i18n';
 
 interface SubtitleBarProps {
   steps: TourStepSpec[];
@@ -45,10 +46,11 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
 }) => {
   const resume = React.useRef(false);
   const currentStep = steps[stepIndex];
+  const t = useUI();
 
   return (
     <footer className="fs-subtitle-dock">
-      <div className="fs-progress-track" role="tablist" aria-label="步骤进度">
+      <div className="fs-progress-track" role="tablist" aria-label={t.stepProgressAria}>
         {steps.map((step, idx) => {
           const isPast = idx < stepIndex;
           const isCurrent = idx === stepIndex;
@@ -59,8 +61,8 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
               type="button"
               className={`fs-progress-segment ${isCurrent ? 'is-current' : ''}`}
               onClick={() => onJumpToStep(idx)}
-              title={`步骤 ${idx + 1}/${steps.length}`}
-              aria-label={`跳到第 ${idx + 1} 步`}
+              title={t.stepCounterTitle(idx, steps.length)}
+              aria-label={t.jumpToStep(idx)}
             >
               <span className="fs-progress-fill" style={{ width: fillWidth }} />
             </button>
@@ -69,10 +71,10 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
       </div>
 
       <div className="fs-transport">
-        <label htmlFor="fs-scrub">{onReplay ? '动画进度' : '镜头进度'}</label>
+        <label htmlFor="fs-scrub">{onReplay ? t.animProgress : t.shotProgress}</label>
         <input
           id="fs-scrub"
-          aria-label={onReplay ? '动画进度' : '镜头进度'}
+          aria-label={onReplay ? t.animProgress : t.shotProgress}
           style={{ '--played': scrubProgress * 100 + '%' } as React.CSSProperties}
           type="range"
           min="0"
@@ -95,7 +97,7 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
         {onReplay && (
           <button onClick={onReplay}>
             <RotateCcw size={15} />
-            重播样片
+            {t.replaySample}
           </button>
         )}
       </div>
@@ -105,8 +107,8 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
             type="button"
             className="fs-icon-btn"
             onClick={onPrev}
-            title="上一步 (←)"
-            aria-label="上一步"
+            title={t.prevTitle}
+            aria-label={t.prevAria}
           >
             <SkipBack size={16} />
           </button>
@@ -114,8 +116,8 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
             type="button"
             className="fs-play-btn"
             onClick={onTogglePlay}
-            title="播放 / 暂停 (空格)"
-            aria-label={isPlaying ? '暂停' : '播放'}
+            title={t.playPauseTitle}
+            aria-label={isPlaying ? t.pauseAria : t.playAria}
           >
             {isPlaying ? (
               <Pause fill="currentColor" size={18} />
@@ -127,8 +129,8 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
             type="button"
             className="fs-icon-btn"
             onClick={onNext}
-            title="下一步 (→)"
-            aria-label="下一步"
+            title={t.nextTitle}
+            aria-label={t.nextAria}
           >
             <SkipForward size={16} />
           </button>
@@ -148,7 +150,7 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
               const next = RATES[(idx + 1) % RATES.length];
               onChangeRate(next);
             }}
-            title="切换播放倍速"
+            title={t.rateTitle}
           >
             {playbackRate}x
           </button>
@@ -158,20 +160,20 @@ export const SubtitleBar: React.FC<SubtitleBarProps> = ({
               type="button"
               className={`fs-mute-btn ${isMuted ? 'is-muted' : ''}`}
               onClick={onToggleMute}
-              title={isMuted ? '开启配音' : '静音播放'}
+              title={isMuted ? t.unmuteTitle : t.muteTitle}
             >
               {isMuted ? (
                 <>
-                  <VolumeX size={16} /> 静音
+                  <VolumeX size={16} /> {t.muted}
                 </>
               ) : (
                 <>
-                  <Volume2 size={16} /> 配音
+                  <Volume2 size={16} /> {t.voiced}
                 </>
               )}
             </button>
           ) : (
-            <span className="fs-no-audio-tag">纯字幕模式</span>
+            <span className="fs-no-audio-tag">{t.silentMode}</span>
           )}
         </div>
       </div>

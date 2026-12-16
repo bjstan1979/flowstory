@@ -223,7 +223,7 @@
 
     .gallery {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px;
     }
 
@@ -411,17 +411,17 @@
       </p>
 
       <div class="hero-cta">
-        <a class="btn btn-accent" href="./demos/orca.html" target="_blank" rel="noopener">
-          <span class="en-only">▶ Launch Orca Live Demo</span>
-          <span class="zh-only">▶ 立即体验 Orca 交互故事</span>
+        <a class="btn btn-accent" href="./demos/nanogpt.html" target="_blank" rel="noopener">
+          <span class="en-only">▶ Launch nanoGPT Live Demo (EN)</span>
+          <span class="zh-only">▶ 体验 nanoGPT 英文故事</span>
+        </a>
+        <a class="btn" href="./demos/orca.html" target="_blank" rel="noopener">
+          <span class="en-only">▶ Orca Demo (ZH)</span>
+          <span class="zh-only">▶ 体验 Orca 交互故事</span>
         </a>
         <a class="btn" href="./demos/studio.html" target="_blank" rel="noopener">
           <span class="en-only">Open Visual Studio</span>
           <span class="zh-only">打开可视化编辑器</span>
-        </a>
-        <a class="btn" href="https://github.com/bjstan1979/flowstory" target="_blank" rel="noopener">
-          <span class="en-only">Read Docs on GitHub</span>
-          <span class="zh-only">查看 GitHub 文档</span>
         </a>
       </div>
 
@@ -456,6 +456,33 @@
       </div>
 
       <div class="gallery">
+        <article class="card featured">
+          <span class="card-badge badge-blue">
+            <span class="en-only">Featured · English · 40k+ ★ Repo</span>
+            <span class="zh-only">英文精选 · 4万星顶流仓库</span>
+          </span>
+          <h3>nanoGPT (karpathy/nanoGPT)</h3>
+          <p>
+            <span class="en-only">Everyone prompts GPT daily, yet few know what happens inside. Walk through Karpathy's 300-line PyTorch GPT—causal masks, temperature sampling, and backpropagation—with real source X-Ray.</span>
+            <span class="zh-only">每个人每天都在用 GPT，却搞不懂它如何吐出下一个词。拆解 Karpathy 的 300 行 PyTorch 源码：因果掩码、温度抽词转盘与误差反向传播，全英文配音 + 源码透视。</span>
+          </p>
+          <ul class="card-points">
+            <li><span class="en-only">Full English UI + natural offline English voice (en-US-AriaNeural)</span><span class="zh-only">全英文播放器界面 + 自然英文离线配音</span></li>
+            <li><span class="en-only">3 custom SVG stages (Causal Mask, Temperature Wheel, Backprop)</span><span class="zh-only">3 段原创自定义舞台动画（因果掩码 / 温度转盘 / 反向传播）</span></li>
+            <li><span class="en-only">Line-accurate X-Ray into model.py, train.py &amp; sample.py</span><span class="zh-only">精准行号透视 model.py、train.py 与 sample.py</span></li>
+          </ul>
+          <div class="card-footer">
+            <a class="btn btn-accent" href="./demos/nanogpt.html" target="_blank" rel="noopener">
+              <span class="en-only">▶ Open Demo</span>
+              <span class="zh-only">▶ 打开演示</span>
+            </a>
+            <a class="btn" href="https://github.com/bjstan1979/flowstory/blob/main/examples/nanogpt.json" target="_blank" rel="noopener">
+              <span class="en-only">View JSON Spec</span>
+              <span class="zh-only">查看剧本 JSON</span>
+            </a>
+          </div>
+        </article>
+
         <article class="card featured">
           <span class="card-badge badge-blue">
             <span class="en-only">Featured · Real GitHub Repo</span>

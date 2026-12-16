@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Volume2 } from 'lucide-react';
+import { useUI } from '../../shared/i18n';
 
 interface Props {
   src?: string;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function GuideVoice({ src, advance, waitingForAnswer, unmute }: Props) {
+  const t = useUI();
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -34,7 +36,7 @@ export function GuideVoice({ src, advance, waitingForAnswer, unmute }: Props) {
     };
   }, [playing, src]);
 
-  if (!src) return <span className="ov-volume">本步仅字幕</span>;
+  if (!src) return <span className="ov-volume">{t.stepSubtitlesOnly}</span>;
   const waiting = playing && finished === src;
   return (
     <>
@@ -58,7 +60,7 @@ export function GuideVoice({ src, advance, waitingForAnswer, unmute }: Props) {
         }}
       >
         {playing ? <Pause size={16} /> : <Volume2 size={16} />}
-        {failed ? '重试播放' : waiting ? '关闭答后讲解' : playing ? '暂停讲解' : '播放讲解'}
+        {failed ? t.retryPlay : waiting ? t.closeAfterAnswer : playing ? t.pauseGuide : t.playGuide}
       </button>
     </>
   );

@@ -171,6 +171,7 @@ export const ProjectMetaSchema = z.object({
   audience: z.string().min(1),
   summary: z.string().min(1),
   voice: z.string().min(1).optional(),
+  lang: z.enum(['en', 'zh']).optional(),
 });
 
 export const GuideSchema = z.object({

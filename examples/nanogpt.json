@@ -1,0 +1,940 @@
+{
+  "version": "1.0",
+  "project": {
+    "title": "nanoGPT: Inside a Language Model",
+    "tagline": "How 300 lines of PyTorch turn your prompt into the next word",
+    "audience": "Everyone",
+    "summary": "Millions of people prompt GPT models every day without knowing what happens inside. This interactive story walks through Andrej Karpathy's nanoGPT line by line—using everyday analogies, animated mechanisms, and real source code X-Ray.",
+    "voice": "en-US-AriaNeural",
+    "lang": "en"
+  },
+  "guide": {
+    "question": "How does GPT pick the next word—and why does Temperature change its personality?",
+    "situation": "Suppose you type \"The cat sat on the\" into a trained nanoGPT model. Inside, there is no database of sentences—just a loop that scores every word in its dictionary and draws one ticket.",
+    "steps": [
+      {
+        "actId": "act-encode",
+        "stationId": "tokenizer",
+        "title": "Words become IDs",
+        "before": "\"The cat sat on the\"",
+        "after": "[464, 3797, 3332, 319, 262]",
+        "why": "Neural networks only multiply numbers, so the encoder swaps each text chunk for an integer ID from its vocabulary."
+      },
+      {
+        "actId": "act-encode",
+        "stationId": "attention",
+        "title": "Each word looks left",
+        "before": "5 isolated word vectors",
+        "after": "Context-aware vectors",
+        "why": "Causal self-attention lets \"the\" pull meaning from \"cat\" and \"sat\" before it—while blocking any peek at future tokens."
+      },
+      {
+        "actId": "act-generate",
+        "stationId": "sampler",
+        "title": "Temperature reshapes odds",
+        "before": "Raw scores for 50,257 tokens",
+        "after": "mat 62%, couch 21%, roof 9%",
+        "why": "Dividing logits by temperature sharpens or flattens the probabilities, and top-k trims away unlikely wildcards."
+      },
+      {
+        "actId": "act-generate",
+        "stationId": "loopback",
+        "title": "Append and repeat",
+        "before": "5 tokens in context",
+        "after": "6 tokens -> \"...on the mat\"",
+        "why": "The sampled token is appended to the prompt and fed right back into the model to predict the next word."
+      }
+    ],
+    "quiz": {
+      "question": "If you lower temperature from 1.0 down to 0.1 during generation, what happens to the next-word draw?",
+      "choices": [
+        "The top-scoring word dominates almost every draw, making output predictable and repetitive.",
+        "Every word in the dictionary gets an equal chance, making output wildly creative."
+      ],
+      "correct": 0,
+      "explanation": "In model.py (GPT.generate), logits are divided by temperature before softmax. Dividing by 0.1 multiplies score gaps by 10x, so the highest-scoring token captures nearly 100% of the probability mass.",
+      "takeaway": "A GPT does not look up answers—it repeatedly scores every token in its vocabulary, reshapes the odds with temperature, and appends one token at a time."
+    },
+    "takeaway": "A GPT does not look up answers—it repeatedly scores every token in its vocabulary, reshapes the odds with temperature, and appends one token at a time."
+  },
+  "overview": {
+    "headline": "How does a GPT turn text into the next word?",
+    "description": "Follow a real prompt through Karpathy's nanoGPT: from integer tokens and masked attention to temperature sampling and backpropagation.",
+    "stages": [
+      {
+        "actId": "act-encode",
+        "stationId": "tokenizer",
+        "title": "Encode Text",
+        "caption": "Slice raw text into token IDs and attach position coordinates."
+      },
+      {
+        "actId": "act-encode",
+        "stationId": "attention",
+        "title": "Masked Attention",
+        "caption": "Let every token gather clues from earlier words without peeking ahead."
+      },
+      {
+        "actId": "act-generate",
+        "stationId": "sampler",
+        "title": "Sample Next Word",
+        "caption": "Apply temperature and top-k filtering to draw the next token."
+      },
+      {
+        "actId": "act-train",
+        "stationId": "backprop",
+        "title": "Learn From Mistakes",
+        "caption": "Compare predictions against real text and nudge millions of weights."
+      }
+    ]
+  },
+  "acts": [
+    {
+      "id": "act-encode",
+      "title": "Act 1: Turning Text Into Context",
+      "subtitle": "Tokenization, embeddings, causal attention, and MLP refinement",
+      "summary": "A prompt enters as plain text, gets converted into positioned vectors, and passes through stacked Transformer blocks where each token gathers context from earlier tokens.",
+      "stations": [
+        {
+          "id": "tokenizer",
+          "metaphorTitle": "Ticket Counter",
+          "roleBadge": "Encoder",
+          "icon": "mailroom",
+          "color": "blue",
+          "summary": "Converts prompt text into integer token IDs using GPT-2 BPE or a dataset dictionary.",
+          "detail": {
+            "analogy": "Like checking coats at a theater: every phrase gets a numbered claim ticket so the backroom only handles numbers.",
+            "internalSteps": [
+              {
+                "title": "Pick vocabulary map",
+                "description": "Checks for a custom meta.pkl dictionary first; otherwise defaults to tiktoken's GPT-2 encoding."
+              },
+              {
+                "title": "Encode prompt to tensor",
+                "description": "Turns the starting text into a 1D list of integers and wraps it as a PyTorch LongTensor."
+              }
+            ],
+            "keyTakeaway": "The model never sees letters—only token IDs."
+          },
+          "sourceRefs": [
+            {
+              "file": "sample.py",
+              "symbol": "encode / decode",
+              "lines": "57-81",
+              "note": "Loads meta.pkl or tiktoken gpt2 encoding and builds initial prompt tensor x"
+            }
+          ]
+        },
+        {
+          "id": "embedder",
+          "metaphorTitle": "Meaning & Seat Map",
+          "roleBadge": "Embeddings",
+          "icon": "book",
+          "color": "teal",
+          "summary": "Looks up a meaning vector for each token and adds a position vector so word order matters.",
+          "detail": {
+            "analogy": "Every guest gets two badges: who they are (token embedding) and which seat they occupy (position embedding).",
+            "internalSteps": [
+              {
+                "title": "Token lookup (wte)",
+                "description": "Maps each integer ID into a rich vector of size n_embd (768 in GPT-2)."
+              },
+              {
+                "title": "Position lookup (wpe)",
+                "description": "Adds a learned position vector for slots 0..t-1 so \"dog bites man\" differs from \"man bites dog\"."
+              }
+            ],
+            "keyTakeaway": "Adding position vectors gives the Transformer its sense of word order."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.forward",
+              "lines": "170-180",
+              "note": "Computes tok_emb = wte(idx), pos_emb = wpe(pos), and sums them with dropout"
+            }
+          ]
+        },
+        {
+          "id": "attention",
+          "metaphorTitle": "Blindfolded Roundtable",
+          "roleBadge": "Causal Attention",
+          "icon": "brain",
+          "color": "purple",
+          "summary": "Each token queries earlier tokens for clues while a triangular mask blocks future tokens.",
+          "detail": {
+            "analogy": "Writers sitting in a row who may read notes from everyone to their left, but a privacy divider blocks anyone to their right.",
+            "internalSteps": [
+              {
+                "title": "Split into Q, K, V",
+                "description": "Projects each token into Query (what I need), Key (what I offer), and Value (my info) across parallel heads."
+              },
+              {
+                "title": "Apply causal mask",
+                "description": "Sets attention scores for future positions to negative infinity so softmax gives them zero weight."
+              },
+              {
+                "title": "Blend context",
+                "description": "Mixes Values according to attention weights and merges all heads back together."
+              }
+            ],
+            "keyTakeaway": "The causal mask is the single rule that keeps training honest and prevents cheating."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "CausalSelfAttention.forward",
+              "lines": "52-76",
+              "note": "Uses PyTorch Flash Attention (is_causal=True) or manual lower-triangular mask"
+            }
+          ]
+        },
+        {
+          "id": "mlp",
+          "metaphorTitle": "Idea Workshop",
+          "roleBadge": "MLP + Residual",
+          "icon": "assembly-line",
+          "color": "amber",
+          "summary": "Expands each token's vector 4x to digest gathered clues, then adds the result back to the original draft.",
+          "detail": {
+            "analogy": "After the roundtable, each writer steps into a booth to refine their notes, then staples the update onto their original page.",
+            "internalSteps": [
+              {
+                "title": "Expand & activate",
+                "description": "Projects n_embd up to 4 * n_embd and applies smooth GELU nonlinearity."
+              },
+              {
+                "title": "Residual highway",
+                "description": "Adds the refined output back to input x (x = x + mlp(ln_2(x))) so signals flow cleanly across 12+ layers."
+              }
+            ],
+            "keyTakeaway": "Attention gathers clues across words; the MLP thinks about them individually."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "MLP & Block.forward",
+              "lines": "78-106",
+              "note": "Two-layer 4x feed-forward network wrapped with pre-LayerNorm residual connections"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "tokenizer",
+          "to": "embedder",
+          "label": "Token IDs",
+          "packetLabel": "IDs",
+          "kind": "normal"
+        },
+        {
+          "id": "e2",
+          "from": "embedder",
+          "to": "attention",
+          "label": "Positioned vectors",
+          "packetLabel": "Vectors",
+          "kind": "normal"
+        },
+        {
+          "id": "e3",
+          "from": "attention",
+          "to": "mlp",
+          "label": "Context notes",
+          "packetLabel": "Context",
+          "kind": "normal"
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "narration": "Every prompt starts at the Ticket Counter, where plain English is sliced into integer token IDs that PyTorch can multiply.",
+          "focus": { "type": "station", "stationId": "tokenizer" }
+        },
+        {
+          "id": "s2",
+          "narration": "Next, each token ID picks up a meaning vector and a seat number, so the model knows both what a word is and where it sits.",
+          "focus": { "type": "station", "stationId": "embedder" }
+        },
+        {
+          "id": "s3",
+          "narration": "Inside Causal Self-Attention, each word gathers context from earlier words—while a strict causal mask blocks it from peeking into the future.",
+          "focus": { "type": "station", "stationId": "attention" },
+          "scene": "sequence",
+          "animation": {
+            "title": "Causal Mask: No Peeking Ahead",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "Read earlier words",
+                "caption": "Token \"sat\" freely attends to \"The\" and \"cat\" on its left.",
+                "items": ["The", "cat", "sat"]
+              },
+              {
+                "action": "reject",
+                "title": "Block future tokens",
+                "caption": "Future slots are masked to -inf so their attention weight becomes 0%.",
+                "items": ["Mask -inf", "0% weight"]
+              },
+              {
+                "action": "merge",
+                "title": "Blend safe context",
+                "caption": "Only past clues mix into the updated vector for \"sat\".",
+                "items": ["Safe context"]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "tok_the",
+                  "x": 115,
+                  "y": 115,
+                  "shape": "card",
+                  "width": 116,
+                  "height": 54,
+                  "label": "1. The",
+                  "glyph": "file",
+                  "color": "teal",
+                  "keys": [
+                    { "at": 0, "opacity": 0.9 },
+                    { "at": 300, "scale": 1.06 },
+                    { "at": 750, "scale": 1 }
+                  ]
+                },
+                {
+                  "id": "tok_cat",
+                  "x": 265,
+                  "y": 115,
+                  "shape": "card",
+                  "width": 116,
+                  "height": 54,
+                  "label": "2. cat",
+                  "glyph": "file",
+                  "color": "teal",
+                  "keys": [
+                    { "at": 0, "opacity": 0.9 },
+                    { "at": 320, "scale": 1.08 },
+                    { "at": 750, "scale": 1 }
+                  ]
+                },
+                {
+                  "id": "tok_sat",
+                  "x": 300,
+                  "y": 240,
+                  "shape": "card",
+                  "width": 156,
+                  "height": 60,
+                  "label": "3. sat (focus)",
+                  "glyph": "bot",
+                  "color": "purple",
+                  "keys": [
+                    { "at": 0, "color": "purple" },
+                    { "at": 680, "scale": 1.08, "label": "3. sat + clues" },
+                    { "at": 950, "scale": 1, "color": "blue" }
+                  ]
+                },
+                {
+                  "id": "wall",
+                  "x": 400,
+                  "y": 115,
+                  "shape": "diamond",
+                  "width": 72,
+                  "height": 72,
+                  "label": "-inf",
+                  "color": "rose",
+                  "keys": [
+                    { "at": 0, "opacity": 0.25, "scale": 0.8 },
+                    { "at": 360, "opacity": 1, "scale": 1.1 },
+                    { "at": 950, "opacity": 1, "scale": 1 }
+                  ]
+                },
+                {
+                  "id": "tok_mat",
+                  "x": 515,
+                  "y": 115,
+                  "shape": "card",
+                  "width": 120,
+                  "height": 54,
+                  "label": "4. mat ???",
+                  "glyph": "lock",
+                  "color": "rose",
+                  "keys": [
+                    { "at": 0, "opacity": 0.85 },
+                    { "at": 420, "opacity": 0.35, "label": "Blocked 0%" },
+                    { "at": 950, "opacity": 0.3 }
+                  ]
+                }
+              ],
+              "links": [
+                { "from": "tok_the", "to": "tok_sat", "start": 80, "end": 340, "color": "teal", "label": "allowed" },
+                { "from": "tok_cat", "to": "tok_sat", "start": 160, "end": 420, "color": "teal", "label": "allowed" },
+                { "from": "tok_mat", "to": "wall", "start": 380, "end": 620, "color": "rose", "label": "blocked" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s4",
+          "narration": "After gathering clues, each token enters the MLP workshop to transform those notes, then adds the update back onto its residual highway.",
+          "focus": { "type": "station", "stationId": "mlp" }
+        }
+      ]
+    },
+    {
+      "id": "act-generate",
+      "title": "Act 2: Picking the Next Word",
+      "subtitle": "Context cropping, vocabulary logits, temperature sampling, and autoregressive loop",
+      "summary": "During generation, nanoGPT only scores the final position, reshapes probabilities with temperature and top-k, draws one token, and loops.",
+      "stations": [
+        {
+          "id": "window",
+          "metaphorTitle": "Window Guard",
+          "roleBadge": "Context Limit",
+          "icon": "security-gate",
+          "color": "amber",
+          "summary": "Crops long prompts to the last block_size tokens so they fit the model's fixed memory window.",
+          "detail": {
+            "analogy": "A whiteboard that fits 1,024 words—when a new word arrives, the oldest word on the left gets wiped.",
+            "internalSteps": [
+              {
+                "title": "Measure sequence length",
+                "description": "Compares current token count against config.block_size (e.g. 1024)."
+              },
+              {
+                "title": "Keep the tail",
+                "description": "Slices idx[:, -block_size:] so the newest context is preserved."
+              }
+            ],
+            "keyTakeaway": "This single slice explains why LLMs forget the beginning of ultra-long chats."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.generate",
+              "lines": "312-316",
+              "note": "Crops idx_cond to the last self.config.block_size tokens before forward pass"
+            }
+          ]
+        },
+        {
+          "id": "scoreboard",
+          "metaphorTitle": "50,000-Word Scoreboard",
+          "roleBadge": "LM Head",
+          "icon": "sorting-desk",
+          "color": "blue",
+          "summary": "Projects only the final token vector into one raw score (logit) for every word in the vocabulary.",
+          "detail": {
+            "analogy": "A giant stadium scoreboard ranking every single word in the English dictionary as a candidate for the blank.",
+            "internalSteps": [
+              {
+                "title": "Last-slot shortcut",
+                "description": "At inference time, skips scoring earlier positions and runs lm_head only on x[:, [-1], :]."
+              },
+              {
+                "title": "Weight tying",
+                "description": "Reuses the exact same weight matrix as the input token table wte to save memory."
+              }
+            ],
+            "keyTakeaway": "The model outputs a score for every possible next word—not a single chosen answer."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.forward",
+              "lines": "133-139",
+              "note": "Weight tying between wte and lm_head; inference shortcut on lines 188-191"
+            }
+          ]
+        },
+        {
+          "id": "sampler",
+          "metaphorTitle": "Temperature Spinner",
+          "roleBadge": "Sampler",
+          "icon": "filter",
+          "color": "rose",
+          "summary": "Divides scores by temperature, drops everything below top-k, converts to probabilities, and draws one token.",
+          "detail": {
+            "analogy": "A prize wheel where low temperature gives the favorite slice 95% of the wheel, while high temperature widens underdog slices.",
+            "internalSteps": [
+              {
+                "title": "Scale by temperature",
+                "description": "Divides logits by temperature: values below 1 sharpen peaks; values above 1 flatten them."
+              },
+              {
+                "title": "Top-K cutoff",
+                "description": "Sets every token outside the top-k highest scores to -inf so weird words cannot be drawn."
+              },
+              {
+                "title": "Multinomial draw",
+                "description": "Runs softmax to turn scores into percentages and draws one winning index."
+              }
+            ],
+            "keyTakeaway": "Creativity vs. reliability is controlled right here—after the neural network finishes."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.generate",
+              "lines": "317-327",
+              "note": "Temperature scaling, torch.topk filtering, softmax, and torch.multinomial draw"
+            }
+          ]
+        },
+        {
+          "id": "loopback",
+          "metaphorTitle": "Conveyor Loop",
+          "roleBadge": "Autoregression",
+          "icon": "truck",
+          "color": "teal",
+          "summary": "Appends the newly drawn token to the prompt and loops back until max_new_tokens are generated.",
+          "detail": {
+            "analogy": "Writing one word on a strip of paper, sliding the whole strip back to the start, and asking for the next word.",
+            "internalSteps": [
+              {
+                "title": "Concatenate token",
+                "description": "Runs torch.cat((idx, idx_next), dim=1) to grow the sequence by one."
+              },
+              {
+                "title": "Decode to text",
+                "description": "When the loop finishes, sample.py decodes the integer list back into readable English."
+              }
+            ],
+            "keyTakeaway": "Every generated paragraph is just one next-word prediction repeated hundreds of times."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.generate",
+              "lines": "327-330",
+              "note": "Appends idx_next and returns full sequence to sample.py line 87-88 for decode()"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "g1",
+          "from": "window",
+          "to": "scoreboard",
+          "label": "Fitted context",
+          "packetLabel": "Context",
+          "kind": "normal"
+        },
+        {
+          "id": "g2",
+          "from": "scoreboard",
+          "to": "sampler",
+          "label": "50k raw logits",
+          "packetLabel": "Logits",
+          "kind": "normal"
+        },
+        {
+          "id": "g3",
+          "from": "sampler",
+          "to": "loopback",
+          "label": "1 chosen token",
+          "packetLabel": "Token",
+          "kind": "normal"
+        },
+        {
+          "id": "g4",
+          "from": "loopback",
+          "to": "window",
+          "label": "Feed back next step",
+          "packetLabel": "Loop",
+          "kind": "async"
+        }
+      ],
+      "steps": [
+        {
+          "id": "g_s1",
+          "narration": "Before predicting, the Window Guard trims the prompt if it exceeds the model's maximum block size.",
+          "focus": { "type": "station", "stationId": "window" }
+        },
+        {
+          "id": "g_s2",
+          "narration": "The language model head scores all 50,000+ words in the dictionary for just the final slot.",
+          "focus": { "type": "station", "stationId": "scoreboard" }
+        },
+        {
+          "id": "g_s3",
+          "narration": "Temperature and top-k reshape those raw scores into a probability wheel—sharp and safe at low temperature, bold and varied at high temperature.",
+          "focus": { "type": "station", "stationId": "sampler" },
+          "scene": "sequence",
+          "animation": {
+            "title": "Temperature & Top-K Sampling",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "Raw vocabulary scores",
+                "caption": "Three top candidates compete with different raw logits.",
+                "items": ["mat", "couch", "roof"]
+              },
+              {
+                "action": "rank",
+                "title": "Apply temperature & top-k",
+                "caption": "Low temperature boosts the leader; top-k zeroes out noisy tail words.",
+                "items": ["temp = 0.8", "top_k = 200"]
+              },
+              {
+                "action": "publish",
+                "title": "Draw one winning token",
+                "caption": "torch.multinomial spins the weighted wheel and emits \"mat\".",
+                "items": ["Next: mat"]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "bar_mat",
+                  "x": 165,
+                  "y": 100,
+                  "shape": "meter",
+                  "width": 200,
+                  "height": 46,
+                  "label": "mat · 62%",
+                  "color": "teal",
+                  "progress": 0.45,
+                  "keys": [
+                    { "at": 0, "progress": 0.45, "label": "mat (logit 4.2)" },
+                    { "at": 420, "progress": 0.78, "label": "mat · 78%" },
+                    { "at": 820, "progress": 0.82, "scale": 1.06 }
+                  ]
+                },
+                {
+                  "id": "bar_couch",
+                  "x": 165,
+                  "y": 170,
+                  "shape": "meter",
+                  "width": 200,
+                  "height": 46,
+                  "label": "couch · 18%",
+                  "color": "blue",
+                  "progress": 0.35,
+                  "keys": [
+                    { "at": 0, "progress": 0.35, "label": "couch (logit 3.1)" },
+                    { "at": 420, "progress": 0.18, "label": "couch · 18%" },
+                    { "at": 820, "progress": 0.18 }
+                  ]
+                },
+                {
+                  "id": "bar_tail",
+                  "x": 165,
+                  "y": 240,
+                  "shape": "meter",
+                  "width": 200,
+                  "height": 46,
+                  "label": "banana · cut",
+                  "color": "rose",
+                  "progress": 0.18,
+                  "keys": [
+                    { "at": 0, "progress": 0.18, "label": "banana (tail)" },
+                    { "at": 450, "progress": 0.01, "opacity": 0.35, "label": "Top-K: 0%" }
+                  ]
+                },
+                {
+                  "id": "winner",
+                  "x": 465,
+                  "y": 168,
+                  "shape": "card",
+                  "width": 164,
+                  "height": 74,
+                  "label": "Spinning...",
+                  "glyph": "gear",
+                  "color": "amber",
+                  "keys": [
+                    { "at": 0, "scale": 0.92, "label": "Temp = 0.8" },
+                    { "at": 520, "scale": 1.02, "label": "Drawing..." },
+                    { "at": 780, "scale": 1.08, "color": "teal", "label": "Picked: \"mat\"" }
+                  ]
+                }
+              ],
+              "links": [
+                { "from": "bar_mat", "to": "winner", "start": 480, "end": 780, "color": "teal", "label": "selected" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "g_s4",
+          "narration": "The winning token is appended to the prompt and looped right back to the start until the full reply is complete.",
+          "focus": { "type": "station", "stationId": "loopback" }
+        }
+      ]
+    },
+    {
+      "id": "act-train",
+      "title": "Act 3: How Training Tunes the Weights",
+      "subtitle": "Memory-mapped batches, cross-entropy loss, gradient updates, and checkpoints",
+      "summary": "Before a model can write anything sensible, train.py feeds millions of offset token pairs, grades every guess, and nudges weights with AdamW.",
+      "stations": [
+        {
+          "id": "batcher",
+          "metaphorTitle": "Flashcard Slicer",
+          "roleBadge": "Data Loader",
+          "icon": "warehouse",
+          "color": "blue",
+          "summary": "Grabs random windows from train.bin and shifts each window by 1 token to create input X and answer key Y.",
+          "detail": {
+            "analogy": "Cutting random strips from a giant book where every character's answer key is simply the very next character.",
+            "internalSteps": [
+              {
+                "title": "Memory-map train.bin",
+                "description": "Reads uint16 token arrays directly from disk via np.memmap without loading gigabytes into RAM."
+              },
+              {
+                "title": "Offset by one",
+                "description": "Sets X = data[i : i+block_size] and Y = data[i+1 : i+1+block_size] so every position has a target."
+              }
+            ],
+            "keyTakeaway": "Self-supervised training needs zero human labels—the next word in the text is the label."
+          },
+          "sourceRefs": [
+            {
+              "file": "train.py",
+              "symbol": "get_batch",
+              "lines": "116-131",
+              "note": "Creates random memmap slices X and 1-step-shifted targets Y"
+            },
+            {
+              "file": "data/shakespeare_char/prepare.py",
+              "symbol": "encode & tofile",
+              "lines": "43-52",
+              "note": "Writes uint16 train.bin and val.bin ahead of training"
+            }
+          ]
+        },
+        {
+          "id": "grader",
+          "metaphorTitle": "Strict Grader",
+          "roleBadge": "Loss Function",
+          "icon": "compass",
+          "color": "amber",
+          "summary": "Measures how surprised the model was by the true next token using cross-entropy loss.",
+          "detail": {
+            "analogy": "A teacher grading every blank at once: confident right guesses score near 0 penalty; confident wrong guesses get a huge penalty.",
+            "internalSteps": [
+              {
+                "title": "Compare all positions",
+                "description": "Evaluates logits against targets Y across the entire batch simultaneously."
+              },
+              {
+                "title": "Scale for micro-steps",
+                "description": "Divides loss by gradient_accumulation_steps to simulate huge batch sizes on smaller GPUs."
+              }
+            ],
+            "keyTakeaway": "Lower loss literally means less surprise at real human text."
+          },
+          "sourceRefs": [
+            {
+              "file": "model.py",
+              "symbol": "GPT.forward",
+              "lines": "184-187",
+              "note": "Computes F.cross_entropy across all flattened token predictions"
+            },
+            {
+              "file": "train.py",
+              "symbol": "training loop",
+              "lines": "299-302",
+              "note": "Forward pass under autocast and loss scaling for gradient accumulation"
+            }
+          ]
+        },
+        {
+          "id": "backprop",
+          "metaphorTitle": "Knob-Tuning Crew",
+          "roleBadge": "AdamW Optimizer",
+          "icon": "switchboard",
+          "color": "purple",
+          "summary": "Propagates error signals backward, clips runaway gradients, and nudges weights with cosine-decayed learning rate.",
+          "detail": {
+            "analogy": "After seeing the test score, each knob in the factory turns a tiny fraction in the direction that would have lowered the error.",
+            "internalSteps": [
+              {
+                "title": "Backward pass",
+                "description": "Calls scaler.scale(loss).backward() to compute how each parameter affected the mistake."
+              },
+              {
+                "title": "Clip & step",
+                "description": "Caps extreme gradients with clip_grad_norm_, updates weights via fused AdamW, and clears gradients."
+              }
+            ],
+            "keyTakeaway": "Repeat this tiny nudge thousands of times and coherent language emerges."
+          },
+          "sourceRefs": [
+            {
+              "file": "train.py",
+              "symbol": "get_lr & backward step",
+              "lines": "231-243",
+              "note": "Cosine LR schedule; backward, grad clip, and optimizer.step on lines 305-314"
+            },
+            {
+              "file": "model.py",
+              "symbol": "GPT.configure_optimizers",
+              "lines": "263-287",
+              "note": "Applies weight decay to 2D weight tensors only and enables fused AdamW on CUDA"
+            }
+          ]
+        },
+        {
+          "id": "vault",
+          "metaphorTitle": "Best-Score Vault",
+          "roleBadge": "Checkpoints",
+          "icon": "shield",
+          "color": "teal",
+          "summary": "Periodically checks validation loss on unseen text and saves ckpt.pt whenever the model sets a new record.",
+          "detail": {
+            "analogy": "Saving your game only after beating your high score on a brand-new practice exam.",
+            "internalSteps": [
+              {
+                "title": "Unseen exam",
+                "description": "estimate_loss() pauses training and averages loss across val.bin batches."
+              },
+              {
+                "title": "Save ckpt.pt",
+                "description": "When val loss hits a new best, writes model weights, optimizer state, and config to out/ckpt.pt."
+              }
+            ],
+            "keyTakeaway": "That saved ckpt.pt is the exact file sample.py loads when you chat with the model."
+          },
+          "sourceRefs": [
+            {
+              "file": "train.py",
+              "symbol": "estimate_loss & checkpoint",
+              "lines": "215-228",
+              "note": "Validation check and torch.save(checkpoint, ckpt.pt) on lines 263-286"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "id": "t1",
+          "from": "batcher",
+          "to": "grader",
+          "label": "Input X & Target Y",
+          "packetLabel": "Batch",
+          "kind": "normal"
+        },
+        {
+          "id": "t2",
+          "from": "grader",
+          "to": "backprop",
+          "label": "Loss signal",
+          "packetLabel": "Loss",
+          "kind": "normal"
+        },
+        {
+          "id": "t3",
+          "from": "backprop",
+          "to": "vault",
+          "label": "New best val loss",
+          "packetLabel": "ckpt.pt",
+          "kind": "async"
+        }
+      ],
+      "steps": [
+        {
+          "id": "t_s1",
+          "narration": "During training, the Flashcard Slicer pulls random token windows from disk and shifts them by one slot to form instant answer keys.",
+          "focus": { "type": "station", "stationId": "batcher" }
+        },
+        {
+          "id": "t_s2",
+          "narration": "The Strict Grader compares every prediction against the real next word and turns mistakes into a single cross-entropy loss number.",
+          "focus": { "type": "station", "stationId": "grader" }
+        },
+        {
+          "id": "t_s3",
+          "narration": "Backpropagation sends that error backward through every layer, clipping spikes and nudging weights slightly closer to the right answer.",
+          "focus": { "type": "station", "stationId": "backprop" },
+          "scene": "sequence",
+          "animation": {
+            "title": "Error Signal Nudges the Weights",
+            "beats": [
+              {
+                "action": "inspect",
+                "title": "Measure prediction error",
+                "caption": "Model guessed \"dog\" instead of \"mat\", producing a high loss.",
+                "items": ["Loss: 3.42"]
+              },
+              {
+                "action": "transform",
+                "title": "Send gradients backward",
+                "caption": "loss.backward() traces blame back to each attention and MLP weight.",
+                "items": ["Gradients", "Grad Clip"]
+              },
+              {
+                "action": "store",
+                "title": "Nudge weights & lower loss",
+                "caption": "AdamW adjusts parameters a tiny step; next round's error drops.",
+                "items": ["AdamW step", "Loss: 1.85"]
+              }
+            ],
+            "stage": {
+              "objects": [
+                {
+                  "id": "weights",
+                  "x": 135,
+                  "y": 165,
+                  "shape": "card",
+                  "width": 156,
+                  "height": 74,
+                  "label": "Model Weights",
+                  "glyph": "gear",
+                  "color": "purple",
+                  "keys": [
+                    { "at": 0, "color": "purple", "label": "Weights v1" },
+                    { "at": 620, "scale": 1.07, "color": "blue", "label": "Tuning..." },
+                    { "at": 920, "scale": 1, "color": "teal", "label": "Weights v2" }
+                  ]
+                },
+                {
+                  "id": "loss_meter",
+                  "x": 455,
+                  "y": 120,
+                  "shape": "meter",
+                  "width": 180,
+                  "height": 50,
+                  "label": "Loss: 3.42",
+                  "color": "rose",
+                  "progress": 0.82,
+                  "keys": [
+                    { "at": 0, "progress": 0.82, "color": "rose", "label": "Loss: 3.42" },
+                    { "at": 520, "progress": 0.65, "color": "amber", "label": "Clipping grad" },
+                    { "at": 900, "progress": 0.34, "color": "teal", "label": "Loss: 1.85" }
+                  ]
+                },
+                {
+                  "id": "adamw",
+                  "x": 455,
+                  "y": 230,
+                  "shape": "card",
+                  "width": 176,
+                  "height": 58,
+                  "label": "AdamW (lr)",
+                  "glyph": "code",
+                  "color": "amber",
+                  "keys": [
+                    { "at": 0, "opacity": 0.7 },
+                    { "at": 420, "opacity": 1, "scale": 1.05, "label": "Nudge step" },
+                    { "at": 900, "scale": 1, "color": "teal", "label": "zero_grad()" }
+                  ]
+                }
+              ],
+              "links": [
+                { "from": "loss_meter", "to": "adamw", "start": 200, "end": 480, "color": "rose", "label": "backward()" },
+                { "from": "adamw", "to": "weights", "start": 480, "end": 820, "color": "teal", "label": "update" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "t_s4",
+          "narration": "Whenever validation loss beats the previous best on unseen text, nanoGPT saves a fresh checkpoint ready for real-world generation.",
+          "focus": { "type": "station", "stationId": "vault" }
+        }
+      ]
+    }
+  ]
+}

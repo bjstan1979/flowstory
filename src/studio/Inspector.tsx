@@ -1,4 +1,5 @@
 import { StageEditor } from './StageEditor';
+import { useUI } from '../shared/i18n';
 import { direct } from '../schema/direction';
 import type { Direction } from '../schema/explainer';
 import { useRef } from 'react';
@@ -141,12 +142,20 @@ export function Inspector({
       error('无法解码音频，请选择有效的 MP3。');
     }
   }
+  const ui = useUI();
+  const tabLabels: Record<Tab, string> = {
+    导演: ui.studioTabDirector,
+    动作: ui.studioTabAction,
+    镜头: ui.studioTabShot,
+    站点: ui.studioTabStation,
+    项目: ui.studioTabProject,
+  };
   return (
     <aside className="inspector">
       <nav>
         {(['导演', '动作', '镜头', '站点', '项目'] as Tab[]).map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
+            {tabLabels[t]}
           </button>
         ))}
       </nav>

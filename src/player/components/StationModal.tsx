@@ -1,5 +1,6 @@
 import React from 'react';
 import type { StationSpec } from '../../schema/explainer';
+import { useUI } from '../../shared/i18n';
 import { MetaphorIcon } from '../icons';
 import { PALETTE } from '../theme';
 
@@ -19,13 +20,14 @@ export const StationModal: React.FC<StationModalProps> = ({
   onWatch,
 }) => {
   const [showRefs, setShowRefs] = React.useState(false);
+  const t = useUI();
   const pal = PALETTE[station.color];
   const isInspect = mode === 'inspect';
 
   const card = (
     <aside
       className={`fs-detail-card ${isInspect ? 'is-modal' : 'is-docked'}`}
-      aria-label={`${station.metaphorTitle} 内部原理`}
+      aria-label={t.stationModalAria(station.metaphorTitle)}
     >
       <div className="fs-detail-header">
         <div className="fs-detail-title-group">
@@ -40,13 +42,13 @@ export const StationModal: React.FC<StationModalProps> = ({
               >
                 {station.roleBadge}
               </span>
-              {!isInspect && <span className="fs-zoom-tag">镜头特写 · 内部原理</span>}
+              {!isInspect && <span className="fs-zoom-tag">{t.zoomTag}</span>}
             </div>
             <h2 className="fs-detail-title">{station.metaphorTitle}</h2>
           </div>
         </div>
         {isInspect && (
-          <button type="button" className="fs-close-btn" onClick={onClose} aria-label="关闭站点详情">
+          <button type="button" className="fs-close-btn" onClick={onClose} aria-label={t.closeDetail}>
             ✕
           </button>
         )}
@@ -54,18 +56,18 @@ export const StationModal: React.FC<StationModalProps> = ({
 
       {onWatch && (
         <button type="button" className="fs-chip-btn watch-lesson" onClick={onWatch}>
-          <span aria-hidden="true">▶</span> 观看相关动画
+          <span aria-hidden="true">▶</span> {t.watchLesson}
         </button>
       )}
       <div className="fs-analogy-box" style={{ backgroundColor: pal.badgeBg, borderColor: pal.border }}>
         <span className="fs-section-kicker" style={{ color: pal.badgeText }}>
-          生活类比
+          {t.analogy}
         </span>
         <p>{station.detail.analogy}</p>
       </div>
 
       <div className="fs-internal-steps">
-        <span className="fs-section-kicker">这一站内部发生了什么</span>
+        <span className="fs-section-kicker">{t.internalSteps}</span>
         <ol className="fs-step-list">
           {station.detail.internalSteps.map((step, idx) => (
             <li key={idx} className="fs-step-list-item">
@@ -83,7 +85,7 @@ export const StationModal: React.FC<StationModalProps> = ({
 
       {station.detail.keyTakeaway && (
         <div className="fs-takeaway-box">
-          <span className="fs-section-kicker">一句话记住</span>
+          <span className="fs-section-kicker">{t.keyTakeaway}</span>
           <p>{station.detail.keyTakeaway}</p>
         </div>
       )}
@@ -95,12 +97,12 @@ export const StationModal: React.FC<StationModalProps> = ({
           aria-expanded={showRefs}
           onClick={() => setShowRefs((v) => !v)}
         >
-          {showRefs ? '收起源码出处' : '查看源码出处'}
+          {showRefs ? t.hideSourceRefs : t.showSourceRefs}
         </button>
       )}
       {(xrayMode || showRefs) && (
         <div className="fs-source-box">
-          <span className="fs-section-kicker">源码出处（技术透视）</span>
+          <span className="fs-section-kicker">{t.sourceRefsTitle}</span>
           {station.sourceRefs && station.sourceRefs.length > 0 ? (
             <ul className="fs-source-list">
               {station.sourceRefs.map((ref, idx) => (
@@ -115,7 +117,7 @@ export const StationModal: React.FC<StationModalProps> = ({
               ))}
             </ul>
           ) : (
-            <p className="fs-source-empty">当前站点未登记源码引用。</p>
+            <p className="fs-source-empty">{t.sourceRefsEmpty}</p>
           )}
         </div>
       )}

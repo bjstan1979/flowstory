@@ -38,3 +38,4 @@ jobs:
           node dist/cli.js validate examples/news-dashboard.json
           node dist/cli.js validate examples/director-plan.json
           node dist/cli.js validate examples/orca.json
+          node dist/cli.js validate examples/nanogpt.json

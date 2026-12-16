@@ -1,4 +1,5 @@
 import { guideKey } from '../../shared/narration';
+import { useUI } from '../../shared/i18n';
 import { GuideVoice } from './GuideVoice';
 import { Guide, Structure } from './Guide';
 import './lesson.css';
@@ -23,7 +24,7 @@ interface Props {
   onStart: (muted: boolean, actIndex?: number, stationId?: string) => void;
 }
 
-const shortTitle = (title: string) => title.replace(/^第\d+幕[：:]\s*/, '');
+const shortTitle = (title: string) => title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '');
 const number = (n: number) => String(n + 1).padStart(2, '0');
 
 export function Overview({
@@ -38,6 +39,7 @@ export function Overview({
   onSample,
   onStart,
 }: Props) {
+  const t = useUI();
   const [silent, setSilent] = useState(muted);
   const { project, overview, acts } = spec;
   const [answer, choose] = useState<number>();
@@ -89,14 +91,14 @@ export function Overview({
         <div className="walk-tabs">
           {spec.guide && (
             <button aria-pressed={page === 'guide'} onClick={() => setPage('guide')}>
-              看个例子
+              {t.tabGuide}
             </button>
           )}
           <button aria-pressed={page === 'home'} onClick={() => setPage('home')}>
-            首页概览
+            {t.tabHome}
           </button>
           <button aria-pressed={page === 'atlas'} onClick={() => setPage('atlas')}>
-            完整结构
+            {t.tabAtlas}
           </button>
         </div>
         {page === 'guide' && spec.guide && audioMap[guideKey(index)] ? (
@@ -109,10 +111,10 @@ export function Overview({
         ) : hasAudio ? (
           <button className="ov-volume" aria-pressed={!silent} onClick={() => setSilent(!silent)}>
             {silent ? <VolumeX size={17} /> : <Volume2 size={17} />}
-            {silent ? '仅字幕' : '语音讲解'}
+            {silent ? t.subtitlesOnly : t.voiceNarration}
           </button>
         ) : (
-          <span className="ov-volume">字幕讲解</span>
+          <span className="ov-volume">{t.subtitleNarration}</span>
         )}
       </header>
       {page === 'guide' && spec.guide ? (
@@ -137,7 +139,7 @@ export function Overview({
               <li key={i}>
                 <button
                   onClick={() => onStart(silent, actIndex, overview ? station.id : undefined)}
-                  aria-label={overview ? '查看原理 · ' + title : '播放 · ' + title}
+                  aria-label={overview ? t.inspectPrinciple(title) : t.playChapter(title)}
                 >
                   <div className="ov-art">
                     <StationArt station={station} />
@@ -158,26 +160,26 @@ export function Overview({
             <div className="ov-launch">
               <button className="fs-primary-cta" onClick={() => onStart(silent)}>
                 <Play fill="currentColor" size={17} />
-                开始完整导览
+                {t.startFullTour}
               </button>
               {!!samples.length && (
                 <button className="fs-scene-cta" onClick={() => library.current?.showModal()}>
                   <Layers size={17} />
-                  动画选集 · {samples.length}
+                  {t.sceneLibrary(samples.length)}
                 </button>
               )}
             </div>
-            <span>{overview ? '点击上方插图，直接查看原理' : '点击插图，播放对应章节'}</span>
+            <span>{overview ? t.overviewTip : t.chaptersTip}</span>
           </div>
           {overview && (
-            <nav aria-label="分幕导览" className="ov-chapters">
-              <h2>分幕导览</h2>
+            <nav aria-label={t.chapterNav} className="ov-chapters">
+              <h2>{t.chapterNav}</h2>
               <div>
                 {acts.map((act, i) => (
                   <button key={act.id} onClick={() => onStart(silent, i)}>
-                    <span>第 {i + 1} 幕</span>
+                    <span>{t.actNum(i)}</span>
                     <strong>{shortTitle(act.title)}</strong>
-                    <small>{act.steps.length} 个镜头</small>
+                    <small>{t.shotCount(act.steps.length)}</small>
                     <ArrowUpRight size={18} />
                   </button>
                 ))}
@@ -189,15 +191,15 @@ export function Overview({
       <dialog
         className="lesson-library"
         ref={library}
-        aria-label="动画选集"
+        aria-label={t.sceneLibraryTitle}
         onClick={(e) => {
           if (e.target === e.currentTarget) library.current?.close();
         }}
       >
         <section>
           <div>
-            <h2>动画选集</h2>
-            <button aria-label="关闭选集" onClick={() => library.current?.close()}>
+            <h2>{t.sceneLibraryTitle}</h2>
+            <button aria-label={t.closeLibrary} onClick={() => library.current?.close()}>
               ×
             </button>
           </div>

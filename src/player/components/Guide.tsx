@@ -9,21 +9,23 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import type { ExplainerSpec } from '../../schema/explainer';
+import { useUI } from '../../shared/i18n';
 import { StationArt } from './StationArt';
 import './guide.css';
 
 type Props = { spec: ExplainerSpec; inspect: (a: number, id: string) => void; start: () => void };
 export function Structure({ spec, inspect, start }: Props) {
+  const t = useUI();
   const [active, setActive] = useState(0);
   const act = spec.acts[active];
   const byId = new Map(act.stations.map((st) => [st.id, st.metaphorTitle]));
   return (
     <section className="atlas">
       <div className="atlas-head">
-        <h2>完整结构</h2>
+        <h2>{t.fullStructure}</h2>
         <button className="begin" onClick={start}>
           <Play size={16} />
-          播放完整导览
+          {t.playFullTour}
         </button>
       </div>
       {spec.acts.length > 1 && (
@@ -37,7 +39,7 @@ export function Structure({ spec, inspect, start }: Props) {
       )}
       <p>{act.summary}</p>
       <div className="atlas-info">
-        {act.stations.length} 个站点 · {act.edges.length} 条连线 · {act.steps.length} 个镜头
+        {t.atlasStats(act.stations.length, act.edges.length, act.steps.length)}
       </div>
       <div className="atlas-grid">
         {act.stations.map((st) => (
@@ -57,7 +59,7 @@ export function Structure({ spec, inspect, start }: Props) {
                   data-kind={e.kind}
                   onClick={() => inspect(active, e.to)}
                 >
-                  {e.kind === 'fallback' ? '备用 · ' : e.kind === 'async' ? '异步 · ' : ''}
+                  {e.kind === 'fallback' ? t.branchFallback : e.kind === 'async' ? t.branchAsync : ''}
                   {e.label}
                   <ArrowRight size={15} />
                   {byId.get(e.to)}
@@ -84,6 +86,7 @@ export function Guide({
   go: (i: number) => void;
   complete: () => void;
 } & Props) {
+  const t = useUI();
   const guide = spec.guide!;
   const { steps, quiz } = guide;
   const step = steps[index];
@@ -95,7 +98,7 @@ export function Guide({
     <section className="walk">
       <h1>{guide.question}</h1>
       <p>{guide.situation}</p>
-      <nav aria-label="例子进度">
+      <nav aria-label={t.guideProgressAria}>
         {steps.map((s, i) => (
           <button key={i} onClick={() => go(i)} aria-current={index === i ? 'step' : undefined}>
             <StationArt station={route[i].station} />
@@ -114,7 +117,7 @@ export function Guide({
             <p>{step.why}</p>
             <button className="why" onClick={() => inspect(route[index].act, step.stationId)}>
               <BookOpen size={15} />
-              看「{route[index].station.metaphorTitle}」的内部原理
+              {t.inspectStationBtn(route[index].station.metaphorTitle)}
             </button>
           </>
         ) : (
@@ -132,7 +135,7 @@ export function Guide({
                 <p>
                   <b>
                     {answer === quiz.correct ? <CheckCircle2 /> : <Lightbulb />}
-                    {answer === quiz.correct ? '猜对了。' : '再想想。'}
+                    {answer === quiz.correct ? t.quizCorrect : t.quizRetry}
                   </b>
                   {quiz.explanation}
                 </p>
@@ -145,11 +148,11 @@ export function Guide({
       <div className="walk-buttons">
         <button disabled={!index} onClick={() => go(index - 1)}>
           <ChevronLeft size={15} />
-          上一步
+          {t.prevStep}
         </button>
         {step ? (
           <button className="begin" onClick={() => go(index + 1)}>
-            {steps[index + 1] ? '接下来呢' : '换个条件，猜一猜'}
+            {steps[index + 1] ? t.nextStep : t.quizPrompt}
             <ArrowRight size={17} />
           </button>
         ) : (
@@ -160,12 +163,12 @@ export function Guide({
               go(0);
             }}
           >
-            再走一遍
+            {t.replayGuide}
           </button>
         )}
         <button onClick={complete}>
           <Layers size={16} />
-          完整结构
+          {t.fullStructure}
         </button>
       </div>
     </section>

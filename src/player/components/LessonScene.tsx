@@ -23,6 +23,7 @@ import { Mechanism } from './Mechanism';
 import { ActionArt } from './ActionArt';
 import type { ActSpec, TourStepSpec, AnimationSpec, StationSpec } from '../../schema/explainer';
 import { getFallbackStepDurationMs } from '../hooks/useTourPlayer';
+import { useUI } from '../../shared/i18n';
 import './lesson.css';
 
 const navy = '#203859',
@@ -572,6 +573,7 @@ export function LessonScene({
 }: Props) {
   const bars = usePeaks(kind === 'narrate' || kind === 'sync' ? audio : undefined);
   const phase = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
+  const ui = useUI();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = reduced ? (animation?.stage ? [0.33,0.64,0.89] : [0.29,0.58,0.88])[phase] : time;
   const panels: Panel[] = (animation?.visual || animation?.stage)
@@ -608,11 +610,11 @@ export function LessonScene({
       <div className="factory-tools">
         <button onClick={onMap}>
           <Map size={16} />
-          返回全景
+          {ui.backToOverview}
         </button>
         <button onClick={onInspect}>
           <BookOpen size={16} />
-          内部原理
+          {ui.internalPrinciple}
         </button>
       </div>
       {(animation?.visual || animation?.stage) ? (
@@ -639,7 +641,7 @@ export function LessonScene({
                     title={
                       animation ? [caption, ...animation.beats[i].items].join(' · ') : undefined
                     }
-                    aria-label={'定位到' + title}
+                    aria-label={ui.locateTo(title)}
                   >
                     <svg viewBox="-142 -112 284 224" aria-hidden="true">
                       {i === 1 && kind === 'translate' && (
@@ -678,15 +680,15 @@ export function LessonScene({
         {kind === 'trace' ? (
           <button onClick={onXray}>
             <ScanEye size={16} />
-            {xray ? '关闭技术透视' : '打开技术透视'}
+            {xray ? ui.closeXray : ui.openXray}
           </button>
         ) : xray ? (
           <code>
-            {source?.file ?? '未登记源码出处'} {source?.symbol}
+            {source?.file ?? ui.noSourceRef} {source?.symbol}
           </code>
         ) : (
           <span>
-            {kind === 'narrate' && !bars.length ? '波形示意 · ' : ''}点击画面可暂停并定位到对应环节
+            {kind === 'narrate' && !bars.length ? ui.waveHint : ''}{ui.clickToSeek}
           </span>
         )}
       </div>

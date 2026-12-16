@@ -5,25 +5,31 @@ import fs from 'node:fs/promises';
 import { withAutoScenes } from '../schema/actions';
 import path from 'node:path';
 import { compileExplainer, loadAndValidateSpec, SpecValidationError } from './compiler';
+import { exportVideo } from './video';
 
 function printUsage(): void {
-  console.log(`FlowStory CLI — 将复杂代码库转化为普通人也能看懂的交互式故事网页
+  console.log(`FlowStory CLI — Turn complex codebases into interactive stories & videos
 
-用法:
-  flowstory agent <project-root> <story.json> -o <output.html> [--audio]  校验项目出处、报告覆盖范围，生成离线导览
-  flowstory direct <files...> -o <output.json>  使用 FLOWSTORY_MODEL 和 FLOWSTORY_CHAT_URL 指定的模型分析所选文件
-  flowstory storyboard <file.ts> [file.js ...] -o <output.json>  从源码提取分镜
+Usage:
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio]
+  flowstory direct <files...> -o <output.json>
+  flowstory storyboard <file.ts> [file.js ...] -o <output.json>
   flowstory validate <input.json>
-  flowstory animate <input.json> -o <animated.json>  生成可编辑的动画剧本
+  flowstory animate <input.json> -o <animated.json>
   flowstory build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
+  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio]
 
-选项:
-  -o, --output <path>   输出单文件 HTML 路径 (默认: dist/<inputName>.html)
-  --auto-scenes         为未指定场景的镜头自动配图和动作
-  --audio               agent 联网合成例子与完整导览的旁白并嵌入网页
-  --no-audio            跳过 TTS 配音合成，生成纯字幕节奏模式网页
-  --voice <name>        指定 edge-tts 语音 (默认: zh-CN-XiaoxiaoNeural)
-  -h, --help            显示帮助信息
+Options:
+  -o, --output <path>   Output path (default: dist/<name>.html or dist/<name>.mp4)
+  --auto-scenes         Auto-populate animations for steps without custom scenes
+  --audio               Synthesize offline voice narration in agent mode
+  --no-audio            Skip TTS audio / export silent video
+  --voice <name>        edge-tts voice (e.g. en-US-AriaNeural, zh-CN-XiaoxiaoNeural)
+  --fps <n>             Video framerate (default: 24)
+  --width <n>           Video width in pixels (default: 1280)
+  --height <n>          Video height in pixels (default: 720)
+  --act <index>         Export only a single 0-based act to video
+  -h, --help            Show help
 `);
 }
 
@@ -167,6 +173,51 @@ async function main(): Promise<void> {
     const sizeKb = (res.bytes / 1024).toFixed(1);
     console.log(
       `✓ 已生成独立交互网页: ${res.outputPath} (${res.acts} 幕, ${res.steps} 步, ${res.audioClips} 段音频, ${sizeKb} KB)`,
+    );
+    return;
+  }
+
+  if (command === 'video') {
+    const rest = args.slice(1);
+    let inputPath: string | undefined;
+    let outputPath: string | undefined;
+    let fps: number | undefined;
+    let width: number | undefined;
+    let height: number | undefined;
+    let actIndex: number | undefined;
+    let noAudio = false;
+
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i];
+      if (arg === '-o' || arg === '--output') outputPath = rest[++i];
+      else if (arg === '--fps') fps = Number(rest[++i]);
+      else if (arg === '--width') width = Number(rest[++i]);
+      else if (arg === '--height') height = Number(rest[++i]);
+      else if (arg === '--act') actIndex = Number(rest[++i]);
+      else if (arg === '--no-audio') noAudio = true;
+      else if (!arg.startsWith('-') && !inputPath) inputPath = arg;
+      else throw new Error(`Unknown argument for video: ${arg}`);
+    }
+
+    if (!inputPath) {
+      throw new Error('Missing <input.html|input.json> path for video command.');
+    }
+    const baseName = path.basename(inputPath, path.extname(inputPath));
+    const target = outputPath ?? path.join('dist', `${baseName}.mp4`);
+
+    console.log(`Exporting MP4 video from ${inputPath}...`);
+    const res = await exportVideo({
+      inputPath,
+      outputPath: target,
+      fps,
+      width,
+      height,
+      actIndex,
+      noAudio,
+    });
+    const sizeMb = (res.bytes / (1024 * 1024)).toFixed(2);
+    console.log(
+      `✓ Exported MP4 video: ${res.outputPath} (${res.durationSec.toFixed(1)}s, ${res.frames} frames, ${sizeMb} MB)`,
     );
     return;
   }

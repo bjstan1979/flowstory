@@ -1,6 +1,7 @@
 import { House } from 'lucide-react';
 import React from 'react';
 import type { ActSpec, ProjectMeta } from '../../schema/explainer';
+import { useUI } from '../../shared/i18n';
 
 interface ActTabsProps {
   project: ProjectMeta;
@@ -23,12 +24,13 @@ export const ActTabs: React.FC<ActTabsProps> = ({
   onToggleXray,
   onResetCamera,
 }) => {
+  const t = useUI();
   return (
     <header className="fs-topbar">
       <div className="fs-brand">
         <button className="fs-home-link" onClick={onHome}>
           <House size={16} />
-          首页概览
+          {t.homeOverview}
         </button>
         <div className="fs-brand-text">
           <div className="fs-brand-title-row">
@@ -39,7 +41,7 @@ export const ActTabs: React.FC<ActTabsProps> = ({
         </div>
       </div>
 
-      <nav className="fs-acts" aria-label="剧情分幕">
+      <nav className="fs-acts" aria-label={t.actsAria}>
         {acts.map((act, idx) => {
           const active = idx === actIndex;
           return (
@@ -50,8 +52,8 @@ export const ActTabs: React.FC<ActTabsProps> = ({
               onClick={() => onSelectAct(idx)}
               title={act.subtitle}
             >
-              <span className="fs-act-num">第 {idx + 1} 幕</span>
-              <span className="fs-act-name">{act.title.replace(/^第\d+幕[：:]\s*/, '')}</span>
+              <span className="fs-act-num">{t.actNum(idx)}</span>
+              <span className="fs-act-name">{act.title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '')}</span>
             </button>
           );
         })}
@@ -62,19 +64,19 @@ export const ActTabs: React.FC<ActTabsProps> = ({
           type="button"
           className="fs-chip-btn"
           onClick={onResetCamera}
-          title="恢复当前步骤的自动镜头"
+          title={t.resetCameraTitle}
         >
-          重置视角
+          {t.resetCamera}
         </button>
         <button
           type="button"
           className={`fs-chip-btn fs-xray-btn ${xrayMode ? 'is-active' : ''}`}
           onClick={onToggleXray}
           aria-pressed={xrayMode}
-          title="切换显示真实代码文件名、函数符号与行号 (快捷键 X)"
+          title={t.xrayTitle}
         >
           <span className="fs-xray-indicator" />
-          技术透视
+          {t.xray}
         </button>
       </div>
     </header>
