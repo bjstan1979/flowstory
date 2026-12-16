@@ -14,36 +14,36 @@
       {
         "actId": "act-pipeline",
         "stationId": "studio",
-        "title": "把文字读出来",
+        "title": "工具读出旁白",
         "before": "一句旁白",
         "after": "一段录音",
-        "why": "同一句话用同一个声音读过一次，就可以拿出上次的录音。"
+        "why": "出发前，工具把旁白读出来，存成录音。到展台后就不用再联网朗读了。"
       },
       {
         "actId": "act-pipeline",
         "stationId": "packager",
-        "title": "把声音装进网页",
+        "title": "把画面和声音装进网页",
         "before": "画面和录音分开",
         "after": "一个网页",
-        "why": "程序把剧本和录音一起写进播放器。复制网页时，声音也跟着走。"
+        "why": "这个网页里有播放器、画面说明和录音。复制网页时，声音也跟着走。"
       },
       {
         "actId": "act-pipeline",
         "stationId": "cinema",
-        "title": "让画面跟上声音",
-        "before": "录音播到一半",
-        "after": "动画也走到一半",
-        "why": "播放器用已播放的时间除以录音总时长，就知道这一镜该演到哪里。"
+        "title": "这一镜播多久",
+        "before": "小林按下播放",
+        "after": "画面跟着录音走",
+        "why": "录音播到一半，动画也走到一半。纯字幕版没有录音，播放器就按字数留出阅读时间。"
       }
     ],
     "quiz": {
-      "question": "如果小林选择只带字幕，动画会停住吗？",
+      "question": "小林制作纯字幕版，把一句短字幕换成一段一百字的说明。画面不变，这一镜会怎样？",
       "choices": [
-        "会，少了录音就无法计时",
-        "会继续，按字幕长度计时"
+        "时间一样，画面内容没有变",
+        "停留更久，让观众读完"
       ],
       "correct": 1,
-      "explanation": "播放器还能按字数估计阅读时间。字越多，这一镜通常就停留得越久。"
+      "explanation": "纯字幕版没有录音可跟。播放器根据字数留时间，一百字比一句短字幕读起来慢，所以画面会停得更久。"
     },
     "takeaway": "剧本、播放器和录音都装进了网页。展台电脑不用联网，也能边看动画边听讲解。"
   },
@@ -122,14 +122,14 @@
               },
               {
                 "title": "起个一听就懂的外号",
-                "description": "把校验器叫作安检门，把缓存叫作随身备忘录，再附上一段通俗旁白。"
+                "description": "比如把检查剧本的工具画成安检门，讲清楚哪种错误会让剧本被拦下。"
               },
               {
                 "title": "悄悄夹带真实页码",
                 "description": "在后台记下每个站点对应的真实代码文件路径，方便工程师随时核对真伪。"
               }
             ],
-            "keyTakeaway": "前端画图和后端读代码彻底解耦，双方靠一份标准 JSON 剧本对接。"
+            "keyTakeaway": "把角色和路线写进剧本，播放器就能照着画，播放时不用再读项目代码。"
           },
           "sourceRefs": [
             {
@@ -209,17 +209,17 @@
           "icon": "megaphone",
           "color": "rose",
           "laneId": "lane-factory",
-          "summary": "把每步大白话旁白合成为自然人声，并做本地缓存省时省力。",
+          "summary": "把每句旁白读出来，留下录音，下次只录改过的部分。",
           "detail": {
             "analogy": "就像把剧本一页页送进录音棚配音，录过的台词还会存进抽屉，下次微调其它页时不用重录。",
             "internalSteps": [
               {
-                "title": "按内容算指纹缓存",
-                "description": "给每句台词和音色算出唯一指纹，已经录好的声音直接从本地缓存秒取。"
+                "title": "查找录过的台词",
+                "description": "把台词和声音一起当作录音的标签。两者都没变，就能直接取出上次的录音。"
               },
               {
-                "title": "并发合成 MP3 音轨",
-                "description": "调用微软神经语音合成自然人声，再转成 Base64 文本准备封进网页。"
+                "title": "同时录制几句旁白",
+                "description": "没有录过的句子交给在线语音服务朗读，再把录音转成网页能保存的文字。"
               }
             ],
             "keyTakeaway": "用真实音轨时长驱动动画，做到话音刚落、镜头刚好滑到下一站。"
@@ -315,7 +315,7 @@
           "id": "e-translator-gatekeeper",
           "from": "translator",
           "to": "gatekeeper",
-          "label": "结构化剧本 JSON",
+          "label": "写好的剧本",
           "packetLabel": "explainer.json",
           "kind": "normal",
           "sourceRefs": [
@@ -388,22 +388,22 @@
         {
           "id": "s3-to-gatekeeper",
           "scene": "validate",
-          "narration": "翻译官写好一份 JSON 剧本后，第一关先经过安检门。它会把格式写错、连线断头或者镜头指错地方的问题全部拦下。",
+          "narration": "翻译官写好剧本后，第一关先经过安检门。它会把格式写错、连线断头或者镜头指错地方的问题全部拦下。",
           "focus": {
             "type": "edge",
             "edgeId": "e-translator-gatekeeper"
           },
-          "packetText": "送检剧本 JSON"
+          "packetText": "送检剧本"
         },
         {
           "id": "s4-studio",
           "scene": "narrate",
-          "narration": "安检通过后，旁白台词会被送进配音录音棚，合成为自然清晰的语音，并自动缓存在本地防止重复录音。",
+          "narration": "安检通过后，旁白台词会被送进配音录音棚，合成为自然清晰的语音，并保存在这台电脑上，下次不用重复录音。",
           "focus": {
             "type": "station",
             "stationId": "studio"
           },
-          "highlightNote": "语音合成与缓存"
+          "highlightNote": "录好留着下次用"
         },
         {
           "id": "s5-zoom-packager",

@@ -1,11 +1,13 @@
+import { plain, presentationRisks } from './presentation';
+import { withAutoScenes } from '../schema/actions';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ExplainerSpec } from '../schema/explainer';
 
 const EN_JARGON_RE =
-  /\b(logits?|softmax|cross[- ]entropy|backprop(?:agation)?|autoregress(?:ion|ive)|longtensor|memmap|gelu|layernorm|adamw|tiktoken|bpe|pytorch|cuda|ast|middleware|idempotent|mutex|semaphore|webhook|grpc|orm|kubernetes|k8s|jwt|oauth|ddl|dml|polymorphism|coroutine|serialization|deserialization)\b/gi;
+  /\b(json|api|sdk|cache|async|callback|dependency injection|logits?|softmax|cross[- ]entropy|backprop(?:agation)?|autoregress(?:ion|ive)|longtensor|memmap|gelu|layernorm|adamw|tiktoken|bpe|pytorch|cuda|ast|middleware|idempotent|mutex|semaphore|webhook|grpc|orm|kubernetes|k8s|jwt|oauth|ddl|dml|polymorphism|coroutine|serialization|deserialization)\b/gi;
 const ZH_JARGON_RE =
-  /(反向传播|交叉熵|梯度下降|张量|幂等|中间件|序列化|反序列化|抽象语法树|并发锁|互斥锁|协程|依赖注入|多态|回调函数|微服务网关)/g;
+  /(缓存|解耦|异步|回调|接口调用|并发|编译器|反向传播|交叉熵|梯度下降|张量|幂等|中间件|序列化|反序列化|抽象语法树|并发锁|互斥锁|协程|依赖注入|多态|回调函数|微服务网关)/g;
 
 export interface JargonHit {
   path: string;
@@ -109,6 +111,7 @@ export function findJargonHits(spec: ExplainerSpec): JargonHit[] {
 }
 
 export async function audit(spec: ExplainerSpec, project: string) {
+  spec = withAutoScenes(spec);
   const root = await fs.realpath(project);
   const read = new Map<string, string>();
   const issues: string[] = [];
@@ -116,9 +119,20 @@ export async function audit(spec: ExplainerSpec, project: string) {
   if (!spec.guide) issues.push('请填写 guide，包含问题、例子、前后变化和预测题。');
   const guide = spec.guide;
   if (guide) {
-    if (guide.quiz.choices[0] === guide.quiz.choices[1]) issues.push('预测题两个选项相同');
+    const required = [
+      guide.question,
+      guide.situation,
+      guide.takeaway,
+      guide.quiz.question,
+      ...guide.quiz.choices,
+      guide.quiz.explanation,
+      ...guide.steps.flatMap((s) => [s.title, s.before, s.after, s.why]),
+    ];
+    if (required.some((t) => !plain(t))) issues.push('例子和预测题不能只填空白或标点');
+    if (plain(guide.quiz.choices[0]) === plain(guide.quiz.choices[1]))
+      issues.push('预测题两个选项相同');
     for (const step of guide.steps) {
-      if (step.before === step.after) issues.push(step.title + ' 的前后状态相同');
+      if (plain(step.before) === plain(step.after)) issues.push(step.title + ' 的前后状态相同');
       if (step.why.length > 65 || step.title.length > 12)
         warnings.push(step.title + ' 的说明较长，建议拆短');
     }
@@ -218,7 +232,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
   const jargonHits = findJargonHits(spec);
   for (const hit of jargonHits) {
     warnings.push(
-      `${hit.path} 含超纲术语 "${hit.term}"（超出高中生认知门槛），请改用生活语言或移入 sourceRefs（技术透视）`,
+      `${hit.path} 含待核对术语 "${hit.term}"，请核对首次出现时是否已讲清含义，必要时改用生活语言或移入技术透视`,
     );
   }
   const report = {
@@ -229,6 +243,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
     referenced: [...read.keys()],
     unreferenced: unreviewed,
     jargonHits,
+    presentationRisks: presentationRisks(spec),
     warnings,
     issues,
   };

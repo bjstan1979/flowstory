@@ -16,6 +16,8 @@ Open [Studio in English](https://bjstan1979.github.io/flowstory/demos/studio.htm
 
 Agent 先追踪具体任务和各条分支，写出剧本，再从任意工作目录调用 skill/scripts/flowstory agent 项目根目录 剧本.json -o 成品.html。默认生成纯字幕版。命令末尾加 --audio 会通过 edge-tts 在线合成例子、预测题和镜头旁白，嵌入网页后可离线播放。它会生成成品.html 和成品.editable.json。审计报告 issues 列出需要修复的问题，warnings 提醒核对孤立节点、定位和文字长度，unreferenced 帮助发现遗漏。仍需结合源码判断各模块的职责和调用关系。
 
+生成的作品先作为待审稿。按 [Agent 指引](./skill/SKILL.md) 加 `--capture`，请独立读者先看画面复述、预测，再[逐屏检查](./skill/REVIEWER.md)文字、图标、连线和动画。重新导出后需要重新审核。Studio 的普通导出不自动执行这套审核。
+
 ## 导演画布
 
 中文新闻看板示例默认进入第 5 镜，直接拖动画布中的三个角色。点击角色或时间线，再从「导演」面板的 16 种素材与 6 种配色中选择。拖动松手后可以撤销。每镜有三个动作主体，可以在它们上方叠加多个独立素材图层。

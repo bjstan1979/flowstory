@@ -42,7 +42,7 @@ const CHROME_CANDIDATES = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
 ].filter((p): p is string => Boolean(p));
 
-function findChromeBin(override?: string): string {
+export function findChromeBin(override?: string): string {
   if (override && existsSync(override)) return override;
   for (const candidate of CHROME_CANDIDATES) {
     if (existsSync(candidate)) return candidate;
@@ -76,7 +76,7 @@ async function probeAudioDuration(filePath: string): Promise<number> {
   return sec;
 }
 
-function parseBundleFromHtml(html: string): ExplainerBundle {
+export function parseBundleFromHtml(html: string): ExplainerBundle {
   const match = html.match(
     /<script id="flowstory-data" type="application\/json">([\s\S]*?)<\/script>/,
   );

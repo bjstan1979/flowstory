@@ -32,6 +32,8 @@ Choose **Walkthrough** for one example, **Overview** for the illustrated map or 
 
 The agent writes the script. Run `node dist/cli.js agent /path/to/project story.json -o dist/story.html` after setup to check source references and generate HTML plus editable JSON. Review warnings, uncovered files and [readability](./skill/REVIEWER.md). The checks cannot establish that every explanation is correct.
 
+**Independent reader review.** Compiled stories start as drafts. Append `--capture` to the agent command to collect desktop and mobile screenshots in Chrome or Chromium. Before sharing the script, ask a new reader to retell the cause and effect, explain a prediction and apply the rule to a different case. A lucky guess calls for a rewrite. Then review every station’s text, icons, movement and source references. Fill in the generated [review form](./skill/REVIEWER.md) and run `node dist/cli.js review /path/to/project dist/story.html /path/to/review.json` with its actual path. The command checks evidence and versions. The reader judges comprehension.
+
 **From a checkout.** Use Node.js 20+ and npm.
 
 ```bash

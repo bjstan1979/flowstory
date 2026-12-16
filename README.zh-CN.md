@@ -32,6 +32,8 @@
 
 Agent 写好剧本后，完成下方安装步骤，再运行 `node dist/cli.js agent /path/to/project story.json -o dist/story.html` 核对引用，生成 HTML 和可编辑 JSON。请复核警告、未引用文件和[讲解是否易懂](./skill/REVIEWER.md)。自动检查无法保证每段讲解都符合实际运行逻辑。
 
+**独立试读。** 编译后的作品处于待审状态。给上面的命令加 `--capture`，用 Chrome 或 Chromium 生成桌面和手机截图。先请没看过剧本的读者用三句话复述，指出预测题的依据，再换个条件推断结果。答对但靠猜也要重写。接着逐站核对图标、文字、动作与真实逻辑。按[评审指引](./skill/REVIEWER.md)填写生成的表，用实际路径运行 `node dist/cli.js review /path/to/project dist/story.html /path/to/review.json`。命令核对材料完整性和版本，理解难度由独立读者判断。
+
 **从仓库构建。** 使用 Node.js 20 以上版本和 npm。
 
 ```bash

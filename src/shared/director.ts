@@ -60,6 +60,10 @@ export function directorPrompt(files: Source[], lang: Lang = 'zh') {
       'Use everyday language for a general audience. Choose a realistic example from this project. Show the change first, then explain why. Define terms as needed.',
     ),
     tr(
+      '先让读者看到一个人希望得到的结果，跟着同一件事看每次变化的原因。遮住模块名后仍应能复述。预测题只改一个条件，答案必须能从前面已展示的规则推出，不能在答案解析里才补规则。图标要让读者认出角色，静音也看得出各站的区别。',
+      'Show what someone wants and why the outcome changes. A newcomer should be able to retell it without module names. Change one condition in the quiz. Teach its deciding rule before the question. Use distinct, meaningful icons and make each change visible without sound.',
+    ),
+    tr(
       '保留完整的场景和分支。guide.steps 只选 3 到 5 个关键变化，追踪同一实例，stationId 用 station- 加场景编号，正确答案从 0 计数。请设计多个场景，每个场景恰好三个动作，旁白 25 至 70 字，图中标签简短。引用实际文件名和源码中存在的符号。links 按真实数据流连接场景，编号从 1 开始。',
       'Keep all scenes and branches. Track one example through 3 to 5 changes in guide.steps. Use station- plus the scene number for stationId. Answers are zero-based. Create multiple scenes with exactly three beats each, short labels and 12–25 words of narration. Cite real files and symbols. Connect scenes by actual data flow using one-based links.',
     ),

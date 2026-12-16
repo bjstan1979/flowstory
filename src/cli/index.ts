@@ -1,3 +1,4 @@
+import { captureReview, checkReview } from './review';
 import { copy, type Lang } from '../shared/language';
 import { audit } from './audit';
 import { compilePlan, directorPrompt } from '../shared/director';
@@ -12,7 +13,8 @@ function printUsage(): void {
   console.log(`FlowStory CLI — Turn complex codebases into interactive stories & videos
 
 Usage:
-  flowstory agent <project-root> <story.json> -o <output.html> [--audio]
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]
+  flowstory review <project-root> <output.html> <review.json>
   flowstory direct [--lang en|zh] <files...> -o <output.json>
   flowstory storyboard [--lang en|zh] <file.ts> [file.js ...] -o <output.json>
   flowstory validate <input.json>
@@ -24,6 +26,7 @@ Options:
   -o, --output <path>   Output path (default: dist/<name>.html or dist/<name>.mp4)
   --lang <en|zh>        Story language for storyboard and direct (default: zh)
   --auto-scenes         Auto-populate animations for steps without custom scenes
+  --capture             Capture desktop/mobile review evidence in Chrome
   --audio               Synthesize offline voice narration in agent mode
   --no-audio            Skip TTS audio / export silent video
   --voice <name>        edge-tts voice (e.g. en-US-AriaNeural, zh-CN-XiaoxiaoNeural)
@@ -111,13 +114,27 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === 'review') {
+    if (args.length !== 4)
+      throw Error('Usage: flowstory review <project-root> <output.html> <review.json>');
+    await checkReview(args[1], args[2], args[3]);
+    return;
+  }
   if (command === 'agent') {
     const [, root, inputPath, flag, outputPath] = args;
-    const voiced = args[5] === '--audio';
-    if (args.length !== (voiced ? 6 : 5) || flag !== '-o' || !outputPath?.endsWith('.html'))
-      throw Error('Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio]');
+    const flags = args.slice(5);
+    const voiced = flags.includes('--audio');
+    const capture = flags.includes('--capture');
+    if (
+      args.length !== 5 + Number(voiced) + Number(capture) ||
+      flag !== '-o' ||
+      !outputPath?.endsWith('.html')
+    )
+      throw Error(
+        'Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]',
+      );
     const spec = await loadAndValidateSpec(inputPath);
-    await audit(spec, root);
+    const report = await audit(spec, root);
     const editable = outputPath.slice(0, -5) + '.editable.json';
     if (path.resolve(editable) === path.resolve(inputPath))
       throw Error('请选择新的输出文件名，以免覆盖输入剧本');
@@ -137,6 +154,9 @@ async function main(): Promise<void> {
         result.audioClips +
         ' 段音频',
     );
+    console.log('PENDING · 待独立读者审核，编译成功不代表讲解合格。');
+    if (capture) console.log('Review: ' + (await captureReview(outputPath, report)));
+    else console.log('使用 --capture 生成双屏截图和评审表。');
     return;
   }
   if (command === 'storyboard' || command === 'direct') {
