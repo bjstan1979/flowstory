@@ -29,7 +29,7 @@
 
 | 案例 | 讲清了什么 | 在线体验 | 剧本源码 |
 | :--- | :--- | :--- | :--- |
-| **nanoGPT (`karpathy/nanoGPT`)** *(英文)* | 拆解 4 万星顶流项目：300 行 PyTorch 如何把提示词变成下一个词（因果掩码 / 温度转盘 / 反向传播，全英文界面 + 英文配音） | [▶ 打开 nanoGPT 英文故事](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
+| **nanoGPT (`karpathy/nanoGPT`)** *(英文)* | 高中生也能一遍听懂的 GPT 运转故事：只看前文不偷看、创意旋钮挑下一词、靠纠错微调旋钮（按技术透视直达真实源码） | [▶ 打开 nanoGPT 英文故事](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
 | **Orca (`stablyai/orca`)** *(中文)* | 拆解热门开源项目：30+ AI 助手派工、前置依赖放行、批注回流原工位、定时巡检（含 3 段 V8 自定义舞台动画） | [▶ 打开 Orca 交互故事](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
 | **FlowStory（自举演示）** | 用 FlowStory 讲清自己如何从导演稿编译成离线交互网页 | [▶ 打开 FlowStory 自述](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
 | **FlowStory Studio** | 零安装单文件可视化编辑器：拖拽角色、关键帧、自定义舞台、保留音轨并重新导出 | [打开可视化编辑器](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |

@@ -29,7 +29,7 @@ Every demo below is a **single offline HTML file** compiled by FlowStory — ani
 
 | Showcase | What It Explains | Interactive Demo | Spec |
 | :--- | :--- | :--- | :--- |
-| **nanoGPT (`karpathy/nanoGPT`)** *(EN)* | How 300 lines of PyTorch turn your prompt into the next word: causal masks, temperature & top-k wheel, and AdamW backprop | [▶ Launch nanoGPT Story](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
+| **nanoGPT (`karpathy/nanoGPT`)** *(EN)* | High-school-friendly story of how GPT picks the next word: one-way reading wall, creativity dial, and learning from mistakes (with real PyTorch X-Ray) | [▶ Launch nanoGPT Story](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) | [examples/nanogpt.json](./examples/nanogpt.json) |
 | **Orca (`stablyai/orca`)** *(ZH)* | Multi-agent dispatch, dependency gates, review-comment routing, and scheduled checks with V8 custom SVG stages | [▶ Launch Orca Story](https://bjstan1979.github.io/flowstory/demos/orca.html) | [examples/orca.json](./examples/orca.json) |
 | **FlowStory (Self)** | How FlowStory compiles a repository and director plan into an offline single-file story | [▶ Launch Self-Explainer](https://bjstan1979.github.io/flowstory/demos/flowstory.html) | [examples/director-plan.json](./examples/director-plan.json) |
 | **FlowStory Studio** | Zero-install visual editor — drag actors, tweak keyframes, edit stages, preserve audio, and export HTML | [Open Visual Studio](https://bjstan1979.github.io/flowstory/demos/studio.html) | [STUDIO.md](./STUDIO.md) |
