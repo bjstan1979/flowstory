@@ -599,7 +599,8 @@ dialog [role='alert'] {
 .studio .inspector nav button {
   padding: 5px 0;
 }
-.wide-toggle {
+.wide-toggle,
+.motion-toggle {
   margin-left: auto;
   color: #245583;
   background: white;
@@ -639,11 +640,85 @@ dialog [role='alert'] {
     gap: 4px;
     font-size: 11px;
   }
-  .wide-toggle {
+  .wide-toggle,
+  .motion-toggle {
     padding: 5px;
     font-size: 10px;
   }
   .monitor:has(.director) {
     height: 500px;
+  }
+}
+.motion-toggle + .wide-toggle {
+  margin-left: 0;
+}
+.tracks {
+  background: white;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #30415e;
+}
+.tracks > div,
+.tracks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tracks > div + div {
+  margin-top: 6px;
+}
+.tracks button,
+.tracks select,
+.tracks input:not([type='range']) {
+  background: #eff4fb;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  padding: 5px;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  max-width: 125px;
+}
+.tracks input {
+  width: 90px;
+  accent-color: #eb662e;
+}
+.tracks .rail {
+  flex: 1;
+  margin: 0 10px;
+  height: 23px;
+  position: relative;
+  background: repeating-linear-gradient(90deg, #c6d1e4 0 1px, transparent 1px 5%) #f3f6fc;
+  cursor: crosshair;
+}
+.rail i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ec662a;
+}
+.tracks .rail button {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 2px;
+  background: #ee6f38;
+  border: 1px solid white;
+}
+@media (max-width: 800px) {
+  .monitor:has(.tracks) {
+    height: 590px;
+  }
+  .motion-toggle {
+    margin-left: auto;
+  }
+  .monitor-heading:has(.motion-toggle) strong {
+    display: none;
   }
 }

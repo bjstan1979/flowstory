@@ -86,6 +86,17 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
         movie.locator(".actor").nth(1).click()
         expect(movie.locator(".director header")).to_contain_text("02")
         movie.close()
+        button("图层与关键帧").click()
+        button("添加图层").click()
+        scrub(page.locator(".transport input"), 200)
+        button("加关键帧").click()
+        scrub(page.locator(".transport input"), 800)
+        scrub(page.get_by_label("图层大小"), 0.35)
+        expect(page.locator(".rail button")).to_have_count(2)
+        keyed, saved = export(Path(scratch) / "motion.html")
+        layers = saved["spec"]["acts"][0]["steps"][4]["animation"]["direction"]["layers"]
+        assert [k["at"] for k in layers[-1]["keys"]] == [200, 800]
+        keyed.close()
         button("打开").click()
         with page.expect_file_chooser() as src:
             page.get_by_text("从源码生成分镜").click()
@@ -109,7 +120,7 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
         story.screenshot(path="/tmp/v5-phone.png")
         assert not errors, errors
         print(
-            "V5 drag/undo, artwork, camera timing, audio, local source import, exported playback OK"
+            "V6 motion, drag/undo, artwork, camera timing, audio, local source import, exported playback OK"
         )
     finally:
         context.close()

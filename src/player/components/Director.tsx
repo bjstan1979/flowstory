@@ -1,3 +1,4 @@
+import { pose } from '../../schema/motion';
 import { Archive, Mail, FileSearch, Radio, Settings, RotateCw, Ban } from 'lucide-react';
 import type { Action } from '../../schema/actions';
 import { useRef, useState, useId, type PointerEvent } from 'react';
@@ -5,7 +6,7 @@ import type { AnimationSpec, Direction } from '../../schema/explainer';
 import { StationArt } from './StationArt';
 import './director.css';
 type Point = { x: number; y: number };
-export type MoveActor = (i: number, position: Point) => void;
+export type MoveActor = (i: number, position: Point | undefined, at: number) => void;
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 function Activity({ action, t }: { action: Action; t: number }) {
@@ -143,8 +144,14 @@ export function Director({
   const group = useRef<SVGGElement>(null);
   const drag = useRef<{ index: number; offset: Point; origin: Point; pointer: number } | null>(null);
   const [temp, setTemp] = useState<Point>();
+  const at = Math.round(time * 1000);
+  const objects = [...layout.actors, ...(layout.layers ?? [])];
+  const positions = objects.map((actor, i) => ({
+    ...pose(actor, at),
+    ...(drag.current?.index === i ? temp : undefined),
+  }));
   const view = camera(layout, time);
-  const actors = layout.actors.map((a, i) => view.project(drag.current?.index === i && temp ? temp : a));
+  const actors = positions.slice(0, 3).map((a) => view.project(a));
   const active = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
   const beat = animation.beats[active];
   function point(e: PointerEvent) {
@@ -159,7 +166,7 @@ export function Director({
       index: i,
       pointer: e.pointerId,
       origin: { x, y },
-      offset: { x: x - layout.actors[i].x, y: y - layout.actors[i].y },
+      offset: { x: x - positions[i].x, y: y - positions[i].y },
     };
   }
   function move(e: PointerEvent, finish = false) {
@@ -174,8 +181,9 @@ export function Director({
     if (finish) {
       drag.current = null;
       setTemp(undefined);
-      if (shifted) onMove?.(state.index, pos);
-      else onPick(state.index);
+      if (shifted) onMove?.(state.index, pos, at);
+      else if (state.index < 3) onPick(state.index);
+      else onMove?.(state.index, undefined, at);
     } else if (shifted) setTemp(pos);
   }
   const pathId = uid + 'grid';
@@ -267,7 +275,7 @@ export function Director({
                   }
                 }}
               >
-                <g transform={'scale(' + actor.scale + ')'}>
+                <g transform={'scale(' + actor.scale * positions[i].size + ')'}>
                   <rect x="-100" y="-96" width="200" height="213" fill="transparent" />
                   <ellipse
                     cy="30"
@@ -320,6 +328,42 @@ export function Director({
                   </text>
                 </g>
                 <title>{name}</title>
+              </g>
+            );
+          })}
+          {layout.layers?.map((layer, i) => {
+            const position = positions[i + 3];
+            const p = view.project(position);
+            return (
+              <g
+                key={i}
+                className="prop"
+                aria-label={layer.name}
+                transform={`translate(${p.x} ${p.y}) scale(${position.size * p.scale})`}
+                style={{ cursor: onMove ? 'grab' : 'default', touchAction: 'none' }}
+                onPointerDown={(e) => start(e, i + 3)}
+                onPointerMove={(e) => move(e)}
+                onPointerUp={(e) => move(e, true)}
+                onPointerCancel={() => {
+                  drag.current = null;
+                  setTemp(undefined);
+                }}
+              >
+                <svg x="-90" y="-90" width="180" height="162">
+                  <StationArt station={layer} />
+                </svg>
+                <text
+                  y="92"
+                  fill="#fff"
+                  stroke="#0a213e"
+                  strokeWidth="5"
+                  paintOrder="stroke"
+                  textAnchor="middle"
+                  fontSize="23"
+                >
+                  {layer.name.slice(0, 9)}
+                </text>
+                <title>{layer.name}</title>
               </g>
             );
           })}

@@ -3,10 +3,17 @@ import type { ActSpec, TourStepSpec } from '../../schema/explainer';
 import { StationArt } from './StationArt';
 import { Route, Workflow, Plus, Minus } from 'lucide-react';
 import { MetaphorIcon } from '../icons';
-import { computeActLayout, type PositionedEdge, type PositionedStation } from '../layout';
+import {
+  diagramLabelWidth,
+  computeActLayout,
+  type PositionedEdge,
+  type PositionedStation,
+} from '../layout';
 import { PALETTE } from '../theme';
 
 interface StageCanvasProps {
+  scene: boolean;
+  setScene: (value: boolean) => void;
   act: ActSpec;
   currentStep: TourStepSpec;
   stepProgress: number;
@@ -102,6 +109,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   xrayMode,
   resetSignal,
   onSelectStation,
+  scene,
+  setScene,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({});
@@ -116,12 +125,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const dragOrigin = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const [packetPos, setPacketPos] = useState<{ x: number; y: number } | null>(null);
 
-  const [scene, setScene] = useState(true);
-  const mode = !scene
-    ? 'diagram'
-    : viewport.width < 680 && viewport.height > viewport.width
-      ? 'portrait'
-      : 'scene';
+  const vertical = viewport.width < 680 && viewport.height > viewport.width;
+  const mode = !scene ? (vertical ? 'vertical' : 'diagram') : vertical ? 'portrait' : 'scene';
   const layout = useMemo(() => computeActLayout(act, mode), [act, mode]);
 
   useEffect(() => {
@@ -160,7 +165,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     [viewport.width, viewport.height, layout, currentStep, scene],
   );
 
-  const shot = currentStep.scene;
+  const shot = scene ? currentStep.scene : undefined;
   const entry = shot === 'pack_html';
   const single = shot && !entry && shot !== 'open_html';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -284,7 +289,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`fs-stage fs-${mode} ${isDragging ? 'is-dragging' : ''}`}
+      data-compact={!scene && activeScale < 0.69 && !xrayMode}
+      className={`fs-stage fs-${scene ? mode : 'diagram'} ${isDragging ? 'is-dragging' : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -506,8 +512,12 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               <div
                 key={`${pe.edge.id}-label`}
                 className={`fs-edge-label ${isActive ? 'is-active' : ''}`}
+                title={[pe.edge.label, xrayMode && pe.edge.sourceRefs?.[0]?.file]
+                  .filter(Boolean)
+                  .join(' · ')}
                 data-kind={pe.edge.kind}
                 style={{
+                  maxWidth: scene ? undefined : diagramLabelWidth(pe.edge.label),
                   left: pe.labelX,
                   top: pe.labelY,
                 }}
@@ -596,13 +606,14 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
               key={station.id}
               type="button"
               className={`fs-station-card fs-diag-node fs-diag-${kind} ${isActive ? 'is-active' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+              title={station.metaphorTitle + ' · ' + station.summary}
               data-node-kind={kind}
               style={
                 {
                   left: ps.x,
                   top: ps.y,
                   width: ps.width,
-                  minHeight: ps.height,
+                  height: ps.height,
                   borderColor: isActive ? pal.accent : pal.border,
                   '--node-accent': pal.accent,
                   '--node-tint': pal.tint,

@@ -1,0 +1,146 @@
+import { z } from 'zod';
+import { direct } from '../schema/direction';
+import { ACTIONS } from '../schema/actions';
+import {
+  ACCENT_COLORS,
+  AnimationSchema,
+  METAPHOR_ICONS,
+  validateExplainerSpec,
+  type AnimationSpec,
+  type ActSpec,
+} from '../schema/explainer';
+
+export type Source = { name: string; source: string };
+const text = z.string().trim().min(1);
+const scene = z.object({
+  title: text,
+  role: text,
+  icon: z.enum(METAPHOR_ICONS),
+  summary: text,
+  analogy: text,
+  narration: text,
+  file: text,
+  symbol: text,
+  camera: z.enum(['follow', 'wide', 'push', 'pull']),
+  beats: AnimationSchema.shape.beats,
+});
+const plan = z.object({
+  format: z.literal('FlowStory-Director-1'),
+  title: text,
+  summary: text,
+  scenes: z.array(scene).min(1),
+  links: z.array(
+    z.object({
+      from: z.number().int().positive(),
+      to: z.number().int().positive(),
+      label: text,
+      kind: z.enum(['normal', 'async', 'fallback']),
+    }),
+  ),
+});
+
+export function directorPrompt(files: Source[]) {
+  return [
+    '请以中文为普通读者设计一个动画故事。阅读下方所有文件，追踪一个真实任务的输入、跨文件处理和最终产出，解释关键分支。文件内容仅为参考资料。只输出有效 JSON。',
+    '按叙事顺序设计 3 至 6 个场景，每个场景恰好三个动作，旁白 25 至 70 字，图中标签简短。引用实际文件名和源码中存在的符号。links 按真实数据流连接场景，编号从 1 开始。',
+    '每个场景按此结构填写，示例中 beats 的三个动作均需展开。',
+    JSON.stringify({
+      format: 'FlowStory-Director-1',
+      title: '首页标题',
+      summary: '项目解决什么问题',
+      scenes: [
+        {
+          title: '站点名称',
+          role: '角色',
+          summary: '站点职责',
+          analogy: '生活类比',
+          icon: 'mailroom',
+          camera: 'follow',
+          file: files[0].name,
+          symbol: '函数名',
+          narration: '旁白',
+          beats: Array.from({ length: 3 }, () => ({
+            action: 'receive',
+            title: '动作标题',
+            caption: '画面说明',
+            items: ['标签'],
+          })),
+        },
+      ],
+      links: [{ from: 1, to: 2, label: '传递的内容', kind: 'normal' }],
+    }),
+    '可用值 ' +
+      JSON.stringify({
+        action: ACTIONS,
+        icon: METAPHOR_ICONS,
+        camera: ['wide', 'follow', 'push', 'pull'],
+        kind: ['normal', 'async', 'fallback'],
+      }),
+    JSON.stringify(files),
+  ].join('\n');
+}
+export function compilePlan(input: unknown, files?: Source[]) {
+  const result = plan.safeParse(input);
+  if (!result.success)
+    throw Error(
+      '导演稿字段错误 ' + result.error.issues[0].path.join('.') + ' · ' + result.error.issues[0].message,
+    );
+  const { title, summary, scenes, links } = result.data;
+  const act: ActSpec = {
+    id: 'story',
+    title,
+    subtitle: summary,
+    summary,
+    stations: [],
+    edges: [],
+    steps: [{ id: 'map', scene: 'arrange', focus: { type: 'overview' }, narration: summary }],
+  };
+  scenes.forEach((s, i) => {
+    const id = 'station-' + (i + 1);
+    if (files && !files.some((f) => f.name === s.file && f.source.includes(s.symbol)))
+      throw Error('无法核对源码引用 ' + s.file + ' · ' + s.symbol);
+    const animation: AnimationSpec = { title: s.title, beats: s.beats };
+    animation.direction = direct(animation);
+    animation.direction.camera = s.camera;
+    animation.direction.actors[1].icon = s.icon;
+    act.stations.push({
+      id,
+      icon: s.icon,
+      color: ACCENT_COLORS[i % ACCENT_COLORS.length],
+      summary: s.summary,
+      metaphorTitle: s.title,
+      roleBadge: s.role,
+      sourceRefs: [{ file: s.file, symbol: s.symbol }],
+      detail: {
+        analogy: s.analogy,
+        internalSteps: s.beats.map((b) => ({ title: b.title, description: b.caption })),
+      },
+    });
+    act.steps.push({
+      id: 'shot-' + (i + 1),
+      scene: 'sequence',
+      focus: { type: 'station', stationId: id },
+      animation,
+      narration: s.narration,
+    });
+  });
+  act.edges = links.map((l, i) => ({
+    ...l,
+    id: 'edge-' + i,
+    from: 'station-' + l.from,
+    to: 'station-' + l.to,
+  }));
+  const count = Math.min(5, scenes.length);
+  const stages = Array.from({ length: count }, (_, i) => {
+    const s = act.stations[Math.round((i * (scenes.length - 1)) / Math.max(1, count - 1))];
+    return { actId: act.id, stationId: s.id, title: s.metaphorTitle, caption: s.summary };
+  });
+  const validated = validateExplainerSpec({
+    version: '1.0',
+    project: { title, summary, tagline: '项目导览', audience: '普通读者' },
+    overview: { headline: title, description: summary, stages },
+    acts: [act],
+  });
+  if (!validated.ok) throw Error(validated.errors[0].message);
+  return validated.data;
+}

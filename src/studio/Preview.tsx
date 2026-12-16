@@ -1,3 +1,5 @@
+import { Tracks } from './Tracks';
+import type { Edit } from './Inspector';
 import { useState } from 'react';
 import type { MoveActor } from '../player/components/Director';
 import { useEffect, useImperativeHandle, type Ref } from 'react';
@@ -18,6 +20,9 @@ export function Preview({
   onPhase,
   monitor,
   onMove,
+  edit,
+  selected,
+  select,
 }: {
   bundle: ExplainerBundle;
   a: number;
@@ -27,7 +32,11 @@ export function Preview({
   onPhase: (index: number) => void;
   monitor: Ref<Monitor>;
   onMove: MoveActor;
+  edit: Edit;
+  selected: number;
+  select: (i: number) => void;
 }) {
+  const [tracks, setTracks] = useState(false);
   const [wide, setWide] = useState(true);
   const step = bundle.spec.acts[a].steps[s];
   const p = useTourPlayer(bundle, {
@@ -59,6 +68,20 @@ export function Preview({
         <strong>{title(step)}</strong>
         {step.animation?.direction && (
           <button
+            className="motion-toggle"
+            aria-pressed={tracks}
+            onClick={() => {
+              p.pause();
+              setTracks(!tracks);
+              setWide(true);
+              select(tracks ? phase : selected);
+            }}
+          >
+            {tracks ? '动作时间线' : '图层与关键帧'}
+          </button>
+        )}
+        {step.animation?.direction && (
+          <button
             className="wide-toggle"
             aria-pressed={wide}
             onClick={() => {
@@ -75,10 +98,18 @@ export function Preview({
           player={p}
           bundle={bundle}
           editing
-          onMove={onMove}
+          onMove={(i, pos, at) => {
+            select(i);
+            if (i >= 3) setTracks(true);
+            onMove(i, pos, at);
+          }}
           wide={wide && !p.isPlaying}
           resetSignal={0}
-          onBeat={(t) => onBeat(t < 0.34 ? 0 : t < 0.65 ? 1 : 2)}
+          onBeat={(t) => {
+            const i = t < 0.34 ? 0 : t < 0.65 ? 1 : 2;
+            select(i);
+            onBeat(i);
+          }}
         />
         <div className="spoken">{step.narration}</div>
       </div>
@@ -119,7 +150,19 @@ export function Preview({
           {audio && !p.isMuted ? <Volume2 size={18} /> : <VolumeX size={18} />}
         </button>
       </div>
-      {step.animation ? (
+      {tracks && step.animation?.direction ? (
+        <Tracks
+          animation={step.animation}
+          selected={selected}
+          select={select}
+          edit={edit}
+          at={Math.round(p.stepProgress * 1000)}
+          seek={(at) => {
+            p.pause();
+            p.seek(at / 1000);
+          }}
+        />
+      ) : step.animation ? (
         <div className="beat-track" aria-label="动作时间线">
           {step.animation.beats.map((b, i) => (
             <button key={i} aria-pressed={beat === i} onClick={() => onBeat(i)}>

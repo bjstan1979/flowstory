@@ -30,7 +30,6 @@ export interface PositionedLane {
   y: number;
   width: number;
   height: number;
-  diagramMeta?: DiagramNodeMeta;
 }
 
 export interface ActLayout {
@@ -77,12 +76,14 @@ function getMidPoint(points: Array<{ x: number; y: number }>): { x: number; y: n
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
+export const diagramLabelWidth = (label: string) =>
+  Math.min(164, Math.max(60, Array.from(label).length * 13 + 24));
 export function computeActLayout(
   act: ActSpec,
-  mode: 'diagram' | 'scene' | 'portrait' = 'diagram',
+  mode: 'diagram' | 'vertical' | 'scene' | 'portrait' = 'diagram',
 ): ActLayout {
-  const scene = mode !== 'diagram';
-  const portrait = mode === 'portrait';
+  const scene = mode === 'portrait' || mode === 'scene';
+  const portrait = mode === 'portrait' || mode === 'vertical';
   const diagramMap = !scene ? classifyDiagramNodes(act) : null;
   const nodeW = scene ? 190 : STATION_WIDTH;
   const nodeH = portrait ? 130 : scene ? 210 : STATION_HEIGHT;
@@ -90,7 +91,7 @@ export function computeActLayout(
   g.setGraph({
     rankdir: portrait ? 'TB' : 'LR',
     nodesep: scene ? 42 : 82,
-    ranksep: portrait ? 14 : scene ? 72 : 136,
+    ranksep: scene ? (portrait ? 14 : 72) : 54,
     edgesep: scene ? 38 : 46,
     marginx: scene ? 22 : 84,
     marginy: scene ? 28 : 88,
@@ -106,7 +107,9 @@ export function computeActLayout(
   }
 
   for (const edge of act.edges) {
-    g.setEdge(edge.from, edge.to, { label: edge.label }, edge.id);
+    const width = diagramLabelWidth(edge.label);
+    const labelBox = scene ? {} : { width, height: 56, labelpos: 'c' };
+    g.setEdge(edge.from, edge.to, { label: edge.label, ...labelBox }, edge.id);
   }
 
   dagre.layout(g);
@@ -196,24 +199,11 @@ export function computeActLayout(
       edge,
       points: rawPoints,
       pathD: buildSmoothPath(rawPoints),
-      labelX: mid.x,
-      labelY: mid.y,
+      labelX: scene ? mid.x : (layoutEdge.x ?? mid.x),
+      labelY: scene ? mid.y : (layoutEdge.y ?? mid.y),
     };
     edges.push(positionedEdge);
     edgeMap[edge.id] = positionedEdge;
-  }
-
-  if (!scene) {
-    for (let i = 0; i < edges.length; i++) {
-      for (let j = i + 1; j < edges.length; j++) {
-        const a = edges[i];
-        const b = edges[j];
-        if (Math.abs(a.labelX - b.labelX) < 120 && Math.abs(a.labelY - b.labelY) < 34) {
-          a.labelY -= 16;
-          b.labelY += 16;
-        }
-      }
-    }
   }
 
   const lanes: PositionedLane[] = [];
@@ -238,7 +228,7 @@ export function computeActLayout(
   }
 
   const graphMeta = g.graph();
-  const width = Math.max(graphMeta.width ?? 0, maxX + (scene ? 22 : 72), scene ? 0 : 640);
+  const width = Math.max(graphMeta.width ?? 0, maxX + (scene ? 22 : 72), scene || portrait ? 0 : 640);
   const height = Math.max(graphMeta.height ?? 0, maxY + (scene ? 30 : 72), scene ? 0 : 360);
 
   return {

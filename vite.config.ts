@@ -24,8 +24,11 @@ function singleHtml(studio: boolean): Plugin {
         );
         if (studio) {
           const read = (name: string) => readFileSync(path.join(__dirname, name)).toString('base64');
-          const demo = existsSync('dist/news-dashboard.html')
-            ? readFileSync('dist/news-dashboard.html', 'utf8').match(
+          const story = existsSync('dist/news-dashboard-voiced.html')
+            ? 'dist/news-dashboard-voiced.html'
+            : 'dist/news-dashboard.html';
+          const demo = existsSync(story)
+            ? readFileSync(story, 'utf8').match(
                 /<script id="flowstory-data" type="application\/json">([\s\S]*?)<\/script>/,
               )?.[1]
             : undefined;

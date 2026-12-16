@@ -59,6 +59,7 @@ const iconLabels = [
 const colorLabels = ['橙', '青', '蓝', '紫', '金', '粉'];
 const lines = (s: string) => s.split('\n').slice(0, 3);
 export function Inspector({
+  selected,
   doc,
   act,
   step,
@@ -69,6 +70,7 @@ export function Inspector({
   edit,
   error,
 }: {
+  selected: number;
   doc: Project;
   act: ActSpec;
   step: TourStepSpec;
@@ -85,7 +87,8 @@ export function Inspector({
   const station = sceneTarget(act, step);
   const anim = step.animation;
   const direction = anim?.direction;
-  const actor = direction?.actors[beat];
+  const subject = (d: Direction) => d.layers?.[selected - 3] ?? d.actors[selected < 3 ? selected : beat];
+  const actor = direction && subject(direction);
   const update = (fn: (d: Direction) => void) => edit((_, a, s) => fn(s.animation!.direction!));
   const b = anim?.beats[beat];
   const pair = step.scene === 'pack_html' || step.scene === 'open_html';
@@ -152,10 +155,14 @@ export function Inspector({
                   onChange={(e) => update((d) => (d.zoom = +e.target.value))}
                 />
               </label>
-              <p>在画布上拖动角色，播放查看运镜。点击角色可单独换图和调色。</p>
+              <p>
+                {direction.layers?.[selected - 3]?.name ??
+                  anim.beats[selected < 3 ? selected : beat].title}{' '}
+                · 拖动调整位置，添加关键帧后拖动可记录轨迹。
+              </p>
               <div className="segment">
                 {anim.beats.map((item, i) => (
-                  <button key={i} aria-pressed={beat === i} onClick={() => choose(i)}>
+                  <button key={i} aria-pressed={selected === i} onClick={() => choose(i)}>
                     0{i + 1} {names[item.action]}
                   </button>
                 ))}
@@ -167,7 +174,7 @@ export function Inspector({
                     aria-label={iconLabels[i]}
                     title={iconLabels[i]}
                     aria-pressed={actor.icon === icon}
-                    onClick={() => update((d) => (d.actors[beat].icon = icon))}
+                    onClick={() => update((d) => (subject(d).icon = icon))}
                   >
                     <StationArt station={{ icon, color: actor.color }} />
                   </button>
@@ -180,7 +187,7 @@ export function Inspector({
                     aria-label={colorLabels[i] + '色'}
                     aria-pressed={c === actor.color}
                     style={{ background: PALETTE[c].accent }}
-                    onClick={() => update((d) => (d.actors[beat].color = c))}
+                    onClick={() => update((d) => (subject(d).color = c))}
                   />
                 ))}
               </div>

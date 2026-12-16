@@ -1,3 +1,4 @@
+import { compilePlan } from '../shared/director';
 import { direct } from '../schema/direction';
 import {
   validateExplainerSpec,
@@ -53,7 +54,8 @@ export function importStory(text: string): Project {
     : raw;
   if (!source) throw Error('找不到 FlowStory 剧本数据，请选择导出的网页或 JSON。');
   const value = JSON.parse(source);
-  const spec = checked(value?.spec ?? value);
+  const spec =
+    value?.format === 'FlowStory-Director-1' ? compilePlan(value) : checked(value?.spec ?? value);
   const tracks: Project['tracks'] = {};
   for (const act of spec.acts)
     for (const step of act.steps) {

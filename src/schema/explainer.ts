@@ -86,15 +86,24 @@ const BeatSchema = z.object({
   caption: label,
   items: z.array(label).min(1).max(3),
 });
-const ActorSchema = z.object({
+const PositionSchema = z.object({
   x: z.number().min(105).max(795),
   y: z.number().min(98).max(248),
+});
+const size = z.number().min(0.25).max(1);
+const ActorSchema = PositionSchema.extend({
+  size: size.optional(),
+  keys: z
+    .array(PositionSchema.extend({ at: z.number().int().min(0).max(1000), size }))
+    .refine((keys) => keys.every((k, i) => i === 0 || keys[i - 1].at < k.at), '关键帧时间必须递增')
+    .optional(),
   icon: z.enum(METAPHOR_ICONS),
   color: z.enum(ACCENT_COLORS),
 });
 export const DirectionSchema = z.object({
   camera: z.enum(['wide', 'follow', 'push', 'pull']),
   zoom: z.number().min(1).max(2),
+  layers: z.array(ActorSchema.extend({ name: label })).optional(),
   actors: z.tuple([ActorSchema, ActorSchema, ActorSchema]),
 });
 export type Direction = z.infer<typeof DirectionSchema>;

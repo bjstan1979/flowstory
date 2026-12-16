@@ -1,3 +1,5 @@
+import { directorPrompt } from '../shared/director';
+import { keyAt } from '../schema/motion';
 import { storyboard } from '../shared/storyboard';
 import { FileCode2 } from 'lucide-react';
 import { direct } from '../schema/direction';
@@ -67,9 +69,25 @@ for (const act of sample.spec.acts)
       d.zoom = 1.32;
       d.actors.forEach((a, i) => (a.y = 238 - i * 66));
     }
+    if (i === 4)
+      d.layers = [
+        {
+          name: '来稿',
+          icon: 'mailroom',
+          color: 'amber',
+          x: 112,
+          y: 98,
+          size: 0.44,
+          keys: [
+            { at: 310, x: 275, y: 110, size: 0.52 },
+            { at: 610, x: 583, y: 237, size: 0.5 },
+            { at: 900, x: 680, y: 103, size: 0.42 },
+          ],
+        },
+      ];
     step.animation.direction = d;
   });
-const storageKey = 'flowstory.studio.v5';
+const storageKey = 'flowstory.studio.v6';
 type Frame = Selection & { doc: Project };
 function initial(doc: Project): Frame {
   const first = doc.spec.acts[0].steps.findIndex((step) => step.animation);
@@ -157,6 +175,7 @@ function Studio() {
   const spec = doc.spec,
     act = spec.acts[a],
     step = act.steps[s];
+  const [selected, setSelected] = useState(1);
   const [beat, setBeat] = useState(1);
   const [tab, setTab] = useState<Tab>(step.animation?.direction ? '导演' : '动作');
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
@@ -164,6 +183,7 @@ function Studio() {
   const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
   const [past, setPast] = useState<Frame[]>([]),
     [future, setFuture] = useState<Frame[]>([]);
+  const promptInput = useRef<HTMLInputElement>(null);
   const source = useRef<HTMLInputElement>(null);
   const file = useRef<HTMLInputElement>(null),
     monitor = useRef<Monitor>(null);
@@ -225,6 +245,7 @@ function Studio() {
     monitor.current?.pause();
     setFrame(next);
     monitor.current?.seek(marks[1]);
+    setSelected(1);
     setBeat(1);
     setTab(next.doc.spec.acts[next.a].steps[next.s].animation?.direction ? '导演' : '动作');
     setModal(null);
@@ -296,6 +317,7 @@ function Studio() {
   };
   function choose(i: number) {
     if (tab !== '导演') setTab('动作');
+    setSelected(i);
     setBeat(i);
     monitor.current?.seek(marks[i]);
   }
@@ -324,12 +346,24 @@ function Studio() {
     commit(target);
     open(target);
   }
-  async function fromCode(files: File[]) {
+  async function fromCode(files: File[], prompt = false) {
     try {
       if (files.some((f) => !/[.](?:[mc]?js|jsx|tsx?)$/i.test(f.name)))
         throw Error('请选择 JS、TS、JSX 或 TSX 源码文件。');
       if (files.reduce((n, f) => n + f.size, 0) > 2000000)
         throw Error('请分批选择源码，每批最多 2 MB。');
+      if (prompt) {
+        download(
+          'FlowStory-导演任务.txt',
+          directorPrompt(
+            await Promise.all(files.map(async (f) => ({ name: f.name, source: await f.text() }))),
+          ),
+          'text/plain',
+        );
+        setModal(null);
+        setNotice('已导出含源码的任务文件。将模型返回的 JSON 拖回编辑器。');
+        return;
+      }
       const spec = storyboard(
         await Promise.all(files.map(async (f) => ({ name: f.name, source: await f.text() }))),
       );
@@ -390,7 +424,7 @@ function Studio() {
       <header className="top">
         <div className="logo">
           <Layers size={23} />
-          FlowStory <em>Studio</em> <small>V5</small>
+          FlowStory <em>Studio</em> <small>V6</small>
         </div>
         <button onClick={() => setModal('open')}>
           <FolderOpen size={17} />
@@ -498,15 +532,29 @@ function Studio() {
           beat={beat}
           onBeat={choose}
           onPhase={setBeat}
-          onMove={(i, pos) => {
-            edit((_, a, s) => Object.assign(s.animation!.direction!.actors[i], pos));
+          selected={selected}
+          select={(i) => {
+            setSelected(i);
             setTab('导演');
-            setBeat(i);
-            monitor.current?.seek(marks[i]);
+          }}
+          edit={edit}
+          onMove={(i, pos, at) => {
+            if (!pos) return;
+            edit((_, a, s) => {
+              const d = s.animation!.direction!;
+              const actor = i < 3 ? d.actors[i] : d.layers![i - 3];
+              if (actor.keys?.length) keyAt(actor, at, pos);
+              else Object.assign(actor, pos);
+            });
+            if (i < 3) setTab('导演');
           }}
           monitor={monitor}
         />
-        <Inspector {...{ doc, act, step, beat, tab, setTab, choose, edit }} error={setNotice} />
+        <Inspector
+          selected={selected}
+          {...{ doc, act, step, beat, tab, setTab, choose, edit }}
+          error={setNotice}
+        />
       </div>
       {!validation.ok && (
         <div role="alert" className="issue">
@@ -532,6 +580,17 @@ function Studio() {
         accept=".js,.ts,.jsx,.tsx,.mjs,.cjs"
         onChange={(e) => {
           if (e.target.files?.length) void fromCode([...e.target.files]);
+          e.target.value = '';
+        }}
+      />
+      <input
+        hidden
+        ref={promptInput}
+        type="file"
+        multiple
+        accept=".ts,.js,.tsx,.jsx,.cjs,.mjs"
+        onChange={(e) => {
+          if (e.target.files?.length) void fromCode([...e.target.files], true);
           e.target.value = '';
         }}
       />
@@ -570,6 +629,10 @@ function Studio() {
             <button onClick={() => source.current?.click()}>
               <FileCode2 />
               从源码生成分镜<small>本地解析 JS / TS，可多选。最多展示五个顶层函数。</small>
+            </button>
+            <button onClick={() => promptInput.current?.click()}>
+              <Layers />
+              AI 导演 · 导出任务<small>选取源码生成任务文件，模型返回的 JSON 可直接导入。</small>
             </button>
             <p>本地只保留最近一份草稿。切换前建议导出网页留存。</p>
           </div>

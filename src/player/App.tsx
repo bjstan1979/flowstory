@@ -95,6 +95,7 @@ export function TourStage({
   wide?: boolean;
   onBeat?: (progress: number) => void;
 }) {
+  const [showScene, setScene] = useState(true);
   const inspectedStation = player.inspectedStationId
     ? (player.currentAct.stations.find((s) => s.id === player.inspectedStationId) ?? null)
     : null;
@@ -107,7 +108,7 @@ export function TourStage({
       ? (player.currentAct.stations.find((s) => s.id === player.currentStep.focus.stationId) ?? null)
       : null;
 
-  const scene = player.currentStep.scene;
+  const scene = showScene ? player.currentStep.scene : undefined;
   const first = player.stepIndex - (scene === 'open_html' ? 1 : 0);
   const paired = scene === 'pack_html' || scene === 'open_html';
   const lesson =
@@ -121,7 +122,7 @@ export function TourStage({
     paired &&
     player.currentAct.stations.find((s) => s.id === player.currentAct.steps[first].focus.stationId);
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
-  const animation = player.currentStep.animation;
+  const animation = showScene ? player.currentStep.animation : undefined;
   const inspectIndex = inspectedStation ? sceneForStation(player.currentAct, inspectedStation.id) : -1;
   return (
     <main className="fs-stage-wrapper">
@@ -130,6 +131,8 @@ export function TourStage({
         inert={(!!factory && time > 0.12 && time < 1.94) || (!!lesson && time > 0.085 && time < 0.95)}
       >
         <StageCanvas
+          scene={showScene}
+          setScene={setScene}
           act={player.currentAct}
           currentStep={player.currentStep}
           stepProgress={player.stepProgress}
@@ -138,6 +141,11 @@ export function TourStage({
           onSelectStation={(id) => player.inspectStation(id)}
         />
       </div>
+      {!editing && showScene && (lesson || factory) && time > 0.1 && time < (factory ? 1.93 : 0.94) && (
+        <button className="fs-map-switch" onClick={() => setScene(false)}>
+          查看流程图
+        </button>
+      )}
       {animation?.direction ? (
         <Director
           key={player.currentStep.id}
@@ -188,7 +196,7 @@ export function TourStage({
           onInspect={() => player.inspectStation(factory.id)}
         />
       )}
-      {autoZoomStation && (
+      {showScene && autoZoomStation && (
         <StationModal
           station={autoZoomStation}
           mode="auto-zoom"
@@ -206,7 +214,10 @@ export function TourStage({
               ? undefined
               : inspectIndex < 0
                 ? undefined
-                : () => player.playScene(player.actIndex, inspectIndex, player.isMuted)
+                : () => {
+                    setScene(true);
+                    player.playScene(player.actIndex, inspectIndex, player.isMuted);
+                  }
           }
           xrayMode={player.xrayMode}
           onClose={() => player.inspectStation(null)}

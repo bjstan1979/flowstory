@@ -1,0 +1,186 @@
+{
+  "format": "FlowStory-Director-1",
+  "title": "一份剧本怎样变成有声网页？",
+  "summary": "跟着一段旁白，看 FlowStory 校验剧本、准备配音，最后把画面和声音装进同一个网页。",
+  "scenes": [
+    {
+      "title": "剧本检查站",
+      "role": "校对员",
+      "icon": "security-gate",
+      "summary": "检查格式和站点引用",
+      "analogy": "像彩排前核对每个出场角色。",
+      "narration": "拿到剧本后，先检查每个镜头要去的站点是否存在。如果引用写错，编译器会指出出错的位置。",
+      "file": "src/cli/compiler.ts",
+      "symbol": "loadAndValidateSpec",
+      "camera": "follow",
+      "beats": [
+        {
+          "action": "receive",
+          "title": "收剧本",
+          "caption": "读取作者保存的文件",
+          "items": [
+            "JSON 剧本"
+          ]
+        },
+        {
+          "action": "inspect",
+          "title": "查引用",
+          "caption": "每个镜头都要能找到目标",
+          "items": [
+            "站点",
+            "连线"
+          ]
+        },
+        {
+          "action": "publish",
+          "title": "交稿",
+          "caption": "通过校验，进入编译",
+          "items": [
+            "有效剧本"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "配音室",
+      "role": "录音师",
+      "icon": "megaphone",
+      "summary": "按音色和文字查找录音",
+      "analogy": "像按歌手和曲名查唱片。",
+      "narration": "配音时，系统先按音色和文字查找已有录音。只要两者都相同，就能直接复用这段声音。",
+      "file": "src/cli/tts.ts",
+      "symbol": "synthesizeSpecAudio",
+      "camera": "push",
+      "beats": [
+        {
+          "action": "receive",
+          "title": "取旁白",
+          "caption": "逐镜读取讲解词",
+          "items": [
+            "旁白",
+            "音色"
+          ]
+        },
+        {
+          "action": "inspect",
+          "title": "查录音",
+          "caption": "根据文字与音色生成缓存标识",
+          "items": [
+            "缓存标识"
+          ]
+        },
+        {
+          "action": "store",
+          "title": "存音轨",
+          "caption": "新合成的语音可以再次使用",
+          "items": [
+            "MP3"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "网页装配台",
+      "role": "装配员",
+      "icon": "assembly-line",
+      "summary": "把剧本与配音嵌入播放器",
+      "analogy": "像把胶片和声带装进一台便携放映机。",
+      "narration": "播放器模板里留了一个位置。装配台把剧本和对应的录音嵌进去，生成一个能带走的网页。",
+      "file": "src/shared/html.ts",
+      "symbol": "playerHtml",
+      "camera": "pull",
+      "beats": [
+        {
+          "action": "receive",
+          "title": "取模板",
+          "caption": "找到播放器的数据入口",
+          "items": [
+            "HTML"
+          ]
+        },
+        {
+          "action": "merge",
+          "title": "装入数据",
+          "caption": "把画面说明和录音配在一起",
+          "items": [
+            "剧本",
+            "音轨"
+          ]
+        },
+        {
+          "action": "publish",
+          "title": "交付网页",
+          "caption": "浏览器可以直接打开",
+          "items": [
+            "单文件网页"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "同步放映厅",
+      "role": "放映员",
+      "icon": "book",
+      "summary": "用音频进度驱动画面",
+      "analogy": "像跟着节拍指挥乐队。",
+      "narration": "播放时，动画跟随声音前进。选择纯字幕播放时，播放器根据旁白长度安排每一镜的时间。",
+      "file": "src/player/hooks/useTourPlayer.ts",
+      "symbol": "useTourPlayer",
+      "camera": "follow",
+      "beats": [
+        {
+          "action": "retrieve",
+          "title": "取镜头",
+          "caption": "按分幕和镜头查找配音",
+          "items": [
+            "镜头编号"
+          ]
+        },
+        {
+          "action": "split",
+          "title": "选时钟",
+          "caption": "有声看音频，静音按文字计时",
+          "items": [
+            "音频进度",
+            "字幕计时"
+          ]
+        },
+        {
+          "action": "publish",
+          "title": "放映",
+          "caption": "同步更新画面和进度条",
+          "items": [
+            "动画",
+            "字幕"
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": 1,
+      "to": 2,
+      "label": "需要配音",
+      "kind": "normal"
+    },
+    {
+      "from": 1,
+      "to": 3,
+      "label": "仅字幕",
+      "kind": "normal"
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "label": "内嵌音轨",
+      "kind": "normal"
+    },
+    {
+      "from": 3,
+      "to": 4,
+      "label": "打开网页",
+      "kind": "normal"
+    }
+  ]
+}
