@@ -293,7 +293,7 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
             </g>
           </g>
           {inputs.map(({ title, type, color, Icon }, i) => (
-            <g key={title} transform={`translate(${positions[i].join(' ')})`}>
+            <g key={type} transform={`translate(${positions[i].join(' ')})`}>
               <g
                 className="material"
                 role="button"
@@ -484,8 +484,8 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
               {tr('互动讲解已就绪', 'Ready to play')}
             </text>
             <path d="M-136 9H136" stroke="#9dbada" strokeWidth="4" strokeDasharray="6 6" />
-            {inputs.map(({ Icon, color, title }, i) => (
-              <g key={title} transform={`translate(${(i - 1) * 136} 9)`}>
+            {inputs.map(({ Icon, color, title, type }, i) => (
+              <g key={type} transform={`translate(${(i - 1) * 136} 9)`}>
                 <circle r="35" fill={color} />
                 <Icon color="white" size={36} x="-18" y="-18" />
                 <text y="61" fontSize="18">

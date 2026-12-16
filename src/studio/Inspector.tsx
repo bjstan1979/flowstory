@@ -175,7 +175,7 @@ export function Inspector({
           </button>
         ))}
       </nav>
-      <section className="fields" key={tab + step.id}>
+      <section className="fields" key={`${tab}:${act.id}:${step.id}`}>
         {tab === '导演' &&
           (anim?.stage ? (
             <StageEditor
@@ -271,6 +271,7 @@ export function Inspector({
                       d.actors.forEach((actor, i) => {
                         actor.x = defaults.actors[i].x;
                         actor.y = defaults.actors[i].y;
+                        delete actor.keys;
                       });
                     })
                   }
@@ -278,11 +279,12 @@ export function Inspector({
                   {tr('重置位置', 'Reset position')}
                 </button>
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    choose(beat);
                     edit((_, a, s) => {
                       delete s.animation!.direction;
-                    })
-                  }
+                    });
+                  }}
                 >
                   {tr('经典布局', 'Classic layout')}
                 </button>

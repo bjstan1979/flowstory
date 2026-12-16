@@ -359,7 +359,7 @@ function Studio() {
       }
       if (e.key.toLowerCase() === 's') {
         e.preventDefault();
-        setModal('export');
+        if (validation.ok) setModal('export');
       }
     };
     window.addEventListener('keydown', shortcut);
@@ -716,7 +716,7 @@ function Studio() {
           multiple
           ref={source}
           hidden
-          accept=".js,.ts,.jsx,.tsx,.mjs,.cjs"
+          accept=".js,.ts,.jsx,.tsx,.mjs,.cjs,.mts,.cts"
           onChange={(e) => {
             if (e.target.files?.length) void fromCode([...e.target.files]);
             e.target.value = '';
@@ -727,7 +727,7 @@ function Studio() {
           ref={promptInput}
           type="file"
           multiple
-          accept=".ts,.js,.tsx,.jsx,.cjs,.mjs"
+          accept=".ts,.js,.tsx,.jsx,.cjs,.mjs,.mts,.cts"
           onChange={(e) => {
             if (e.target.files?.length) void fromCode([...e.target.files], true);
             e.target.value = '';

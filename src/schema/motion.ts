@@ -5,12 +5,13 @@ export function pose(actor: Actor, time: number): Pose {
   const initial = { x: actor.x, y: actor.y, size: actor.size ?? 1 };
   const keys = actor.keys;
   if (!keys?.length) return initial;
-  const right = keys.findIndex((k) => k.at >= time);
+  const clamped = Math.max(0, time);
+  const right = keys.findIndex((k) => k.at >= clamped);
   if (right === -1) return keys[keys.length - 1];
   const b = keys[right];
-  if (b.at === time) return b;
+  if (b.at === clamped) return b;
   const a = right ? keys[right - 1] : { ...initial, at: 0 };
-  const t = (time - a.at) / (b.at - a.at);
+  const t = (clamped - a.at) / (b.at - a.at);
   const u = t * t * (3 - 2 * t);
   return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, size: a.size + (b.size - a.size) * u };
 }

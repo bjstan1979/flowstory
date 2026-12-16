@@ -130,21 +130,27 @@ export function computeActLayout(
 
   dagre.layout(g);
 
+  const staggerOffset = new Map<string, { dx: number; dy: number }>();
   // Stagger single stations to create a winding route between branch points.
   if (scene) {
     const rank = portrait ? 'y' : 'x';
     const cross = portrait ? 'x' : 'y';
-    const nodes = act.stations.map((st) => g.node(st.id));
-    const ranks = [...new Set(nodes.map((node) => node[rank]))].sort((a, b) => a - b);
+    const nodes = act.stations.map((st) => ({ id: st.id, node: g.node(st.id) }));
+    const ranks = [...new Set(nodes.map(({ node }) => node[rank]))].sort((a, b) => a - b);
     const counts = new Map<number, number>();
-    for (const node of nodes) counts.set(node[rank], (counts.get(node[rank]) ?? 0) + 1);
+    for (const { node } of nodes) counts.set(node[rank], (counts.get(node[rank]) ?? 0) + 1);
     const shifted = new Set(ranks.filter((r, i) => i % 2 && counts.get(r) === 1));
     const branched = [...counts.values()].some((count) => count > 1);
-    for (const node of nodes) {
+    for (const { id, node } of nodes) {
+      const before = node[cross];
       if (portrait && branched && counts.get(node[rank]) === 1 && !shifted.has(node[rank]))
         node[cross] = Math.max(nodeW / 2 + 22, node[cross] - 105);
       if (shifted.has(node[rank])) {
         node[cross] += portrait ? (branched ? 110 : 200) : 94;
+      }
+      const delta = node[cross] - before;
+      if (delta !== 0) {
+        staggerOffset.set(id, portrait ? { dx: delta, dy: 0 } : { dx: 0, dy: delta });
       }
     }
   }
@@ -199,7 +205,15 @@ export function computeActLayout(
             },
           ];
 
-    if (scene && edge.from !== edge.to) {
+    if (scene && edge.from === edge.to) {
+      const off = staggerOffset.get(edge.from);
+      if (off) {
+        for (const pt of rawPoints) {
+          pt.x += off.dx;
+          pt.y += off.dy;
+        }
+      }
+    } else if (scene && edge.from !== edge.to) {
       const a = stationMap[edge.from],
         b = stationMap[edge.to];
       // Anchor scene edges to the visual perimeter of each isometric icon so lines never pass under icons.

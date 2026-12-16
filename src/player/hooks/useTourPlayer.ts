@@ -18,6 +18,7 @@ export interface TourPlayerState {
   goHome: () => void;
   seek: (progress: number) => void;
   playScene: (act: number, step: number, muted: boolean) => void;
+  replayStep: (act: number, step: number) => void;
   returnToMap: () => void;
   togglePlay: () => void;
   pause: () => void;
@@ -77,19 +78,25 @@ export function useTourPlayer(
     [seek],
   );
 
-  const advance = useCallback(() => {
-    if (editing || (preview && currentStep.scene !== 'pack_html')) {
-      setIsPlaying(false);
-      seek(1);
-    } else if (stepIndex + 1 < currentAct.steps.length) {
-      move(actIndex, stepIndex + 1);
-    } else if (actIndex + 1 < acts.length) {
-      move(actIndex + 1, 0);
-    } else {
-      setIsPlaying(false);
-      seek(1);
-    }
-  }, [actIndex, acts.length, currentAct, currentStep, move, preview, seek, stepIndex, editing]);
+  const advance = useCallback(
+    (manual = false) => {
+      if (editing || (!manual && preview && currentStep.scene !== 'pack_html')) {
+        setIsPlaying(false);
+        seek(1);
+      } else {
+        if (manual) setPreview(false);
+        if (stepIndex + 1 < currentAct.steps.length) {
+          move(actIndex, stepIndex + 1);
+        } else if (actIndex + 1 < acts.length) {
+          move(actIndex + 1, 0);
+        } else {
+          setIsPlaying(false);
+          seek(1);
+        }
+      }
+    },
+    [actIndex, acts.length, currentAct, currentStep, move, preview, seek, stepIndex, editing],
+  );
 
   const startTour = (muted = false, act = 0, stationId?: string) => {
     move(act, 0);
@@ -103,6 +110,10 @@ export function useTourPlayer(
     startTour(muted, act);
     setPreview(true);
     move(act, step);
+  };
+  const replayStep = (act: number, step: number) => {
+    move(act, step);
+    setIsPlaying(true);
   };
   const goHome = () => {
     setIsPlaying(false);
@@ -138,7 +149,7 @@ export function useTourPlayer(
   }, [acts, actIndex, stepIndex, move, seek, currentStep.scene]);
   const nextStep = useCallback(() => {
     setInspectedStationId(null);
-    advance();
+    advance(true);
   }, [advance]);
   const togglePlay = useCallback(() => {
     setInspectedStationId(null);
@@ -239,6 +250,7 @@ export function useTourPlayer(
   useEffect(() => {
     if (!hasStarted || editing) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -249,6 +261,7 @@ export function useTourPlayer(
         return;
       }
       if (e.code === 'Space') {
+        if (target?.closest('button, a[href], [role="button"]')) return;
         e.preventDefault();
         togglePlay();
       } else if (e.code === 'ArrowRight') {
@@ -273,6 +286,7 @@ export function useTourPlayer(
     stepIndex,
     seek,
     playScene,
+    replayStep,
     returnToMap,
     isPlaying,
     stepProgress,

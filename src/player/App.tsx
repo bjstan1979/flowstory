@@ -55,7 +55,7 @@ export const App: React.FC<AppProps> = ({ bundle }) => {
   const first = player.stepIndex - (scene === 'open_html' ? 1 : 0);
   const paired = scene === 'pack_html' || scene === 'open_html';
   const time = player.stepProgress + (scene === 'open_html' ? 1 : 0);
-  const replay = () => player.playScene(player.actIndex, first, player.isMuted);
+  const replay = () => player.replayStep(player.actIndex, first);
   return (
     <LangContext.Provider value={lang}>
       <div className={`fs-app ${player.isPlaying ? '' : 'is-paused'}`}>
@@ -238,6 +238,7 @@ export function TourStage({
       )}
       {showScene && autoZoomStation && (
         <StationModal
+          key={autoZoomStation.id}
           station={autoZoomStation}
           mode="auto-zoom"
           xrayMode={player.xrayMode}
@@ -247,6 +248,7 @@ export function TourStage({
 
       {inspectedStation && (
         <StationModal
+          key={inspectedStation.id}
           station={inspectedStation}
           mode="inspect"
           onWatch={

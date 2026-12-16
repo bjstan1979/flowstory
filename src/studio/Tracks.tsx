@@ -7,6 +7,7 @@ import type { Edit } from './Inspector';
 
 export function Tracks({
   animation,
+  beat,
   edit,
   at,
   seek,
@@ -14,6 +15,7 @@ export function Tracks({
   select,
 }: {
   animation: AnimationSpec;
+  beat: number;
   edit: Edit;
   at: number;
   seek: (at: number) => void;
@@ -25,7 +27,7 @@ export function Tracks({
   const d = animation.direction!;
   const layers = d.layers ?? [];
   const objects = [...d.actors, ...layers];
-  const index = Math.min(selected, objects.length - 1);
+  const index = selected < objects.length ? selected : beat;
   const layer = layers[index - 3];
   const actor = objects[index];
   const value = pose(actor, at);

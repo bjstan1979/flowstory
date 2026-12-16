@@ -170,6 +170,7 @@ export function Preview({
       {tracks && step.animation?.direction ? (
         <Tracks
           animation={step.animation}
+          beat={beat}
           selected={selected}
           select={select}
           edit={edit}

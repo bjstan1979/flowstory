@@ -53,6 +53,12 @@ function parseBuildArgs(args: string[]): {
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
+    if (
+      ['-o', '--output', '--voice'].includes(arg) &&
+      (!args[i + 1] || args[i + 1].startsWith('-'))
+    ) {
+      throw new Error(`Missing value for ${arg}`);
+    }
     if (arg === '--auto-scenes') autoScenes = true;
     else if (arg === '--no-audio') {
       noAudio = true;
@@ -127,7 +133,7 @@ async function main(): Promise<void> {
     const capture = flags.includes('--capture');
     if (
       args.length !== 5 + Number(voiced) + Number(capture) ||
-      flag !== '-o' ||
+      (flag !== '-o' && flag !== '--output') ||
       !outputPath?.endsWith('.html')
     )
       throw Error(
@@ -160,19 +166,48 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'storyboard' || command === 'direct') {
-    const lang = args[1] === '--lang' ? args[2] : 'zh';
-    if (lang !== 'zh' && lang !== 'en') throw Error('Expected --lang en or --lang zh');
-    const inputs = args.slice(args[1] === '--lang' ? 3 : 1, -2);
-    if (!inputs.length || args.at(-2) !== '-o')
+    const rest = args.slice(1);
+    let lang: Lang = 'zh';
+    let output: string | undefined;
+    const inputs: string[] = [];
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i];
+      if (
+        ['--lang', '-o', '--output'].includes(arg) &&
+        (!rest[i + 1] || rest[i + 1].startsWith('-'))
+      ) {
+        throw Error('Missing value for ' + arg);
+      }
+      if (arg === '--lang') {
+        const val = rest[++i];
+        if (val !== 'zh' && val !== 'en') throw Error('Expected --lang en or --lang zh');
+        lang = val;
+      } else if (arg === '-o' || arg === '--output') {
+        output = rest[++i];
+      } else if (!arg.startsWith('-')) {
+        inputs.push(arg);
+      } else {
+        throw Error('Unknown argument: ' + arg);
+      }
+    }
+    if (!inputs.length || !output)
       throw Error('Usage: flowstory ' + command + ' <files...> -o <output.json>');
     const files = await Promise.all(
-      inputs.map(async (file) => ({
-        name: command === 'direct' ? path.relative(process.cwd(), file) : path.basename(file),
-        source: await fs.readFile(file, 'utf8'),
-      })),
+      inputs.map(async (file) => {
+        const rel = path.relative(process.cwd(), file);
+        const name =
+          command === 'direct'
+            ? rel
+            : rel && !rel.startsWith('..') && !path.isAbsolute(rel)
+              ? rel
+              : path.basename(file);
+        return {
+          name,
+          source: await fs.readFile(file, 'utf8'),
+        };
+      }),
     );
     const spec = command === 'direct' ? await generateStory(files, lang) : storyboard(files, lang);
-    const output = args.at(-1)!;
     await fs.mkdir(path.dirname(path.resolve(output)), { recursive: true });
     await fs.writeFile(output, JSON.stringify(spec, null, 2) + '\n', { flag: 'wx' });
     console.log(
@@ -184,7 +219,7 @@ async function main(): Promise<void> {
   }
   if (command === 'animate') {
     const [input, flag, output] = args.slice(1);
-    if (!input || flag !== '-o' || !output || args.length !== 4)
+    if (!input || (flag !== '-o' && flag !== '--output') || !output || args.length !== 4)
       throw new Error('Usage: flowstory animate <input.json> -o <animated.json>');
     const spec = withAutoScenes(await loadAndValidateSpec(input));
     await fs.mkdir(path.dirname(path.resolve(output)), { recursive: true });

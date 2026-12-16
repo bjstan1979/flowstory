@@ -36,8 +36,8 @@ export const SourceRefSchema = z.object({
 });
 
 export const InternalStepSchema = z.object({
-  title: z.string().min(1),
-  description: z.string().min(1),
+  title: z.string().trim().min(1),
+  description: z.string().trim().min(1),
 });
 
 export const StationDetailSchema = z.object({
@@ -48,11 +48,11 @@ export const StationDetailSchema = z.object({
 
 export const StationSchema = z.object({
   id: z.string().min(1),
-  metaphorTitle: z.string().min(1),
-  roleBadge: z.string().min(1),
+  metaphorTitle: z.string().trim().min(1),
+  roleBadge: z.string().trim().min(1),
   icon: z.enum(METAPHOR_ICONS),
   color: z.enum(ACCENT_COLORS),
-  summary: z.string().min(1),
+  summary: z.string().trim().min(1),
   laneId: z.string().min(1).optional(),
   detail: StationDetailSchema,
   sourceRefs: z.array(SourceRefSchema).optional(),
@@ -62,7 +62,7 @@ export const EdgeSchema = z.object({
   id: z.string().min(1),
   from: z.string().min(1),
   to: z.string().min(1),
-  label: z.string().min(1),
+  label: z.string().trim().min(1),
   packetLabel: z.string().min(1).optional(),
   kind: z.enum(['normal', 'fallback', 'async']).default('normal'),
   sourceRefs: z.array(SourceRefSchema).optional(),
@@ -136,7 +136,7 @@ export const AnimationSchema = z.object({
 });
 export type AnimationSpec = z.infer<typeof AnimationSchema>;
 export const TourStepSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).refine((id) => !id.includes(':'), 'ID cannot contain ":"'),
   narration: z.string().min(1),
   focus: StepFocusSchema,
   scene: z
@@ -155,7 +155,7 @@ export const TourStepSchema = z.object({
 });
 
 export const ActSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).refine((id) => !id.includes(':'), 'ID cannot contain ":"'),
   title: z.string().min(1),
   subtitle: z.string().min(1),
   summary: z.string().min(1),

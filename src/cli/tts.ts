@@ -59,7 +59,7 @@ export class EdgeTtsProvider implements TtsProvider {
     const tmpFile = `${cachedFile}.tmp-${randomUUID()}`;
 
     try {
-      await execFileAsync(bin, ['--voice', voice, '--text', text, '--write-media', tmpFile], {
+      await execFileAsync(bin, [`--voice=${voice}`, `--text=${text}`, `--write-media=${tmpFile}`], {
         timeout: 30_000,
       });
       const buf = await fs.readFile(tmpFile);

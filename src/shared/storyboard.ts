@@ -89,24 +89,29 @@ function events(fn: Fn, tr: Copy) {
     )
       return;
     if (n.type === 'CallExpression' || n.type === 'OptionalCallExpression') {
+      for (const value of Object.values(n)) {
+        for (const child of Array.isArray(value) ? value : [value]) {
+          if (child && typeof child.type === 'string') visit(child);
+        }
+      }
       const c = n.callee;
-      const name =
-        c.type === 'Identifier'
-          ? c.name
-          : (c.type === 'MemberExpression' || c.type === 'OptionalMemberExpression') &&
-              !c.computed &&
-              c.property.type === 'Identifier'
-            ? c.property.name
-            : null;
+      const memberProp =
+        (c.type === 'MemberExpression' || c.type === 'OptionalMemberExpression') &&
+        !c.computed &&
+        c.property.type === 'Identifier'
+          ? c.property
+          : null;
+      const name = c.type === 'Identifier' ? c.name : memberProp ? memberProp.name : null;
       if (name) {
         const op = operations.find(([re]) => re.test(name));
         found.push({
-          line: n.loc!.start.line,
+          line: memberProp?.loc?.start.line ?? n.loc!.start.line,
           call: name,
           title: op?.[2] ?? tr('调用函数', 'Function call'),
           action: op?.[1] ?? 'transform',
         });
       }
+      return;
     }
     for (const value of Object.values(n)) {
       for (const child of Array.isArray(value) ? value : [value]) {
@@ -121,7 +126,7 @@ function functions({ name, source }: FileInput) {
   const tree = parse(source, {
     sourceType: 'unambiguous',
     plugins: [
-      ...(/\.tsx?$/i.test(name) ? ['typescript' as const] : []),
+      ...(/\.(?:[mc]?ts|tsx)$/i.test(name) ? ['typescript' as const] : []),
       ...(/\.(?:jsx?|tsx|[mc]js)$/i.test(name) ? ['jsx' as const] : []),
     ],
   });

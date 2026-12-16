@@ -135,7 +135,7 @@ export function StageEditor({
           maxLength={40}
           value={current.label ?? ''}
           placeholder={key ? tr('沿用上一状态', 'Keep previous value') : ''}
-          onChange={(e) => patch({ label: e.target.value })}
+          onChange={(e) => patch({ label: key ? e.target.value || undefined : e.target.value })}
         />
       </label>
       <label className="field">
