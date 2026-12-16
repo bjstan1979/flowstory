@@ -2,6 +2,14 @@
 
 **Show how a project works, one real task at a time.** Follow an example, explore the full map, then open a station to see its animation and source references. Share the story as one HTML file that plays offline, with optional narration.
 
+## Why FlowStory exists
+
+**Stop being a rubber stamp for AI-written code.**
+
+AI can now build a whole project for an ordinary person. The problem is that the person often cannot understand what was built. When you cannot follow how the system works, every decision defaults to the AI, and you become a rubber stamp, only able to say "okay, go ahead" and "yes, keep going."
+
+Existing tools for explaining software structure are made for engineers, and non-engineers cannot read them. FlowStory fills that gap: it turns a complex codebase into an interactive, voice-narrated story a high-schooler can follow, so the person who asked for the project can actually judge it, and know where not to nod.
+
 **English** · [简体中文](./README.zh-CN.md) · [Try nanoGPT in English](https://bjstan1979.github.io/flowstory/demos/nanogpt.html) · [Open FlowStory Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=en)
 
 <p>
