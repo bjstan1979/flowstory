@@ -9,6 +9,67 @@ import path from 'node:path';
 import { compileExplainer, loadAndValidateSpec, SpecValidationError } from './compiler';
 import { exportVideo } from './video';
 
+const COMMAND_HELP: Record<string, string> = {
+  agent: `Usage:
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]
+
+Options:
+  -o, --output <path>   Output HTML path
+  --audio               Synthesize offline voice narration in agent mode
+  --capture             Capture desktop/mobile review evidence in Chrome
+  -h, --help            Show help`,
+  review: `Usage:
+  flowstory review <project-root> <output.html> <review.json>
+
+Options:
+  -h, --help            Show help`,
+  direct: `Usage:
+  flowstory direct [--lang en|zh] <files...> -o <output.json>
+
+Options:
+  -o, --output <path>   Output JSON path
+  --lang <en|zh>        Story language (default: zh)
+  -h, --help            Show help`,
+  storyboard: `Usage:
+  flowstory storyboard [--lang en|zh] <file.ts> [file.js ...] -o <output.json>
+
+Options:
+  -o, --output <path>   Output JSON path
+  --lang <en|zh>        Story language (default: zh)
+  -h, --help            Show help`,
+  validate: `Usage:
+  flowstory validate <input.json>
+
+Options:
+  -h, --help            Show help`,
+  animate: `Usage:
+  flowstory animate <input.json> -o <animated.json>
+
+Options:
+  -o, --output <path>   Output JSON path
+  -h, --help            Show help`,
+  build: `Usage:
+  flowstory build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
+
+Options:
+  -o, --output <path>   Output HTML path (default: dist/<name>.html)
+  --auto-scenes         Auto-populate animations for steps without custom scenes
+  --no-audio            Skip TTS audio synthesis
+  --voice <name>        edge-tts voice (e.g. en-US-AriaNeural, zh-CN-XiaoxiaoNeural)
+  -h, --help            Show help`,
+  video: `Usage:
+  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio]
+
+Options:
+  -o, --output <path>   Output MP4 path (default: dist/<name>.mp4)
+  --fps <n>             Video framerate (default: 24)
+  --width <n>           Video width in pixels (default: 1280)
+  --height <n>          Video height in pixels (default: 720)
+  --act <index>         Export only a single 0-based act to video
+  --no-audio            Export silent video
+  -h, --help            Show help`,
+};
+
 function printUsage(): void {
   console.log(`FlowStory CLI — Turn complex codebases into interactive stories & videos
 
@@ -117,6 +178,11 @@ async function main(): Promise<void> {
 
   if (!command || command === '-h' || command === '--help') {
     printUsage();
+    return;
+  }
+
+  if (command in COMMAND_HELP && args.slice(1).some((a) => a === '-h' || a === '--help')) {
+    console.log(COMMAND_HELP[command]);
     return;
   }
 
