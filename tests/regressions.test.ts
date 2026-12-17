@@ -202,7 +202,7 @@ describe('layout self-loop regression', () => {
 
 describe('CLI argument parsing & storyboard path regressions', () => {
   it('prints subcommand help for -h and --help across all subcommands', () => {
-    for (const cmd of ['video', 'build', 'agent', 'review', 'direct', 'storyboard', 'validate', 'animate']) {
+    for (const cmd of ['video', 'build', 'agent', 'precheck', 'review', 'direct', 'storyboard', 'validate', 'animate']) {
       const out = execFileSync(tsxBin, [cliEntry, cmd, '--help'], { encoding: 'utf8' });
       expect(out).toContain(`flowstory ${cmd}`);
     }

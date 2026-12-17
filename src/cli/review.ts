@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import type { ExplainerSpec } from '../schema/explainer';
 import { audit } from './audit';
-import { findChromeBin, parseBundleFromHtml, scrubValue } from './video';
+import { chromeLaunchOptions, findChromeBin, parseBundleFromHtml, scrubValue } from './video';
 
 type Audit = Awaited<ReturnType<typeof audit>>;
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -134,7 +134,7 @@ export async function captureReview(file: string, report: Audit) {
   const { spec } = parseBundleFromHtml(html);
   const dir = await fs.mkdtemp(file.slice(0, -5) + '.review-');
   const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch({ executablePath: findChromeBin() });
+  const browser = await chromium.launch(chromeLaunchOptions(findChromeBin()));
   const hashes: Record<string, string> = {};
   try {
     for (const [device, viewport] of Object.entries(screens)) {

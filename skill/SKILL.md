@@ -56,7 +56,7 @@ description: 为代码仓库、新项目或业务流程制作 FlowStory 分层�
 "$SKILL/scripts/flowstory" agent "$PROJECT" "$OUTPUT/story.json" -o "$OUTPUT/story.html" --capture
 ```
 
-1. 修复 `issues`。候选 HTML 和展开自动镜头的 editable.json 生成后仍是 PENDING。每次 `--capture` 在 HTML 旁新建独立目录，打印 `review.json` 路径。需要 Chrome/Chromium，可设 `CHROME_BIN`。交付配音版时在命令末尾加 `--audio`，会将讲解文本发给在线语音服务，私密文本未经授权不要外发。未加时标明纯字幕。
+1. 修复 `issues` 与默认语义预检。`agent` 默认在编译与截图前调用 TypeSafe Jev 语义预检（盲测 Quiz、因果清晰度、黑话检测；检测到 `TYPESAFE_API_KEY` 或 `~/.config/environment.d/typesafe.conf` 自动运行，出现 blocker 直接拦截，可用 `--no-precheck` 跳过，也可先单独跑 `"$SKILL/scripts/flowstory" precheck "$OUTPUT/story.json"`）。候选 HTML 和展开自动镜头的 editable.json 生成后仍是 PENDING。每次 `--capture` 在 HTML 旁新建独立目录，打印 `review.json` 路径。需要 Chrome/Chromium，可设 `CHROME_BIN`。交付配音版时在命令末尾加 `--audio`，会将讲解文本发给在线语音服务，私密文本未经授权不要外发。未加时标明纯字幕。
 2. **盲读**。必须启动独立子代理，使用空白上下文。只发 REVIEWER.md 第一轮指令、同一设备的 `guide-1…N` 画面及未揭晓的 `quiz` 画面，要求先返回原始复述和预测。无法隔离时可由没有看过剧本的人独立试读。作者自检不能代替盲读。答错、靠猜、需要补课或无法举一反三，均退回重写。禁止揭晓答案后改写首轮记录。
 3. **逐屏复核**。首轮通过后，再把完整审核指引、原版 HTML、剧本、全部截图、源码和程序审计交给独立评审者，逐项填写 `review.json`。特别检查 `presentationRisks`、`jargonHits`、`warnings`、`unreferenced`。保留原始盲读记录。任何一处影响理解的文字、图标或动作都退回。修正后重新编译、截图并请未看过前稿的新读者重审。
 4. **验证交付材料**。把命令打印的评审表路径赋给 REVIEW，评审者填好后运行下方命令。只有独立评审通过且命令成功，才可作为已验收作品交付。缺少独立读者或浏览器时，标为待审草稿，说明缺口。不能伪造证据或跳过审查。截图与评审表留在本地，未获许可不发布。

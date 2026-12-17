@@ -7,21 +7,34 @@ import fs from 'node:fs/promises';
 import { withAutoScenes } from '../schema/actions';
 import path from 'node:path';
 import { compileExplainer, loadAndValidateSpec, SpecValidationError } from './compiler';
+import {
+  createTypeSafeCaller,
+  findTypeSafeApiKey,
+  formatPrecheckReport,
+  precheckSpec,
+} from './precheck';
 import { exportVideo } from './video';
 
 const COMMAND_HELP: Record<string, string> = {
   agent: `Usage:
-  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]
 
 Options:
   -o, --output <path>   Output HTML path
   --audio               Synthesize offline voice narration in agent mode
   --capture             Capture desktop/mobile review evidence in Chrome
+  --no-precheck         Skip default TypeSafe Jev semantic precheck before build
   -h, --help            Show help`,
   review: `Usage:
   flowstory review <project-root> <output.html> <review.json>
 
 Options:
+  -h, --help            Show help`,
+  precheck: `Usage:
+  flowstory precheck <story.json> [--json]
+
+Options:
+  --json                Output machine-readable JSON report
   -h, --help            Show help`,
   direct: `Usage:
   flowstory direct [--lang en|zh] <files...> -o <output.json>
@@ -74,7 +87,8 @@ function printUsage(): void {
   console.log(`FlowStory CLI — Turn complex codebases into interactive stories & videos
 
 Usage:
-  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]
+  flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]
+  flowstory precheck <story.json> [--json]
   flowstory review <project-root> <output.html> <review.json>
   flowstory direct [--lang en|zh] <files...> -o <output.json>
   flowstory storyboard [--lang en|zh] <file.ts> [file.js ...] -o <output.json>
@@ -88,6 +102,7 @@ Options:
   --lang <en|zh>        Story language for storyboard and direct (default: zh)
   --auto-scenes         Auto-populate animations for steps without custom scenes
   --capture             Capture desktop/mobile review evidence in Chrome
+  --no-precheck         Skip default TypeSafe Jev semantic precheck in agent mode
   --audio               Synthesize offline voice narration in agent mode
   --no-audio            Skip TTS audio / export silent video
   --voice <name>        edge-tts voice (e.g. en-US-AriaNeural, zh-CN-XiaoxiaoNeural)
@@ -192,12 +207,37 @@ async function main(): Promise<void> {
     await checkReview(args[1], args[2], args[3]);
     return;
   }
+  if (command === 'precheck') {
+    const rest = args.slice(1);
+    const positional: string[] = [];
+    let asJson = false;
+    for (const arg of rest) {
+      if (arg === '--json') asJson = true;
+      else if (!arg.startsWith('-')) positional.push(arg);
+      else throw Error('Unknown argument: ' + arg);
+    }
+    const [inputPath] = positional;
+    if (!inputPath || positional.length > 1)
+      throw Error('Usage: flowstory precheck <story.json> [--json]');
+    const spec = await loadAndValidateSpec(inputPath);
+    const report = await precheckSpec(spec);
+    if (asJson) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatPrecheckReport(report));
+    }
+    if (!report.passed) {
+      throw Error('Precheck found semantic blockers. Fix them before capturing screenshots.');
+    }
+    return;
+  }
   if (command === 'agent') {
     const rest = args.slice(1);
     const positional: string[] = [];
     let outputPath: string | undefined;
     let voiced = false;
     let capture = false;
+    let runPrecheck = process.env.FLOWSTORY_NO_PRECHECK !== '1';
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
       if ((arg === '-o' || arg === '--output') && (!rest[i + 1] || rest[i + 1].startsWith('-'))) {
@@ -206,16 +246,33 @@ async function main(): Promise<void> {
       if (arg === '-o' || arg === '--output') outputPath = rest[++i];
       else if (arg === '--audio') voiced = true;
       else if (arg === '--capture') capture = true;
+      else if (arg === '--no-precheck') runPrecheck = false;
       else if (!arg.startsWith('-')) positional.push(arg);
       else throw Error('Unknown argument: ' + arg);
     }
     const [root, inputPath] = positional;
     if (positional.length !== 2 || !outputPath?.endsWith('.html'))
       throw Error(
-        'Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture]',
+        'Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]',
       );
     const spec = await loadAndValidateSpec(inputPath);
     const report = await audit(spec, root);
+    if (runPrecheck) {
+      const apiKey = await findTypeSafeApiKey();
+      if (apiKey) {
+        const pre = await precheckSpec(spec, { call: createTypeSafeCaller({ apiKey }) });
+        console.log(formatPrecheckReport(pre));
+        if (!pre.passed) {
+          throw Error(
+            'Precheck found semantic blockers. Fix them before compiling HTML or capturing screenshots (pass --no-precheck to bypass).',
+          );
+        }
+      } else {
+        console.warn(
+          '[precheck] Skipped: TYPESAFE_API_KEY not found (set TYPESAFE_API_KEY or ~/.config/environment.d/typesafe.conf; pass --no-precheck to silence).',
+        );
+      }
+    }
     const editable = outputPath.slice(0, -5) + '.editable.json';
     if (path.resolve(editable) === path.resolve(inputPath))
       throw Error('请选择新的输出文件名，以免覆盖输入剧本');

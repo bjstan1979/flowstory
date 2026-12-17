@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { playerHtml } from '../shared/html';
 import { validateExplainerSpec } from '../schema/explainer';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -50,6 +50,35 @@ export function findChromeBin(override?: string): string {
   throw new Error(
     'Chrome/Chromium binary not found. Install Google Chrome or set CHROME_BIN=/path/to/chrome.',
   );
+}
+
+export function chromeLaunchOptions(chromeBin: string): {
+  executablePath: string;
+  headless: true;
+  chromiumSandbox?: boolean;
+  args?: string[];
+} {
+  let noSandbox = process.env.CHROME_NO_SANDBOX === '1';
+  if (!noSandbox && process.platform === 'linux') {
+    if (existsSync('/.dockerenv')) {
+      noSandbox = true;
+    } else {
+      try {
+        const cgroup = readFileSync('/proc/1/cgroup', 'utf8');
+        if (/docker|containerd|kubepods|runc|gvisor|lxc/i.test(cgroup)) noSandbox = true;
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return noSandbox
+    ? {
+        executablePath: chromeBin,
+        headless: true,
+        chromiumSandbox: false,
+        args: ['--disable-dev-shm-usage'],
+      }
+    : { executablePath: chromeBin, headless: true };
 }
 
 function estimateDurationSec(narration: string): number {
@@ -265,7 +294,7 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
     const renderPath = path.join(tmpDir, 'render.html');
     const template = await fs.readFile(DEFAULT_TEMPLATE_PATH, 'utf8');
     await fs.writeFile(renderPath, playerHtml(template, bundle));
-    browser = await chromium.launch({ executablePath: chromeBin, headless: true });
+    browser = await chromium.launch(chromeLaunchOptions(chromeBin));
     const page = await browser.newPage({ offline: true, viewport: { width, height } });
     page.setDefaultTimeout(10000);
     await page.goto(pathToFileURL(renderPath).href);
