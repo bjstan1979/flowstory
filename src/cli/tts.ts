@@ -36,6 +36,7 @@ async function resolveEdgeTtsBin(): Promise<string> {
 
 export class EdgeTtsProvider implements TtsProvider {
   private readonly cacheDir: string;
+  private readonly inflight = new Map<string, Promise<Buffer>>();
 
   constructor(cacheDir: string) {
     this.cacheDir = cacheDir;
@@ -44,6 +45,17 @@ export class EdgeTtsProvider implements TtsProvider {
   async synthesizeToBuffer(text: string, voice: string): Promise<Buffer> {
     await fs.mkdir(this.cacheDir, { recursive: true });
     const hash = createHash('sha256').update(`${voice}\n${text}`).digest('hex').slice(0, 24);
+    const existing = this.inflight.get(hash);
+    if (existing) return existing;
+
+    const pending = this.synthesizeUncached(text, voice, hash).finally(() => {
+      this.inflight.delete(hash);
+    });
+    this.inflight.set(hash, pending);
+    return pending;
+  }
+
+  private async synthesizeUncached(text: string, voice: string, hash: string): Promise<Buffer> {
     const cachedFile = path.join(this.cacheDir, `${hash}.mp3`);
 
     try {
@@ -101,14 +113,25 @@ export async function synthesizeSpecAudio(
 
   const jobs = narrationJobs(options.spec);
   const audioMap: Record<string, string> = {};
+  const inflight = new Map<string, Promise<Buffer>>();
   let cursor = 0;
   let completed = 0;
+
+  async function synthesizeOnce(text: string): Promise<Buffer> {
+    const cacheKey = `${voice}\n${text}`;
+    let pending = inflight.get(cacheKey);
+    if (!pending) {
+      pending = provider.synthesizeToBuffer(text, voice);
+      inflight.set(cacheKey, pending);
+    }
+    return pending;
+  }
 
   async function worker(): Promise<void> {
     while (cursor < jobs.length) {
       const idx = cursor++;
       const job = jobs[idx];
-      const mp3Buffer = await provider.synthesizeToBuffer(job.text, voice);
+      const mp3Buffer = await synthesizeOnce(job.text);
       audioMap[job.key] = `data:audio/mpeg;base64,${mp3Buffer.toString('base64')}`;
       completed += 1;
       options.onProgress?.(completed, jobs.length, job.key);

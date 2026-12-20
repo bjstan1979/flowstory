@@ -177,6 +177,21 @@ export function useTourPlayer(
     setInspectedStationId(id);
   };
 
+  const rateRef = useRef(playbackRate);
+  rateRef.current = playbackRate;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const timerAnchorRef = useRef<{ from: number; origin: number } | null>(null);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.defaultPlaybackRate = playbackRate;
+      audioRef.current.playbackRate = playbackRate;
+    }
+    if (timerAnchorRef.current) {
+      timerAnchorRef.current = { from: position.current, origin: performance.now() };
+    }
+  }, [playbackRate]);
+
   // The voice track is the master clock. Silent scripts use a monotonic clock
   // anchored to the same normalized position, including after a failed seek.
   useEffect(() => {
@@ -184,6 +199,7 @@ export function useTourPlayer(
     const start = position.current;
     const src = !isMuted && audioMap[`${currentAct.id}:${currentStep.id}`];
     const audio = src ? new Audio() : null;
+    audioRef.current = audio;
     let cancelled = false;
     let fallback = false;
     let frame = 0;
@@ -197,12 +213,14 @@ export function useTourPlayer(
       fallback = true;
       cancelAnimationFrame(frame);
       audio?.pause();
-      const from = position.current;
-      const origin = performance.now();
-      const duration = getFallbackStepDurationMs(currentStep.narration) / playbackRate;
+      const anchor = { from: position.current, origin: performance.now() };
+      timerAnchorRef.current = anchor;
+      const baseDuration = getFallbackStepDurationMs(currentStep.narration);
       const tick = (now: number) => {
         if (cancelled) return;
-        const value = from + (now - origin) / duration;
+        const currentAnchor = timerAnchorRef.current ?? anchor;
+        const duration = baseDuration / rateRef.current;
+        const value = currentAnchor.from + (now - currentAnchor.origin) / duration;
         if (value >= 1) advance();
         else {
           render(value);
@@ -213,7 +231,7 @@ export function useTourPlayer(
     };
 
     if (audio) {
-      audio.defaultPlaybackRate = playbackRate;
+      audio.defaultPlaybackRate = rateRef.current;
       audio.onerror = useTimer;
       audio.onended = () => {
         if (!cancelled && !fallback) advance();
@@ -227,7 +245,7 @@ export function useTourPlayer(
       audio.onloadedmetadata = () => {
         if (cancelled || fallback) return;
         if (!Number.isFinite(audio.duration) || audio.duration <= 0) return useTimer();
-        audio.playbackRate = playbackRate;
+        audio.playbackRate = rateRef.current;
         audio.currentTime = start * audio.duration;
         audio.play().then(tick, useTimer);
       };
@@ -237,6 +255,8 @@ export function useTourPlayer(
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
+      timerAnchorRef.current = null;
+      if (audioRef.current === audio) audioRef.current = null;
       if (audio) {
         audio.onloadedmetadata = audio.onerror = audio.onended = null;
         audio.pause();
@@ -251,7 +271,6 @@ export function useTourPlayer(
     currentStep,
     audioMap,
     isMuted,
-    playbackRate,
     revision,
     advance,
   ]);

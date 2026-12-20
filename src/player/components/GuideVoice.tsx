@@ -17,6 +17,11 @@ export function GuideVoice({ src, advance, waitingForAnswer, unmute }: Props) {
   const [finished, setFinished] = useState<string>();
 
   useEffect(() => {
+    setFailed(false);
+    setFinished(undefined);
+  }, [src]);
+
+  useEffect(() => {
     const clip = audio.current;
     if (!clip || !src) {
       setPlaying(false);

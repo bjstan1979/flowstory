@@ -49,7 +49,7 @@ export function sequenceFor(act: ActSpec, step: TourStepSpec, lang: Lang = 'zh')
   const steps = station.detail.internalSteps;
   const input = before.map((e) => e.packetLabel ?? e.label);
   const output = after.map((e) => e.packetLabel ?? e.label);
-  const name = (id: string) => act.stations.find((s) => s.id === id)!.metaphorTitle;
+  const name = (id: string) => act.stations.find((s) => s.id === id)?.metaphorTitle ?? id;
   const title = edge?.label ?? station.metaphorTitle;
   return {
     ...step,

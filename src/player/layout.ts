@@ -135,7 +135,9 @@ export function computeActLayout(
   if (scene) {
     const rank = portrait ? 'y' : 'x';
     const cross = portrait ? 'x' : 'y';
-    const nodes = act.stations.map((st) => ({ id: st.id, node: g.node(st.id) }));
+    const nodes = act.stations
+      .map((st) => ({ id: st.id, node: g.node(st.id) }))
+      .filter(({ node }) => node && Number.isFinite(node.x) && Number.isFinite(node.y));
     const ranks = [...new Set(nodes.map(({ node }) => node[rank]))].sort((a, b) => a - b);
     const counts = new Map<number, number>();
     for (const { node } of nodes) counts.set(node[rank], (counts.get(node[rank]) ?? 0) + 1);
@@ -216,27 +218,29 @@ export function computeActLayout(
     } else if (scene && edge.from !== edge.to) {
       const a = stationMap[edge.from],
         b = stationMap[edge.to];
-      // Anchor scene edges to the visual perimeter of each isometric icon so lines never pass under icons.
-      const aCy = portrait ? a.cy - 10 : a.y + 72;
-      const bCy = portrait ? b.cy - 10 : b.y + 72;
-      const rx = portrait ? 52 : 90;
-      const ry = portrait ? 44 : 62;
-      const isBackEdge = !portrait && a.cx > b.cx + 40;
+      if (a && b) {
+        // Anchor scene edges to the visual perimeter of each isometric icon so lines never pass under icons.
+        const aCy = portrait ? a.cy - 10 : a.y + 72;
+        const bCy = portrait ? b.cy - 10 : b.y + 72;
+        const rx = portrait ? 52 : 90;
+        const ry = portrait ? 44 : 62;
+        const isBackEdge = !portrait && a.cx > b.cx + 40;
 
-      if (isBackEdge) {
-        const belowY = Math.max(...stations.map((s) => s.y + s.height)) + 34;
-        const startPt = { x: a.cx, y: a.y + a.height + 6 };
-        const endPt = { x: b.cx, y: b.y + b.height + 6 };
-        const ctrlA = { x: a.cx - 24, y: belowY };
-        const ctrlB = { x: b.cx + 24, y: belowY };
-        rawPoints.splice(0, rawPoints.length, startPt, ctrlA, ctrlB, endPt);
-      } else {
-        const route = rawPoints.length > 3 ? rawPoints.slice(1, -1) : [];
-        const firstTarget = route[0] ?? { x: b.cx, y: bCy };
-        const lastSource = route[route.length - 1] ?? { x: a.cx, y: aCy };
-        const startPt = clipPointToEllipse(a.cx, aCy, firstTarget.x, firstTarget.y, rx, ry);
-        const endPt = clipPointToEllipse(b.cx, bCy, lastSource.x, lastSource.y, rx, ry);
-        rawPoints.splice(0, rawPoints.length, startPt, ...route, endPt);
+        if (isBackEdge) {
+          const belowY = Math.max(...stations.map((s) => s.y + s.height)) + 34;
+          const startPt = { x: a.cx, y: a.y + a.height + 6 };
+          const endPt = { x: b.cx, y: b.y + b.height + 6 };
+          const ctrlA = { x: a.cx - 24, y: belowY };
+          const ctrlB = { x: b.cx + 24, y: belowY };
+          rawPoints.splice(0, rawPoints.length, startPt, ctrlA, ctrlB, endPt);
+        } else {
+          const route = rawPoints.length > 3 ? rawPoints.slice(1, -1) : [];
+          const firstTarget = route[0] ?? { x: b.cx, y: bCy };
+          const lastSource = route[route.length - 1] ?? { x: a.cx, y: aCy };
+          const startPt = clipPointToEllipse(a.cx, aCy, firstTarget.x, firstTarget.y, rx, ry);
+          const endPt = clipPointToEllipse(b.cx, bCy, lastSource.x, lastSource.y, rx, ry);
+          rawPoints.splice(0, rawPoints.length, startPt, ...route, endPt);
+        }
       }
     }
     for (const pt of rawPoints) {
@@ -249,8 +253,8 @@ export function computeActLayout(
       edge,
       points: rawPoints,
       pathD: buildSmoothPath(rawPoints),
-      labelX: scene ? mid.x : (layoutEdge.x ?? mid.x),
-      labelY: scene ? mid.y : (layoutEdge.y ?? mid.y),
+      labelX: scene ? mid.x : (layoutEdge?.x ?? mid.x),
+      labelY: scene ? mid.y : (layoutEdge?.y ?? mid.y),
     };
     edges.push(positionedEdge);
     edgeMap[edge.id] = positionedEdge;

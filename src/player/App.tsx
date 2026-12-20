@@ -213,7 +213,7 @@ export function TourStage({
         )}
       {animation?.direction ? (
         <Director
-          key={player.currentStep.id}
+          key={player.currentAct.id + ':' + player.currentStep.id}
           animation={animation}
           layout={wide ? { ...animation.direction, camera: 'wide' } : animation.direction}
           time={time}
@@ -254,6 +254,7 @@ export function TourStage({
       )}
       {factory && (
         <Factory
+          key={player.currentAct.id + ':' + factory.id}
           station={factory}
           time={time}
           playing={player.isPlaying}

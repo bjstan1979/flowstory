@@ -33,17 +33,20 @@ export interface ExportVideoResult {
 }
 
 const CHROME_CANDIDATES = [
-  process.env.CHROME_BIN,
   '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-].filter((p): p is string => Boolean(p));
+];
 
 export function findChromeBin(override?: string): string {
-  if (override && existsSync(override)) return override;
+  const explicit = override ?? process.env.CHROME_BIN;
+  if (explicit) {
+    if (existsSync(explicit)) return explicit;
+    throw new Error(`Configured Chrome binary not found at: ${explicit}`);
+  }
   for (const candidate of CHROME_CANDIDATES) {
     if (existsSync(candidate)) return candidate;
   }
@@ -60,7 +63,7 @@ export function chromeLaunchOptions(chromeBin: string): {
 } {
   let noSandbox = process.env.CHROME_NO_SANDBOX === '1';
   if (!noSandbox && process.platform === 'linux') {
-    if (existsSync('/.dockerenv')) {
+    if (existsSync('/.dockerenv') || existsSync('/run/.containerenv')) {
       noSandbox = true;
     } else {
       try {

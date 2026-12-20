@@ -185,6 +185,10 @@ function saved(): Frame | null {
     if (!value) return null;
     const restored = JSON.parse(value);
     if (
+      !restored?.doc?.spec ||
+      !restored.doc.tracks ||
+      typeof restored.doc.tracks !== 'object' ||
+      Array.isArray(restored.doc.tracks) ||
       !validateExplainerSpec(restored.doc.spec).ok ||
       !restored.doc.spec.acts[restored.a]?.steps[restored.s]
     )
@@ -265,7 +269,7 @@ function Studio() {
   }, [a, s, step.id]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (doc === sample && !past.length && !future.length) return;
+    if (doc === sample && !past.length) return;
     if (!validation.ok) {
       setStatus('待修正');
       return;
@@ -379,22 +383,30 @@ function Studio() {
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
   });
-  const clone = (): Project => ({ spec: structuredClone(doc.spec), tracks: { ...doc.tracks } });
+  const clone = (source: Project = doc): Project => ({
+    spec: structuredClone(source.spec),
+    tracks: { ...source.tracks },
+  });
   const edit: Edit = (fn) => {
-    if (current.current !== frame) {
+    const latest = current.current;
+    if (
+      latest.a !== a ||
+      latest.s !== s ||
+      latest.doc.spec.acts[latest.a]?.steps[latest.s]?.id !== step.id
+    ) {
       setNotice(tr('镜头已改变，请重新选择文件。', 'The shot changed. Choose the file again.'));
       return;
     }
-    const next = clone(),
+    const next = clone(latest.doc),
       na = next.spec.acts[a];
     fn(next, na, na.steps[s]);
     commit(
-      { ...frame, doc: next },
+      { ...latest, doc: next },
       document.activeElement?.matches('input:not([type=file]),textarea'),
     );
   };
-  function choose(i: number) {
-    if (tab !== '导演') setTab('动作');
+  function choose(i: number, preserveTab = false) {
+    if (!preserveTab && tab !== '导演') setTab('动作');
     setSelected(i);
     setBeat(i);
     monitor.current?.seek(marks[i]);
@@ -681,7 +693,7 @@ function Studio() {
             a={a}
             s={s}
             beat={beat}
-            onBeat={choose}
+            onBeat={(i) => choose(i, true)}
             onPhase={setBeat}
             selected={selected}
             select={(i) => {

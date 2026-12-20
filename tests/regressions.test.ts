@@ -3,6 +3,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { precheckSpec } from '../src/cli/precheck';
+import { synthesizeSpecAudio } from '../src/cli/tts';
+import { findChromeBin } from '../src/cli/video';
 import { computeActLayout } from '../src/player/layout';
 import { withAutoScenes } from '../src/schema/actions';
 import { validateExplainerSpec } from '../src/schema/explainer';
@@ -245,5 +248,160 @@ describe('CLI argument parsing & storyboard path regressions', () => {
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('rejects prototype command names, option-value --help, invalid validate args, and negative video flags', () => {
+    expect(() =>
+      execFileSync(tsxBin, [cliEntry, 'toString', '--help'], { stdio: 'pipe' }),
+    ).toThrow(/Unknown command/);
+
+    expect(() =>
+      execFileSync(tsxBin, [cliEntry, 'build', 'examples/news-dashboard.json', '-o', '--help'], {
+        stdio: 'pipe',
+      }),
+    ).toThrow(/Missing value for -o/);
+
+    expect(() =>
+      execFileSync(tsxBin, [cliEntry, 'validate', '--bad-flag'], { stdio: 'pipe' }),
+    ).toThrow(/Unknown argument: --bad-flag/);
+
+    expect(() =>
+      execFileSync(
+        tsxBin,
+        [cliEntry, 'validate', 'examples/news-dashboard.json', 'extra.json'],
+        { stdio: 'pipe' },
+      ),
+    ).toThrow(/Unexpected extra argument: extra\.json/);
+
+    expect(() =>
+      execFileSync(
+        tsxBin,
+        [cliEntry, 'video', 'examples/news-dashboard.json', '-o', '/tmp/out.mp4', '--fps', '-1'],
+        { stdio: 'pipe' },
+      ),
+    ).toThrow(/Expected an integer --fps from 8 to 60/);
+
+    expect(() =>
+      execFileSync(
+        tsxBin,
+        [cliEntry, 'agent', '.', 'story.editable.json', '-o', 'story.html'],
+        { stdio: 'pipe' },
+      ),
+    ).toThrow(/请选择新的输出文件名/);
+  });
+});
+
+describe('CLI precheck, TTS, Chrome, and layout resilience regressions', () => {
+  it('validates malformed TypeSafe API responses and preserves deterministic act order in precheckSpec', async () => {
+    const raw = JSON.parse(await fs.readFile('examples/news-dashboard.json', 'utf8'));
+    const validated = validateExplainerSpec(raw);
+    expect(validated.ok).toBe(true);
+    if (!validated.ok) return;
+
+    await expect(
+      precheckSpec(validated.data, {
+        call: async () => ({ model: 'jev-test', answers: {} }),
+      }),
+    ).rejects.toThrow(/malformed/i);
+
+    const spec = structuredClone(validated.data);
+    spec.guide = undefined;
+    spec.acts = [
+      { ...spec.acts[0], id: 'act-first' },
+      { ...spec.acts[0], id: 'act-second' },
+    ];
+    const report = await precheckSpec(spec, {
+      call: async (state) => {
+        const s = state as { act_title?: string };
+        const isFirst = s.act_title === spec.acts[0].title;
+        // Delay first call so second finishes earlier
+        if (isFirst) await new Promise((r) => setTimeout(r, 25));
+        return {
+          model: 'jev-test',
+          answers: {
+            causal_clarity: { type: 'noul' as const, noul: 0.3 },
+            unexplained_jargon: { type: 'noul' as const, noul: 0.1 },
+            clarity_score: {
+              type: 'score' as const,
+              score: 1.8,
+              confidence: 0.9,
+              probabilities: { '2': 0.9 },
+            },
+          },
+        };
+      },
+    });
+    expect(report.acts.map((a) => a.actId)).toEqual(['act-first', 'act-second']);
+    expect(report.findings.map((f) => f.area)).toEqual(['act-first', 'act-second']);
+  });
+
+  it('deduplicates concurrent identical TTS narration jobs', async () => {
+    const raw = JSON.parse(await fs.readFile('examples/news-dashboard.json', 'utf8'));
+    const validated = validateExplainerSpec(raw);
+    expect(validated.ok).toBe(true);
+    if (!validated.ok) return;
+
+    const spec = structuredClone(validated.data);
+    spec.guide = undefined;
+    spec.acts = [spec.acts[0]];
+    spec.acts[0].steps = [
+      { ...spec.acts[0].steps[0], id: 'step-a', narration: 'Same narration text' },
+      { ...spec.acts[0].steps[0], id: 'step-b', narration: 'Same narration text' },
+    ];
+
+    let calls = 0;
+    const { audioMap } = await synthesizeSpecAudio({
+      spec,
+      concurrency: 2,
+      provider: {
+        async synthesizeToBuffer() {
+          calls++;
+          await new Promise((r) => setTimeout(r, 15));
+          return Buffer.from('mp3-bytes');
+        },
+      },
+    });
+    expect(calls).toBe(1);
+    expect(Object.keys(audioMap).length).toBe(2);
+  });
+
+  it('throws when explicit findChromeBin override does not exist', () => {
+    expect(() => findChromeBin('/nonexistent/chrome-binary-12345')).toThrow(
+      /Configured Chrome binary not found/,
+    );
+  });
+
+  it('does not crash computeActLayout or withAutoScenes on dangling edge station references', () => {
+    const act = {
+      id: 'a1',
+      title: 'Act 1',
+      subtitle: 'Sub',
+      summary: 'Sum',
+      stations: [
+        {
+          id: 's1',
+          metaphorTitle: 'Station 1',
+          roleBadge: 'R',
+          icon: 'brain' as const,
+          color: 'blue' as const,
+          summary: 'S',
+          detail: { analogy: 'A', internalSteps: [{ title: 'T', description: 'D' }] },
+        },
+      ],
+      edges: [{ id: 'e1', from: 's1', to: 'missing-station', label: 'next', kind: 'normal' as const }],
+      steps: [{ id: 'st1', narration: 'Hi', focus: { type: 'station' as const, stationId: 's1' } }],
+    };
+
+    const sceneLayout = computeActLayout(act, 'scene');
+    expect(sceneLayout.edges).toHaveLength(1);
+    const diagramLayout = computeActLayout(act, 'diagram');
+    expect(diagramLayout.edges).toHaveLength(1);
+
+    const auto = withAutoScenes({
+      version: '1.0',
+      project: { title: 'Demo', tagline: 'Tag', audience: 'Devs', summary: 'Sum' },
+      acts: [act],
+    });
+    expect(auto.acts[0].steps[0].animation?.beats[2].title).toBe('missing-station');
   });
 });

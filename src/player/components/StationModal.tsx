@@ -20,12 +20,46 @@ export const StationModal: React.FC<StationModalProps> = ({
   onWatch,
 }) => {
   const [showRefs, setShowRefs] = React.useState(false);
+  const modalRef = React.useRef<HTMLElement>(null);
+  const closeBtnRef = React.useRef<HTMLButtonElement>(null);
   const t = useUI();
   const pal = PALETTE[station.color];
   const isInspect = mode === 'inspect';
 
+  React.useEffect(() => {
+    if (!isInspect) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    (closeBtnRef.current ?? modalRef.current)?.focus?.();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !modalRef.current) return;
+      const focusable = Array.from(
+        modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), summary',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocus?.focus?.();
+    };
+  }, [isInspect]);
+
   const card = (
     <aside
+      ref={modalRef}
+      role={isInspect ? 'dialog' : undefined}
+      aria-modal={isInspect ? true : undefined}
       className={`fs-detail-card ${isInspect ? 'is-modal' : 'is-docked'}`}
       aria-label={t.stationModalAria(station.metaphorTitle)}
     >
@@ -48,7 +82,13 @@ export const StationModal: React.FC<StationModalProps> = ({
           </div>
         </div>
         {isInspect && (
-          <button type="button" className="fs-close-btn" onClick={onClose} aria-label={t.closeDetail}>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="fs-close-btn"
+            onClick={onClose}
+            aria-label={t.closeDetail}
+          >
             ✕
           </button>
         )}

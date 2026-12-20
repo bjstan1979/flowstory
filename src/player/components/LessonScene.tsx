@@ -590,7 +590,9 @@ export function LessonScene({
   const lang = useLang();
   const tr = copy(lang);
   const ui = useUI();
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = reduced ? (animation?.stage ? [0.33, 0.64, 0.89] : [0.29, 0.58, 0.88])[phase] : time;
   const panels: Panel[] =
     animation?.visual || animation?.stage
@@ -643,7 +645,7 @@ export function LessonScene({
               {kind === 'sequence' ? animation!.title : tr(LESSONS[kind].title, LESSONS[kind].en)}
               　/　{phase + 1} · 3
             </b>
-            <h2>{panels[phase][1]}</h2>
+            <h2>{panels[phase]?.[1] ?? ''}</h2>
           </div>
           <div className="lesson-stage">
             {panels.map(([title, caption, art], i) => {
@@ -657,7 +659,7 @@ export function LessonScene({
                     }
                     aria-pressed={i === phase}
                     title={
-                      animation ? [caption, ...animation.beats[i].items].join(' · ') : undefined
+                      animation?.beats[i] ? [caption, ...animation.beats[i].items].join(' · ') : undefined
                     }
                     aria-label={ui.locateTo(title)}
                   >

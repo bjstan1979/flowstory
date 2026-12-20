@@ -185,13 +185,60 @@ export function formatPrecheckReport(report: PrecheckReport): string {
   return lines.join('\n');
 }
 
+function requireChoiceAnswer(
+  answers: Record<string, unknown> | undefined,
+  key: string,
+): TypeSafeChoiceAnswer {
+  const raw = answers?.[key] as Partial<TypeSafeChoiceAnswer> | undefined;
+  if (
+    !raw ||
+    typeof raw !== 'object' ||
+    typeof raw.choice !== 'string' ||
+    typeof raw.confidence !== 'number' ||
+    !raw.probabilities ||
+    typeof raw.probabilities !== 'object'
+  ) {
+    throw new Error(`TypeSafe API returned malformed choice answer for "${key}".`);
+  }
+  return raw as TypeSafeChoiceAnswer;
+}
+
+function requireNoulAnswer(
+  answers: Record<string, unknown> | undefined,
+  key: string,
+): number {
+  const raw = answers?.[key] as Partial<TypeSafeNoulAnswer> | undefined;
+  if (!raw || typeof raw !== 'object' || typeof raw.noul !== 'number' || !Number.isFinite(raw.noul)) {
+    throw new Error(`TypeSafe API returned malformed noul answer for "${key}".`);
+  }
+  return raw.noul;
+}
+
+function requireScoreAnswer(
+  answers: Record<string, unknown> | undefined,
+  key: string,
+): number {
+  const raw = answers?.[key] as Partial<TypeSafeScoreAnswer> | undefined;
+  if (
+    !raw ||
+    typeof raw !== 'object' ||
+    typeof raw.score !== 'number' ||
+    !Number.isFinite(raw.score)
+  ) {
+    throw new Error(`TypeSafe API returned malformed score answer for "${key}".`);
+  }
+  return raw.score;
+}
+
 export async function precheckSpec(
   spec: ExplainerSpec,
   options?: { call?: SystemOneCaller },
 ): Promise<PrecheckReport> {
   const t0 = performance.now();
   const call = options?.call ?? createTypeSafeCaller();
-  const findings: PrecheckFinding[] = [];
+  const guideQuizFindings: PrecheckFinding[] = [];
+  const guideTakeawayFindings: PrecheckFinding[] = [];
+  const actFindings: PrecheckFinding[][] = spec.acts.map(() => []);
   let model = '';
   let requests = 0;
   let inputTokens = 0;
@@ -199,6 +246,9 @@ export async function precheckSpec(
 
   const invoke = async (state: unknown, questions: Record<string, TypeSafeQuestion>) => {
     const res = await call(state, questions);
+    if (!res || typeof res !== 'object' || !res.answers || typeof res.answers !== 'object') {
+      throw new Error('TypeSafe API returned an invalid response without an answers object.');
+    }
     requests++;
     if (!model && res.model) model = res.model;
     inputTokens += res.usage?.input_tokens ?? 0;
@@ -257,7 +307,7 @@ export async function precheckSpec(
             },
           },
         );
-        const bc = answers.blind_choice as TypeSafeChoiceAnswer;
+        const bc = requireChoiceAnswer(answers, 'blind_choice');
         const expectedKey = `option_${guide.quiz.correct}`;
         const expectedProb = bc.probabilities[expectedKey] ?? 0;
         const passed = bc.choice === expectedKey && expectedProb >= 0.65;
@@ -269,34 +319,34 @@ export async function precheckSpec(
           passed,
         };
         if (!passed) {
-          findings.push({
+          guideQuizFindings.push({
             severity: 'blocker',
             area: 'guide.quiz',
             message: `Blind reader predicted "${bc.choice}" (expected "${expectedKey}", p=${expectedProb.toFixed(2)}); teach the rule more clearly before the quiz.`,
             score: expectedProb,
           });
         }
-        const giveaway = (answers.wording_gives_away as TypeSafeNoulAnswer).noul;
+        const giveaway = requireNoulAnswer(answers, 'wording_gives_away');
         if (giveaway >= 0.65) {
-          findings.push({
+          guideQuizFindings.push({
             severity: 'warning',
             area: 'guide.quiz.choices',
             message: `Quiz option wording may hint at the answer (p=${giveaway.toFixed(2)}).`,
             score: giveaway,
           });
         }
-        const causal = (answers.causal_rule_clear as TypeSafeNoulAnswer).noul;
+        const causal = requireNoulAnswer(answers, 'causal_rule_clear');
         if (causal < 0.55) {
-          findings.push({
+          guideQuizFindings.push({
             severity: 'blocker',
             area: 'guide.steps',
             message: `Guide steps lack a clear concrete cause-and-effect rule (p=${causal.toFixed(2)}).`,
             score: causal,
           });
         }
-        const jargon = (answers.unexplained_jargon as TypeSafeNoulAnswer).noul;
+        const jargon = requireNoulAnswer(answers, 'unexplained_jargon');
         if (jargon >= 0.6) {
-          findings.push({
+          guideQuizFindings.push({
             severity: 'warning',
             area: 'guide',
             message: `Guide contains unexplained technical jargon for a high-school reader (p=${jargon.toFixed(2)}).`,
@@ -331,18 +381,18 @@ export async function precheckSpec(
             },
           },
         );
-        const ew = (answers.explains_wrong as TypeSafeNoulAnswer).noul;
+        const ew = requireNoulAnswer(answers, 'explains_wrong');
         if (ew < 0.55) {
-          findings.push({
+          guideTakeawayFindings.push({
             severity: 'warning',
             area: 'guide.quiz.explanation',
             message: `Quiz explanation may not clearly explain why the wrong choice fails (p=${ew.toFixed(2)}).`,
             score: ew,
           });
         }
-        const ta = (answers.takeaway_answers_opening as TypeSafeNoulAnswer).noul;
+        const ta = requireNoulAnswer(answers, 'takeaway_answers_opening');
         if (ta < 0.55) {
-          findings.push({
+          guideTakeawayFindings.push({
             severity: 'warning',
             area: 'guide.takeaway',
             message: `Guide takeaway may not directly answer the opening question (p=${ta.toFixed(2)}).`,
@@ -353,8 +403,9 @@ export async function precheckSpec(
     );
   }
 
-  const acts: PrecheckReport['acts'] = [];
-  for (const act of spec.acts) {
+  const acts: PrecheckReport['acts'] = new Array(spec.acts.length);
+  for (let actIndex = 0; actIndex < spec.acts.length; actIndex++) {
+    const act = spec.acts[actIndex];
     tasks.push(
       (async () => {
         const answers = await invoke(
@@ -392,12 +443,12 @@ export async function precheckSpec(
             },
           },
         );
-        const causalClarity = (answers.causal_clarity as TypeSafeNoulAnswer).noul;
-        const unexplainedJargon = (answers.unexplained_jargon as TypeSafeNoulAnswer).noul;
-        const clarityScore = (answers.clarity_score as TypeSafeScoreAnswer).score;
-        acts.push({ actId: act.id, causalClarity, unexplainedJargon, clarityScore });
+        const causalClarity = requireNoulAnswer(answers, 'causal_clarity');
+        const unexplainedJargon = requireNoulAnswer(answers, 'unexplained_jargon');
+        const clarityScore = requireScoreAnswer(answers, 'clarity_score');
+        acts[actIndex] = { actId: act.id, causalClarity, unexplainedJargon, clarityScore };
         if (causalClarity < 0.5) {
-          findings.push({
+          actFindings[actIndex].push({
             severity: 'warning',
             area: act.id,
             message: `Act "${act.id}" narration may lack concrete causal conditions when station names are stripped (p=${causalClarity.toFixed(2)}).`,
@@ -405,7 +456,7 @@ export async function precheckSpec(
           });
         }
         if (unexplainedJargon >= 0.65) {
-          findings.push({
+          actFindings[actIndex].push({
             severity: 'warning',
             area: act.id,
             message: `Act "${act.id}" may contain unexplained jargon or empty metaphors (p=${unexplainedJargon.toFixed(2)}).`,
@@ -417,6 +468,12 @@ export async function precheckSpec(
   }
 
   await Promise.all(tasks);
+
+  const findings: PrecheckFinding[] = [
+    ...guideQuizFindings,
+    ...guideTakeawayFindings,
+    ...actFindings.flat(),
+  ];
 
   return {
     model,

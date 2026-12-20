@@ -171,7 +171,9 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const shot = scene ? currentStep.scene : undefined;
   const entry = shot === 'pack_html';
   const single = shot && !entry && shot !== 'open_html';
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const arrange = scene && shot === 'arrange' && !reduced && stepProgress > 0 && stepProgress < 0.65;
   const routing = scene && shot === 'routes' && stepProgress > 0 && stepProgress < 0.99;
   const branch = stepProgress < 0.4 ? 'normal' : stepProgress < 0.71 ? 'fallback' : 'async';
@@ -257,7 +259,11 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       dx: manualOffset.dx,
       dy: manualOffset.dy,
     };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if pointer capture is unavailable
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -298,6 +304,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onLostPointerCapture={handlePointerUp}
       onWheel={(e) => zoom(e.deltaY > 0 ? 0.92 : 1.08)}
     >
       {mode === 'portrait' && activeEdgeId && packetLabel && (

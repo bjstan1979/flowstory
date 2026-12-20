@@ -141,9 +141,9 @@ export function Inspector({
       await new OfflineAudioContext(1, 1, 16000).decodeAudioData(data);
       const reader = new FileReader();
       reader.onload = () =>
-        edit((d) => {
+        edit((d, _a, latestStep) => {
           d.tracks[key] = {
-            text: step.narration,
+            text: latestStep.narration,
             audio: 'data:audio/mpeg;base64,' + String(reader.result).split(',')[1],
           };
         });
@@ -435,8 +435,8 @@ export function Inspector({
               {anim.stage ? (
                 <p>
                   {tr(
-                    '自定义舞台按 0–1000 连续时间轴播放，请直接修改各段标题与说明，或在「导演」中调整关键帧顺序。',
-                    'Custom stages follow a continuous 0–1000 timeline. Edit each part’s title and caption directly, or reorder keyframes in Director.',
+                    '自定义舞台按 0–1000 连续时间轴播放，请直接修改各段标题与说明，或在「导演」中编辑舞台 JSON 调整关键帧。',
+                    'Custom stages follow a continuous 0–1000 timeline. Edit each part’s title and caption directly, or edit the Stage JSON in Director.',
                   )}
                 </p>
               ) : (
@@ -862,7 +862,7 @@ export function Inspector({
                   return (
                     <div className="stage-edit" key={i}>
                       <span className="thumb">
-                        <StationArt station={targets[index].st} />
+                        {targets[index] && <StationArt station={targets[index].st} />}
                       </span>
                       <label className="field">
                         <span>{tr('插图与跳转站点', 'Illustrations and linked stations')}</span>

@@ -72,13 +72,10 @@ export function Overview({
     }),
   );
   const stages = overview
-    ? overview.stages.map((stage) => {
+    ? overview.stages.flatMap((stage) => {
         const actIndex = acts.findIndex((a) => a.id === stage.actId);
-        return {
-          ...stage,
-          actIndex,
-          station: acts[actIndex].stations.find((st) => st.id === stage.stationId)!,
-        };
+        const station = actIndex >= 0 ? acts[actIndex].stations.find((st) => st.id === stage.stationId) : undefined;
+        return station ? [{ ...stage, actIndex, station }] : [];
       })
     : acts.map((act, actIndex) => ({
         title: shortTitle(act.title),

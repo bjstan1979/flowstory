@@ -142,7 +142,9 @@ export function Tracks({
           className="rail"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            seek(Math.round((1000 * (e.clientX - r.left)) / r.width));
+            if (r.width <= 0) return;
+            const raw = Math.round((1000 * (e.clientX - r.left)) / r.width);
+            seek(Math.max(0, Math.min(1000, raw)));
           }}
         >
           <i style={{ left: at / 10 + '%' }} />

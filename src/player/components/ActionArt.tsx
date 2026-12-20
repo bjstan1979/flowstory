@@ -215,7 +215,7 @@ export function ActionArt({ beat, progress: p }: { beat: Beat; progress: number 
               </g>
             ))}
             <Arrow x="77" y="-82" size="53" strokeWidth={3} color={color} />
-            {card(items[current], -17, -74 + (read ? 1 - pct(current) : pct(current)) * 30, 163)}
+            {card(items[current] ?? '', -17, -74 + (read ? 1 - pct(current) : pct(current)) * 30, 163)}
           </>
         );
       }
@@ -245,7 +245,7 @@ export function ActionArt({ beat, progress: p }: { beat: Beat; progress: number 
             <g transform={`rotate(${360 * p})`}>
               <RefreshCw x="-90" y="-90" size="180" color={color} strokeWidth={1.6} />
             </g>
-            <Label text={items[current]} width={120} />
+            <Label text={items[current] ?? ''} width={120} />
           </>
         );
     }

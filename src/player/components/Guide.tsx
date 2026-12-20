@@ -92,7 +92,13 @@ export function Guide({
   const step = steps[index];
   const route = steps.map((s) => {
     const act = spec.acts.findIndex((a) => a.id === s.actId);
-    return { act, station: spec.acts[act].stations.find((st) => st.id === s.stationId)! };
+    const fallbackStation = spec.acts[0].stations[0];
+    return {
+      act: act >= 0 ? act : 0,
+      station:
+        (act >= 0 ? spec.acts[act].stations.find((st) => st.id === s.stationId) : undefined) ??
+        fallbackStation,
+    };
   });
   return (
     <section className="walk">

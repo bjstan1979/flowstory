@@ -2,7 +2,13 @@ import { validationCopy } from '../shared/validationCopy';
 import { useLang } from '../shared/i18n';
 import { copy } from '../shared/language';
 import { useEffect, useState } from 'react';
-import { lessonProgress, ACCENT_COLORS, StageSchema, type Stage } from '../schema/stage';
+import {
+  lessonProgress,
+  sampleObject,
+  ACCENT_COLORS,
+  StageSchema,
+  type Stage,
+} from '../schema/stage';
 
 export function StageEditor({
   stage,
@@ -22,10 +28,15 @@ export function StageEditor({
   useEffect(() => {
     setDraft(undefined);
     setError(null);
+    const nextIndex = index < stage.objects.length ? index : 0;
+    if (nextIndex !== index) select(nextIndex);
+    const nextObj = stage.objects[nextIndex];
+    if (frame >= (nextObj?.keys?.length ?? 0)) setFrame(-1);
   }, [stage]);
   const object = stage.objects[index] ?? stage.objects[0];
   const key = object.keys?.[frame];
   const current = key ?? object;
+  const sampled = key ? sampleObject(object, key.at) : object;
   function patch(data: Partial<Pick<typeof object, 'label' | 'color' | 'x' | 'y'>>) {
     const next = structuredClone(stage);
     const obj = next.objects[stage.objects.indexOf(object)];
@@ -179,7 +190,7 @@ export function StageEditor({
             type="range"
             min="0"
             max={axis === 'x' ? 600 : 336}
-            value={current[axis] ?? object[axis]}
+            value={Math.round(current[axis] ?? sampled[axis])}
             onChange={(e) => patch({ [axis]: +e.target.value })}
           />
         </label>

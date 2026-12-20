@@ -47,10 +47,14 @@ export function Mechanism({ act, station, focus, animation, phase, t, onSeek }: 
   const lang = useLang();
   const { accent, tint, badgeText } = PALETTE[station.color];
   const { visual, beats } = animation;
+  const stationIds = new Set(act.stations.map((s) => s.id));
   const incoming = act.edges.filter(
-    (e) => e.to === station.id && (focus.type !== 'edge' || focus.edgeId === e.id),
+    (e) =>
+      e.to === station.id &&
+      stationIds.has(e.from) &&
+      (focus.type !== 'edge' || focus.edgeId === e.id),
   );
-  const outgoing = act.edges.filter((e) => e.from === station.id);
+  const outgoing = act.edges.filter((e) => e.from === station.id && stationIds.has(e.to));
   const lookup = (id: string) => act.stations.find((s) => s.id === id)!;
   const p = clamp((t - 0.1) / 0.77);
   const q = clamp((p - 0.29) * 2.1);

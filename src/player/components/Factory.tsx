@@ -93,7 +93,7 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const [portrait, setPortrait] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
-  const phase = phases.filter(([t]) => time >= t).length - 1;
+  const phase = Math.max(0, phases.filter(([t]) => time >= t).length - 1);
   const cx = portrait ? 260 : 540,
     cy = portrait ? 312 : 230;
   const outX = portrait ? 260 : 894,
@@ -111,7 +111,9 @@ export function Factory({ time, station, xray, onMap, onInspect, onPause, playin
   }, []);
   useLayoutEffect(() => {
     const el = root.current!;
-    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reduced.current =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } });
       timeline.current = tl;

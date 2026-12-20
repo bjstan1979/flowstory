@@ -5,9 +5,16 @@ if [[ ! -f "$root/src/cli/index.ts" && -f "$root/dist/cli.js" ]]; then
   exec node "$root/dist/cli.js" "$@"
 fi
 if [[ ! -x "$root/node_modules/.bin/tsx" ]]; then
-  npm --prefix "$root" ci
+  npm --prefix "$root" ci >&2
 fi
-if [[ ${1:-} == agent || ${1:-} == build || ${1:-} == video ]]; then
+wants_help=0
+for arg in "$@"; do
+  if [[ "$arg" == "-h" || "$arg" == "--help" ]]; then
+    wants_help=1
+    break
+  fi
+done
+if [[ "$wants_help" -eq 0 && ( ${1:-} == agent || ${1:-} == build || ${1:-} == video ) ]]; then
   npm --prefix "$root" run build:player >&2
 fi
 exec "$root/node_modules/.bin/tsx" "$root/src/cli/index.ts" "$@"

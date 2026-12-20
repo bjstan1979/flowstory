@@ -90,11 +90,14 @@ function Activity({ action, t }: { action: Action; t: number }) {
 function arc(a: Point, b: Point, t: number) {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 130 * t * (1 - t) };
 }
+const prefersReducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function camera(d: Direction, t: number) {
   const [a, b, c] = d.actors;
   const focus = t < 0.5 ? arc(a, b, ease((t - 0.23) / 0.22)) : arc(b, c, ease((t - 0.54) / 0.22));
   const strength =
-    d.camera === 'wide' || matchMedia('(prefers-reduced-motion: reduce)').matches
+    d.camera === 'wide' || prefersReducedMotion()
       ? 0
       : d.camera === 'push'
         ? ease(t)
@@ -160,26 +163,38 @@ export function Director({
   const active = time < 0.34 ? 0 : time < 0.65 ? 1 : 2;
   const beat = animation.beats[active];
   function point(e: PointerEvent) {
-    return new DOMPoint(e.clientX, e.clientY).matrixTransform(
-      group.current!.getScreenCTM()!.inverse(),
-    );
+    const ctm = group.current?.getScreenCTM();
+    if (!ctm) return null;
+    return new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
   }
   function start(e: PointerEvent<SVGGElement>, i: number) {
     if (!onMove || e.button !== 0 || drag.current) return;
+    const p = point(e);
+    if (!p) return;
     onPause();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const { x, y } = point(e);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if pointer capture is unavailable
+    }
     drag.current = {
       index: i,
       pointer: e.pointerId,
-      origin: { x, y },
-      offset: { x: x - positions[i].x, y: y - positions[i].y },
+      origin: { x: p.x, y: p.y },
+      offset: { x: p.x - positions[i].x, y: p.y - positions[i].y },
     };
   }
   function move(e: PointerEvent, finish = false) {
     const state = drag.current;
     if (!state || state.pointer !== e.pointerId) return;
     const p = point(e);
+    if (!p) {
+      if (finish) {
+        drag.current = null;
+        setTemp(undefined);
+      }
+      return;
+    }
     const shifted = Math.hypot(p.x - state.origin.x, p.y - state.origin.y) > 4;
     const pos = {
       x: Math.round(clamp(p.x - state.offset.x, 105, 795)),
@@ -195,7 +210,7 @@ export function Director({
   }
   const pathId = uid + 'grid';
   const fade =
-    onMove || matchMedia('(prefers-reduced-motion: reduce)').matches
+    onMove || prefersReducedMotion()
       ? 1
       : ease(time / 0.08) * ease((1 - time) / 0.08);
   return (
@@ -313,7 +328,7 @@ export function Director({
                     <Activity
                       action={beat.action}
                       t={
-                        matchMedia('(prefers-reduced-motion: reduce)').matches
+                        prefersReducedMotion()
                           ? 1
                           : clamp((time - [0.05, 0.34, 0.65][i]) / 0.28)
                       }

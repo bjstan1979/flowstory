@@ -187,6 +187,30 @@ async function generateStory(files: Parameters<typeof directorPrompt>[0], lang: 
   );
 }
 
+const VALUE_FLAGS = new Set([
+  '-o',
+  '--output',
+  '--voice',
+  '--lang',
+  '--width',
+  '--height',
+  '--fps',
+  '--act',
+]);
+
+function hasHelpFlag(rest: string[]): boolean {
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (arg === '-h' || arg === '--help') return true;
+    if (VALUE_FLAGS.has(arg)) {
+      const next = rest[i + 1];
+      if (!next || (next.startsWith('-') && !/^-\d/.test(next))) return false;
+      i++;
+    }
+  }
+  return false;
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -196,7 +220,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (command in COMMAND_HELP && args.slice(1).some((a) => a === '-h' || a === '--help')) {
+  if (Object.hasOwn(COMMAND_HELP, command) && hasHelpFlag(args.slice(1))) {
     console.log(COMMAND_HELP[command]);
     return;
   }
@@ -255,6 +279,9 @@ async function main(): Promise<void> {
       throw Error(
         'Usage: flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]',
       );
+    const editable = outputPath.slice(0, -5) + '.editable.json';
+    if (path.resolve(editable) === path.resolve(inputPath))
+      throw Error('请选择新的输出文件名，以免覆盖输入剧本');
     const spec = await loadAndValidateSpec(inputPath);
     const report = await audit(spec, root);
     if (runPrecheck) {
@@ -273,9 +300,6 @@ async function main(): Promise<void> {
         );
       }
     }
-    const editable = outputPath.slice(0, -5) + '.editable.json';
-    if (path.resolve(editable) === path.resolve(inputPath))
-      throw Error('请选择新的输出文件名，以免覆盖输入剧本');
     const result = await compileExplainer({
       inputPath,
       outputPath,
@@ -373,10 +397,19 @@ async function main(): Promise<void> {
   }
 
   if (command === 'validate') {
-    const inputPath = args[1];
-    if (!inputPath) {
+    const rest = args.slice(1);
+    const positional: string[] = [];
+    for (const arg of rest) {
+      if (arg.startsWith('-')) throw new Error(`Unknown argument: ${arg}`);
+      positional.push(arg);
+    }
+    if (positional.length === 0) {
       throw new Error('Missing <input.json> path for validate command.');
     }
+    if (positional.length > 1) {
+      throw new Error(`Unexpected extra argument: ${positional[1]}`);
+    }
+    const [inputPath] = positional;
     const spec = await loadAndValidateSpec(inputPath);
     const totalSteps = spec.acts.reduce((sum, a) => sum + a.steps.length, 0);
     const totalStations = spec.acts.reduce((sum, a) => sum + a.stations.length, 0);
@@ -425,9 +458,12 @@ async function main(): Promise<void> {
 
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
+      const next = rest[i + 1];
+      if ((arg === '-o' || arg === '--output') && (!next || next.startsWith('-')))
+        throw Error('Missing value for ' + arg);
       if (
-        ['-o', '--output', '--width', '--height', '--fps', '--act'].includes(arg) &&
-        (!rest[i + 1] || rest[i + 1].startsWith('-'))
+        ['--width', '--height', '--fps', '--act'].includes(arg) &&
+        (!next || (next.startsWith('-') && !/^-\d/.test(next)))
       )
         throw Error('Missing value for ' + arg);
       if (arg === '-o' || arg === '--output') outputPath = rest[++i];
