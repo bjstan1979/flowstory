@@ -1,7 +1,7 @@
 import { validationCopy } from '../shared/validationCopy';
 import { useLang } from '../shared/i18n';
 import { copy } from '../shared/language';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   lessonProgress,
   sampleObject,
@@ -24,8 +24,13 @@ export function StageEditor({
   const [index, select] = useState(0);
   const [frame, setFrame] = useState(-1);
   const [draft, setDraft] = useState<string>();
+  const [stale, setStale] = useState(false);
+  const baseStage = useRef<Stage | null>(null);
   const [error, setError] = useState<{ path: string; message: string } | null>(null);
   useEffect(() => {
+    if (draft !== undefined && baseStage.current && stage !== baseStage.current) {
+      setStale(true);
+    }
     const nextIndex = index < stage.objects.length ? index : 0;
     if (nextIndex !== index) select(nextIndex);
     const nextObj = stage.objects[nextIndex];
@@ -57,6 +62,14 @@ export function StageEditor({
             }}
           />
         </label>
+        {stale && (
+          <p role="status">
+            {tr(
+              '舞台已在外部更改（撤销/重做）。点击「应用舞台」将覆盖当前状态，或点击「取消」放弃草稿。',
+              'Stage changed externally (Undo/Redo). Apply will overwrite it, or Cancel to discard this draft.',
+            )}
+          </p>
+        )}
         {error && (
           <p role="alert">
             {error.path ? error.path + ' · ' : ''}
@@ -79,6 +92,8 @@ export function StageEditor({
                 return;
               }
               update(result.data);
+              baseStage.current = null;
+              setStale(false);
               select(0);
               setFrame(-1);
               setDraft(undefined);
@@ -92,6 +107,8 @@ export function StageEditor({
         <button
           className="wide"
           onClick={() => {
+            baseStage.current = null;
+            setStale(false);
             setDraft(undefined);
             setError(null);
           }}
@@ -193,7 +210,14 @@ export function StageEditor({
           />
         </label>
       ))}
-      <button className="wide" onClick={() => setDraft(JSON.stringify(stage, null, 2))}>
+      <button
+        className="wide"
+        onClick={() => {
+          baseStage.current = stage;
+          setStale(false);
+          setDraft(JSON.stringify(stage, null, 2));
+        }}
+      >
         {tr('编辑舞台 JSON', 'Edit stage JSON')}
       </button>
       <p>

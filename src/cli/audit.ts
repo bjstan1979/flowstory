@@ -193,7 +193,7 @@ export async function audit(spec: ExplainerSpec, project: string) {
         const source = read.get(relative)!;
         let excerpt = source;
         if (ref.lines) {
-          const range = /^L?(\d+)(?:-L?(\d+))?$/.exec(ref.lines);
+          const range = /^L?(\d+)(?:[-–]L?(\d+))?$/.exec(ref.lines.trim());
           const lines = source.trimEnd().split('\n');
           const first = Number(range?.[1]),
             last = Number(range?.[2] ?? first);
