@@ -26,8 +26,6 @@ export function StageEditor({
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<{ path: string; message: string } | null>(null);
   useEffect(() => {
-    setDraft(undefined);
-    setError(null);
     const nextIndex = index < stage.objects.length ? index : 0;
     if (nextIndex !== index) select(nextIndex);
     const nextObj = stage.objects[nextIndex];

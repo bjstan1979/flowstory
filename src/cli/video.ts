@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import type { ExplainerBundle } from '../schema/explainer';
-import { compileExplainer, DEFAULT_TEMPLATE_PATH } from './compiler';
+import { compileExplainer, DEFAULT_TEMPLATE_PATH, loadAndValidateSpec } from './compiler';
 
 const execFileAsync = promisify(execFile);
 
@@ -201,6 +201,13 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
   try {
     let htmlPath = path.resolve(options.inputPath);
     if (htmlPath.toLowerCase().endsWith('.json')) {
+      const spec = await loadAndValidateSpec(options.inputPath);
+      if (
+        options.actIndex !== undefined &&
+        (options.actIndex < 0 || options.actIndex >= spec.acts.length)
+      ) {
+        throw new Error(`Act index ${options.actIndex} out of range (0..${spec.acts.length - 1}).`);
+      }
       htmlPath = path.join(tmpDir, 'story.html');
       await compileExplainer({
         inputPath: options.inputPath,
