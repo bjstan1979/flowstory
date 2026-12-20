@@ -432,32 +432,41 @@ export function Inspector({
                   onChange={(v) => edit((_, a, s) => (s.animation!.beats[beat].items = lines(v)))}
                 />
               )}
-              <div className="swap">
-                {[-1, 1].map((delta) => (
-                  <button
-                    key={delta}
-                    disabled={!anim.beats[beat + delta]}
-                    onClick={() => {
-                      edit((_, a, s) => {
-                        const actors = s.animation!.direction?.actors;
-                        if (actors)
-                          [actors[beat], actors[beat + delta]] = [
-                            actors[beat + delta],
-                            actors[beat],
-                          ];
-                        const beats = s.animation!.beats;
-                        [beats[beat], beats[beat + delta]] = [beats[beat + delta], beats[beat]];
-                      });
-                      choose(beat + delta);
-                    }}
-                  >
-                    <ArrowLeftRight size={15} />
-                    {delta < 0
-                      ? tr('向前交换', 'Swap with previous')
-                      : tr('向后交换', 'Swap with next')}
-                  </button>
-                ))}
-              </div>
+              {anim.stage ? (
+                <p>
+                  {tr(
+                    '自定义舞台按 0–1000 连续时间轴播放，请直接修改各段标题与说明，或在「导演」中调整关键帧顺序。',
+                    'Custom stages follow a continuous 0–1000 timeline. Edit each part’s title and caption directly, or reorder keyframes in Director.',
+                  )}
+                </p>
+              ) : (
+                <div className="swap">
+                  {[-1, 1].map((delta) => (
+                    <button
+                      key={delta}
+                      disabled={!anim.beats[beat + delta]}
+                      onClick={() => {
+                        edit((_, a, s) => {
+                          const actors = s.animation!.direction?.actors;
+                          if (actors)
+                            [actors[beat], actors[beat + delta]] = [
+                              actors[beat + delta],
+                              actors[beat],
+                            ];
+                          const beats = s.animation!.beats;
+                          [beats[beat], beats[beat + delta]] = [beats[beat + delta], beats[beat]];
+                        });
+                        choose(beat + delta);
+                      }}
+                    >
+                      <ArrowLeftRight size={15} />
+                      {delta < 0
+                        ? tr('向前交换', 'Swap with previous')
+                        : tr('向后交换', 'Swap with next')}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <>
