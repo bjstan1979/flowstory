@@ -736,7 +736,7 @@ export function Inspector({
               onChange={(v) => edit((d) => (d.spec.project.summary = v))}
             />
             {guide && (
-              <details>
+              <details open>
                 <summary>{tr('看个例子', 'Walkthrough')}</summary>
                 <Field
                   label={tr('开场问题', 'Opening question')}
