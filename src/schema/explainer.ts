@@ -54,7 +54,7 @@ export const InternalStepSchema = z.object({
 export const StationDetailSchema = z.object({
   analogy: z.string().min(1),
   internalSteps: z.array(InternalStepSchema).min(1),
-  keyTakeaway: z.string().min(1).optional(),
+  keyTakeaway: z.string().trim().min(1).optional(),
 });
 
 export const StationSchema = z.object({
@@ -74,7 +74,7 @@ export const EdgeSchema = z.object({
   from: z.string().min(1),
   to: z.string().min(1),
   label: z.string().trim().min(1),
-  packetLabel: z.string().min(1).optional(),
+  packetLabel: z.string().trim().min(1).optional(),
   kind: z.enum(['normal', 'fallback', 'async']).default('normal'),
   sourceRefs: z.array(SourceRefSchema).optional(),
 });

@@ -269,7 +269,17 @@ function Studio() {
   }, [a, s, step.id]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (doc === sample && !past.length) return;
+    if (doc === sample && !past.length) {
+      if (future.length) {
+        try {
+          localStorage.removeItem(storageKey);
+        } catch {
+          // ignore
+        }
+        setStatus('示例项目');
+      }
+      return;
+    }
     if (!validation.ok) {
       setStatus('待修正');
       return;

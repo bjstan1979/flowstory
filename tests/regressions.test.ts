@@ -148,6 +148,21 @@ describe('schema validation regressions', () => {
     bad.acts[0].stations[0].metaphorTitle = '   ';
     expect(validateExplainerSpec(bad).ok).toBe(false);
 
+    const badTakeaway = baseSpec();
+    (badTakeaway.acts[0].stations[0].detail as { keyTakeaway?: string }).keyTakeaway = '   ';
+    expect(validateExplainerSpec(badTakeaway).ok).toBe(false);
+
+    const badPacket = baseSpec();
+    badPacket.acts[0].edges.push({
+      id: 'e1',
+      from: 's1',
+      to: 's1',
+      label: 'Loop',
+      packetLabel: '   ',
+      kind: 'normal',
+    } as never);
+    expect(validateExplainerSpec(badPacket).ok).toBe(false);
+
     const good = validateExplainerSpec(baseSpec());
     expect(good.ok).toBe(true);
     if (good.ok) {

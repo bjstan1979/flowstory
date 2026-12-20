@@ -220,7 +220,7 @@ export function useTourPlayer(
         if (cancelled) return;
         const currentAnchor = timerAnchorRef.current ?? anchor;
         const duration = baseDuration / rateRef.current;
-        const value = currentAnchor.from + (now - currentAnchor.origin) / duration;
+        const value = currentAnchor.from + Math.max(0, now - currentAnchor.origin) / duration;
         if (value >= 1) advance();
         else {
           render(value);
@@ -289,8 +289,13 @@ export function useTourPlayer(
       ) {
         return;
       }
+      if (e.code === 'Escape') {
+        setInspectedStationId(null);
+        return;
+      }
+      if (inspectedStationId !== null) return;
       if (e.code === 'Space') {
-        if (target?.closest('button, a[href], [role="button"]')) return;
+        if (target?.closest('button, a[href], [role="button"], summary')) return;
         e.preventDefault();
         togglePlay();
       } else if (e.code === 'ArrowRight') {
@@ -299,8 +304,6 @@ export function useTourPlayer(
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
         prevStep();
-      } else if (e.code === 'Escape') {
-        setInspectedStationId(null);
       } else if (e.key === 'x' || e.key === 'X') {
         toggleXray();
       }
@@ -308,7 +311,7 @@ export function useTourPlayer(
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hasStarted, editing, nextStep, prevStep, togglePlay, toggleXray]);
+  }, [hasStarted, editing, inspectedStationId, nextStep, prevStep, togglePlay, toggleXray]);
 
   return {
     actIndex,

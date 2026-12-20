@@ -134,9 +134,11 @@ export async function captureReview(file: string, report: Audit) {
   const { spec } = parseBundleFromHtml(html);
   const dir = await fs.mkdtemp(file.slice(0, -5) + '.review-');
   const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch(chromeLaunchOptions(findChromeBin()));
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  let completed = false;
   const hashes: Record<string, string> = {};
   try {
+    browser = await chromium.launch(chromeLaunchOptions(findChromeBin()));
     for (const [device, viewport] of Object.entries(screens)) {
       const page = await browser.newPage({ viewport, offline: true });
       page.setDefaultTimeout(6000);
@@ -214,16 +216,18 @@ export async function captureReview(file: string, report: Audit) {
       if (errors.length) throw Error(errors.join('\n'));
       await page.close();
     }
+    await fs.writeFile(
+      path.join(dir, 'screens.json'),
+      JSON.stringify({ htmlSha256: digest(html), hashes }, null, 2),
+    );
+    const output = path.join(dir, 'review.json');
+    await fs.writeFile(output, JSON.stringify(reviewTemplate(html, spec, report), null, 2));
+    completed = true;
+    return output;
   } finally {
-    await browser.close();
+    await browser?.close().catch(() => {});
+    if (!completed) await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
-  await fs.writeFile(
-    path.join(dir, 'screens.json'),
-    JSON.stringify({ htmlSha256: digest(html), hashes }, null, 2),
-  );
-  const output = path.join(dir, 'review.json');
-  await fs.writeFile(output, JSON.stringify(reviewTemplate(html, spec, report), null, 2));
-  return output;
 }
 
 export async function checkReview(root: string, file: string, feedback: string) {
