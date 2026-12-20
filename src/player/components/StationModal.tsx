@@ -113,6 +113,28 @@ export const StationModal: React.FC<StationModalProps> = ({
                     {ref.lines ? ` (L${ref.lines})` : ''}
                   </code>
                   {ref.note && <p>{ref.note}</p>}
+                  {ref.excerpt ? (
+                    <>
+                      <p>
+                        {t.sourceRevision}: <code>{ref.excerpt.revision}</code>
+                      </p>
+                      <pre
+                        className="fs-source-excerpt"
+                        tabIndex={0}
+                        aria-label={t.sourceExcerpt(ref.file)}
+                      >
+                        <code>{ref.excerpt.code}</code>
+                      </pre>
+                      {ref.excerpt.attribution && (
+                        <details className="fs-source-attribution">
+                          <summary>{t.sourceAttribution}</summary>
+                          <p>{ref.excerpt.attribution}</p>
+                        </details>
+                      )}
+                    </>
+                  ) : (
+                    <p className="fs-source-reference-only">{t.sourceReferenceOnly}</p>
+                  )}
                 </li>
               ))}
             </ul>

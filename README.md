@@ -56,6 +56,8 @@ npm run build:studio
 
 Open `dist/tour.html` to watch or `dist/FlowStory-Studio.html` to edit. Both work offline.
 
+Source references normally show a file, symbol and line range. Authors can explicitly add a short offline excerpt with `sourceRefs[].excerpt` (`revision`, `code`, optional `attribution`). Use an exact revision and line range, include any third-party notices, and only include code you are allowed to distribute. FlowStory does not read source files automatically for this field.
+
 ## Languages and audio
 
 - The player and Studio support English and Simplified Chinese, including advanced panels and built-in animations. Toggle the interface or open with `?lang=en` or `?lang=zh`. Story text, custom stage labels, recordings and source code keep their original language.

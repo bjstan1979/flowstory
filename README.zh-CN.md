@@ -56,6 +56,8 @@ npm run build:studio
 
 双击 `dist/tour.html` 播放，或打开 `dist/FlowStory-Studio.html` 编辑。两者都能离线使用。
 
+源码引用通常显示文件、符号和行号。作者也可以在 `sourceRefs[].excerpt` 中显式附上少量源码（`revision`、`code`，以及可选的 `attribution`），供读者离线核对。请使用准确的版本和行号，附上必要的第三方署名和许可，只放有权分发的代码。FlowStory 不会为此字段自动读入项目源码。
+
 ## 语言与声音
 
 - 播放器和 Studio 提供简体中文和英文界面，覆盖高级面板与内置动画。可以直接切换，也可在网址末尾加 `?lang=zh` 或 `?lang=en`。剧本文字、自定义舞台标签、录音和源码保留原文。

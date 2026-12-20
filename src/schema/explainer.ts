@@ -33,6 +33,17 @@ export const SourceRefSchema = z.object({
   symbol: z.string().min(1).optional(),
   lines: z.string().min(1).optional(),
   note: z.string().min(1).optional(),
+  // Explicitly authored only; never read arbitrary repository files into an export.
+  excerpt: z
+    .object({
+      revision: z.string().trim().min(1).max(120),
+      code: z
+        .string()
+        .max(6000)
+        .refine((value) => value.trim().length > 0, 'Excerpt must contain code'),
+      attribution: z.string().min(1).max(4000).optional(),
+    })
+    .optional(),
 });
 
 export const InternalStepSchema = z.object({

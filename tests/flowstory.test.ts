@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { compileExplainer, escapeJsonForHtml, loadAndValidateSpec } from '../src/cli/compiler';
 import { computeActLayout } from '../src/player/layout';
-import { validateExplainerSpec } from '../src/schema/explainer';
+import { SourceRefSchema, validateExplainerSpec } from '../src/schema/explainer';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -18,6 +18,21 @@ describe('FlowStory Schema & Validator', () => {
     expect(spec.version).toBe('1.0');
     expect(spec.acts.length).toBe(2);
     expect(spec.acts[0].stations.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('keeps explicitly authored source excerpts, and accepts older reference-only stories', async () => {
+    const ref = { file: 'example.ts', lines: '2-3' };
+    expect(SourceRefSchema.parse(ref)).toEqual(ref);
+    expect(SourceRefSchema.safeParse({ ...ref, excerpt: { revision: 'v1', code: '  ' } }).success).toBe(false);
+    expect(SourceRefSchema.safeParse({ ...ref, excerpt: { revision: '', code: 'return 1;' } }).success).toBe(false);
+    expect(SourceRefSchema.safeParse({ ...ref, excerpt: { revision: 'v1', code: 'x'.repeat(6001) } }).success).toBe(false);
+    const demo = await loadAndValidateSpec(path.join(ROOT, 'examples/nanogpt.json'));
+    const excerpt = demo.acts
+      .flatMap((act) => act.stations)
+      .find((station) => station.id === 'creativity_dial')?.sourceRefs?.[0].excerpt;
+    expect(excerpt?.code).toContain('F.softmax');
+    expect(excerpt?.code).toContain('torch.multinomial');
+    expect(excerpt?.revision).toMatch(/^[0-9a-f]{40}$/);
   });
 
   it('rejects dangling edge targets, invalid step focus, duplicate IDs, and empty acts', async () => {

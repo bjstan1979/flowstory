@@ -1584,3 +1584,31 @@ body,
     padding-bottom: 6px;
   }
 }
+
+.fs-source-excerpt {
+  margin: 8px 0 4px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #141924;
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fs-source-excerpt code {
+  word-break: normal;
+}
+
+.fs-source-attribution {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.fs-source-attribution p {
+  white-space: pre-wrap;
+}
+
+.fs-source-reference-only {
+  color: #cbd5e1;
+}

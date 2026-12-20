@@ -27,6 +27,7 @@ const messages: [string, string][] = [
     '请将 pack_html 站点特写与从该站出发的 open_html 连线配对',
     'Pair a pack_html zoom_station with an open_html edge from that station.',
   ],
+  ['源码摘录不能为空', 'Excerpt must contain code'],
 ];
 export function validationCopy(message: string, lang: Lang) {
   for (const [zh, en] of messages) {
