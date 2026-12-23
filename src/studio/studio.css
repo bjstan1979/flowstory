@@ -729,3 +729,10 @@ dialog [role='alert'] {
     display: none;
   }
 }
+.field-hint {
+  display: block;
+  margin: -4px 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #596b80;
+}

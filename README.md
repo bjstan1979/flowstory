@@ -30,6 +30,38 @@ Existing tools for explaining software structure are made for engineers, and non
 
 Choose **Walkthrough** for one example, **Overview** for the illustrated map or **Full Architecture** for all stations and connections in the story. During playback, press **X** to see file paths, symbols and line ranges where supplied. [See the source view](./docs/media/orca-xray.png).
 
+## Break down a whole project with one command
+
+```bash
+node dist/cli.js analyze /path/to/project -o dist/tour.html --lang en
+```
+
+No script and no model needed. The command reads source files on your computer, never runs or uploads them, and writes three files.
+
+| File | Contents |
+| --- | --- |
+| `tour.html` | An offline tour: the modules, a walk inward from the entry point, then the best connected modules. |
+| `tour.story.json` | The story, ready to edit in Studio. |
+| `tour.report.md` | Modules, evidence for each link, files with the widest reach, import cycles and points to check by hand. |
+
+Existing outputs are not overwritten unless you pass `--force`. The CLI skips files over 1 MB and reads up to 6,000 files or 32 MB total. Review the generated files before sharing: they can include paths, identifiers and short descriptions from project files.
+
+It reads JS, TS, Vue, Svelte, Python, Go, Rust, Java, Kotlin, C, C++ and Ruby. For C#, PHP and Swift it only counts files and names. In Studio, choose **Open → Break down a whole project**.
+
+Arrows are references in the code, from the user to what it uses. **They are not execution order.** Module types are guessed from folder names. Reflection, injection and network calls do not appear. Use the result to learn the structure and as a first draft. To explain one concrete event, edit the story or hand it to an agent.
+
+## Present it
+
+| Action | Key | What it does |
+| --- | --- | --- |
+| Presentation mode | F | Full screen with picture and captions only. Waits after each shot. Press A to play on. Clickers work. |
+| Speaker view | S | A second window with narration, notes, sources, the next shot and a timer. It also controls playback. Move it to your own screen, then press F in the presentation for full screen. |
+| Laser pointer, black screen | L, B | While presenting. |
+| Outline and search | O or / | Find shots, stations, narration or source files. |
+| All shortcuts | ? | |
+
+In **Full Architecture**, pick a station on the map to see what feeds it and what it reaches. The **⋯** menu prints a handout, which you can save as PDF, and copies a link to the current shot. Write speaker notes in Studio under **Shot**. Notes are saved in exported files, so leave out secrets.
+
 ## Make your own
 
 **In a browser.** [Open Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=en), choose **Open**, then load a demo, a story JSON or an exported HTML. Edit a shot, adjust keyframes in **Director**, preview and export. Import HTML to keep embedded audio. Changing narration switches that shot to captions until you restore the text or replace its audio. [Editor guide](./STUDIO.md) · [Animation examples](./ANIMATIONS.md)
@@ -70,13 +102,14 @@ Run `node dist/cli.js --help` for all commands.
 
 | Command after `node dist/cli.js` | Result |
 | --- | --- |
+| `analyze . -o dist/tour.html` | Break down a whole project, as above. |
 | `storyboard --lang en src/shared/html.ts -o dist/draft.json` | Local draft for up to five top-level JS/TS functions. Review inferred roles and execution order. |
 | `direct --lang en src/shared/html.ts -o dist/plan.json` | Sends the selected source to the Chat Completions endpoint in `FLOWSTORY_CHAT_URL`. Set `FLOWSTORY_MODEL` and optionally `FLOWSTORY_API_KEY`. |
 | `animate examples/orca.json -o dist/animated.json` | Fill in missing scenes while keeping authored animations. |
-| `video dist/tour.html -o dist/tour.mp4 --act 0` | Render the first act. Omit `--act` for the full tour. HTML input reuses embedded tracks. |
+| `video dist/tour.html -o dist/tour.mp4 --act 0` | Render the first act. Omit `--act` for the full tour. HTML input reuses embedded tracks. Add `--clean` to leave out the player controls. |
 
 Both drafting commands default to Chinese. Choose a new output path. MP4 rendering requires Chrome or Chromium, FFmpeg with libx264 and ffprobe. Set `CHROME_BIN` for a custom browser path.
 
 ## Development
 
-Run `npm run typecheck` and `npm test`. After building Studio, run `python3 tests/i18n_browser.py` with Python Playwright and Chrome to check both languages offline. [Contributing](./CONTRIBUTING.md) · [MIT license](./LICENSE)
+Run `npm run typecheck` and `npm test`. After building Studio, run `python3 tests/i18n_browser.py` with Python Playwright and Chrome to check both languages offline. Then build the CLI and run `python3 tests/present_browser.py` for the breakdown and presentation. [Contributing](./CONTRIBUTING.md) · [MIT license](./LICENSE)

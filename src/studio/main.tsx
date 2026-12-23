@@ -5,7 +5,9 @@ import { directorPrompt } from '../shared/director';
 import { LangContext, UI, type Lang } from '../shared/i18n';
 import { keyAt } from '../schema/motion';
 import { storyboard } from '../shared/storyboard';
-import { FileCode2 } from 'lucide-react';
+import { analyzeProject, IGNORED_DIR, isAnalyzable, PROJECT_INPUT_LIMITS } from '../shared/analyze';
+import { breakdownReport, breakdownStory } from '../shared/breakdown';
+import { FileCode2, FolderTree } from 'lucide-react';
 import { direct } from '../schema/direction';
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -242,11 +244,15 @@ function Studio() {
   }, [en]);
   const [modal, setModal] = useState<'open' | 'preview' | 'export' | null>(null);
   const [notice, setNotice] = useState('');
+  // Offered until another project is opened.
+  const [report, setReport] = useState<string | null>(null);
   const [status, setStatus] = useState(doc === sample ? '示例项目' : '本地草稿');
   const [past, setPast] = useState<Frame[]>([]),
     [future, setFuture] = useState<Frame[]>([]);
   const promptInput = useRef<HTMLInputElement>(null);
   const source = useRef<HTMLInputElement>(null);
+  const folder = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null),
     monitor = useRef<Monitor>(null);
   const lastEdit = useRef<{ field: Element | null; time: number } | null>(null);
@@ -340,6 +346,7 @@ function Studio() {
     setFrame(next);
   }
   function change(next: Project) {
+    setReport(null);
     const f = initial(next);
     commit(f);
     open(f);
@@ -484,6 +491,42 @@ function Studio() {
       );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : tr('无法解析源码', 'Could not parse the source.'));
+    }
+  }
+  async function fromFolder(files: File[]) {
+    const root = files[0]?.webkitRelativePath.split('/')[0] || 'project';
+    const { maxFileBytes, maxFiles, maxTotalBytes } = PROJECT_INPUT_LIMITS;
+    const picked = files
+      .map((file) => ({ file, name: file.webkitRelativePath.split('/').slice(1).join('/') || file.name }))
+      .filter(({ file, name }) => isAnalyzable(name) && !IGNORED_DIR.test(name) && file.size <= maxFileBytes);
+    setBusy(true);
+    try {
+      if (picked.length > maxFiles || picked.reduce((sum, { file }) => sum + file.size, 0) > maxTotalBytes)
+        throw Error(
+          tr(
+            '文件超过 6000 个或总大小超过 32 MB，请选择子目录，或使用命令行 analyze（超出限额的文件会跳过）。',
+            'More than 6000 files or 32 MB. Choose a subfolder or use the analyze command, which skips files over the limits.',
+          ),
+        );
+      const sources = await Promise.all(
+        picked.map(async ({ file, name }) => ({ name, source: await file.text() })),
+      );
+      // Let the busy label paint before the parser takes over the thread.
+      await new Promise((done) => setTimeout(done, 30));
+      const analysis = analyzeProject(sources, root);
+      const spec = breakdownStory(analysis, studioLang);
+      change({ spec, tracks: {} });
+      setReport(breakdownReport(analysis, studioLang));
+      setNotice(
+        tr(
+          `已拆解为 ${analysis.modules.length} 个模块、${spec.acts.length} 幕。拆解报告可在「导出」下载。`,
+          `Found ${analysis.modules.length} modules and made ${spec.acts.length} acts. The report is under Export.`,
+        ),
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : tr('无法拆解这个文件夹', 'Could not break down this folder.'));
+    } finally {
+      setBusy(false);
     }
   }
   async function load(file: File) {
@@ -759,6 +802,16 @@ function Studio() {
           }}
         />
         <input
+          type="file"
+          ref={folder}
+          hidden
+          {...{ webkitdirectory: '' }}
+          onChange={(e) => {
+            if (e.target.files?.length) void fromFolder([...e.target.files]);
+            e.target.value = '';
+          }}
+        />
+        <input
           hidden
           ref={promptInput}
           type="file"
@@ -831,6 +884,18 @@ function Studio() {
                 {en ? 'Fill in missing animations' : '自动编排当前剧本'}
                 <small>{en ? 'Keep all existing animations.' : '只补齐未指定动画的镜头'}</small>
               </button>
+              <button disabled={busy} onClick={() => folder.current?.click()}>
+                <FolderTree />
+                {busy
+                  ? tr('正在拆解…', 'Breaking it down…')
+                  : tr('拆解整个项目', 'Break down a whole project')}
+                <small>
+                  {tr(
+                    '选择项目文件夹，自动得到模块、引用关系和分幕讲解。文件只在本机解析。',
+                    'Choose a project folder to get modules, links and a guided tour. Files stay on this computer.',
+                  )}
+                </small>
+              </button>
               <button onClick={() => source.current?.click()}>
                 <FileCode2 />
                 {en ? 'Storyboard from source' : '从源码生成分镜'}
@@ -891,6 +956,25 @@ function Studio() {
                   {en
                     ? 'Save text and structure for the CLI to rebuild and narrate.'
                     : '仅保存结构和文字，供 CLI 编译和重新配音'}
+                </small>
+              </button>
+            </div>
+          )}
+          {modal === 'export' && report && (
+            <div className="options">
+              <button
+                onClick={() => {
+                  download(filename + tr('-拆解报告.md', '-breakdown.md'), report, 'text/markdown');
+                  setModal(null);
+                }}
+              >
+                <FileCode2 />
+                {tr('拆解报告 Markdown', 'Breakdown report')}
+                <small>
+                  {tr(
+                    '模块、引用出处、影响面和待核对事项。内容对应刚拆解时的源码。',
+                    'Modules, evidence, reach and open questions, as of the breakdown.',
+                  )}
                 </small>
               </button>
             </div>

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ChevronLeft,
   Layers,
-  Play,
   BookOpen,
   CheckCircle2,
   Lightbulb,
@@ -14,63 +13,6 @@ import { StationArt } from './StationArt';
 import './guide.css';
 
 type Props = { spec: ExplainerSpec; inspect: (a: number, id: string) => void; start: () => void };
-export function Structure({ spec, inspect, start }: Props) {
-  const t = useUI();
-  const [active, setActive] = useState(0);
-  const act = spec.acts[active];
-  const byId = new Map(act.stations.map((st) => [st.id, st.metaphorTitle]));
-  return (
-    <section className="atlas">
-      <div className="atlas-head">
-        <h2>{t.fullStructure}</h2>
-        <button className="begin" onClick={start}>
-          <Play size={16} />
-          {t.playFullTour}
-        </button>
-      </div>
-      {spec.acts.length > 1 && (
-        <div className="atlas-tabs">
-          {spec.acts.map((a, i) => (
-            <button key={a.id} aria-pressed={i === active} onClick={() => setActive(i)}>
-              {a.title}
-            </button>
-          ))}
-        </div>
-      )}
-      <p>{act.summary}</p>
-      <div className="atlas-info">
-        {t.atlasStats(act.stations.length, act.edges.length, act.steps.length)}
-      </div>
-      <div className="atlas-grid">
-        {act.stations.map((st) => (
-          <article key={st.id}>
-            <button onClick={() => inspect(active, st.id)}>
-              <StationArt station={st} />
-              <strong>{st.metaphorTitle}</strong>
-              <BookOpen size={17} />
-            </button>
-            <p>{st.summary}</p>
-            {act.edges
-              .filter((e) => e.from === st.id)
-              .map((e) => (
-                <button
-                  key={e.id}
-                  className="branch"
-                  data-kind={e.kind}
-                  onClick={() => inspect(active, e.to)}
-                >
-                  {e.kind === 'fallback' ? t.branchFallback : e.kind === 'async' ? t.branchAsync : ''}
-                  {e.label}
-                  <ArrowRight size={15} />
-                  {byId.get(e.to)}
-                </button>
-              ))}
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 export function Guide({
   spec,
   inspect,

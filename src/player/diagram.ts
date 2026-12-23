@@ -46,6 +46,11 @@ export function classifyDiagramNodes(
 
   act.stations.forEach((station, idx) => {
     const order = idx + 1;
+    // Start, branch and output describe a process. They would mislead on a dependency graph.
+    if (act.relation === 'dependency') {
+      result[station.id] = { kind: 'process', tag: '', width: 248, height: 118, order };
+      return;
+    }
     const incoming = inDeg.get(station.id) ?? 0;
     const outgoing = targets.get(station.id)?.size ?? 0;
     if (!incoming && !outgoing) {

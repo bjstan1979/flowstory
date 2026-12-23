@@ -18,6 +18,8 @@ export interface TourPlayerState {
   goHome: () => void;
   seek: (progress: number) => void;
   playScene: (act: number, step: number, muted: boolean) => void;
+  /** Jump to any shot, keeping the current play state unless told otherwise. */
+  open: (act: number, step: number, play?: boolean) => void;
   replayStep: (act: number, step: number) => void;
   returnToMap: () => void;
   togglePlay: () => void;
@@ -40,6 +42,8 @@ export function getFallbackStepDurationMs(narration: string): number {
 export function useTourPlayer(
   bundle: ExplainerBundle,
   shot?: { act: number; step: number; progress: number },
+  /** Presenting: stop at the end of each shot and wait for the speaker. */
+  hold = false,
 ): TourPlayerState {
   const { spec, audioMap } = bundle;
   const acts = spec.acts;
@@ -81,7 +85,7 @@ export function useTourPlayer(
 
   const advance = useCallback(
     (manual = false) => {
-      if (editing || (!manual && preview && currentStep.scene !== 'pack_html')) {
+      if (editing || (!manual && (hold || preview) && currentStep.scene !== 'pack_html')) {
         setIsPlaying(false);
         seek(1);
       } else {
@@ -96,7 +100,7 @@ export function useTourPlayer(
         }
       }
     },
-    [actIndex, acts.length, currentAct, currentStep, move, preview, seek, stepIndex, editing],
+    [actIndex, acts.length, currentAct, currentStep, move, preview, hold, seek, stepIndex, editing],
   );
 
   const startTour = (muted = false, act = 0, stationId?: string) => {
@@ -115,6 +119,12 @@ export function useTourPlayer(
   const replayStep = (act: number, step: number) => {
     move(act, step);
     setIsPlaying(true);
+  };
+  const open = (act: number, step: number, play?: boolean) => {
+    setPreview(false);
+    setHasStarted(true);
+    move(act, step);
+    if (play !== undefined) setIsPlaying(play);
   };
   const goHome = () => {
     setIsPlaying(false);
@@ -144,24 +154,32 @@ export function useTourPlayer(
   };
   const prevStep = useCallback(() => {
     if (currentStep.scene !== 'open_html') setPreview(false);
+    if (hold) setIsPlaying(true);
     if (stepIndex > 0) move(actIndex, stepIndex - 1);
     else if (actIndex > 0) move(actIndex - 1, acts[actIndex - 1].steps.length - 1);
     else seek(0);
-  }, [acts, actIndex, stepIndex, move, seek, currentStep.scene]);
+  }, [acts, actIndex, stepIndex, move, seek, currentStep.scene, hold]);
   const nextStep = useCallback(() => {
     setInspectedStationId(null);
+    // A clicker press should reveal the next shot in motion. advance() stops again at the very end.
+    if (hold) setIsPlaying(true);
     advance(true);
-  }, [advance]);
+  }, [advance, hold]);
   const togglePlay = useCallback(() => {
     setInspectedStationId(null);
     if (!isPlaying && position.current >= 1) {
+      const last = actIndex === acts.length - 1 && stepIndex === currentAct.steps.length - 1;
+      if (hold && !last) {
+        nextStep();
+        return;
+      }
       if (editing) seek(0);
       else if (preview) move(actIndex, currentStep.scene === 'open_html' ? stepIndex - 1 : stepIndex);
-      else if (actIndex === acts.length - 1 && stepIndex === currentAct.steps.length - 1) move(0, 0);
+      else if (last && !hold) move(0, 0);
       else seek(0);
     }
     setIsPlaying(!isPlaying);
-  }, [isPlaying, preview, currentStep, actIndex, stepIndex, acts, currentAct, move, seek, editing]);
+  }, [isPlaying, preview, currentStep, actIndex, stepIndex, acts, currentAct, move, seek, editing, hold, nextStep]);
   const resume = useCallback(() => {
     setInspectedStationId(null);
     if (position.current >= 1) {
@@ -279,7 +297,8 @@ export function useTourPlayer(
   useEffect(() => {
     if (!hasStarted || editing) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -298,10 +317,10 @@ export function useTourPlayer(
         if (target?.closest('button, a[href], [role="button"], summary')) return;
         e.preventDefault();
         togglePlay();
-      } else if (e.code === 'ArrowRight') {
+      } else if (e.code === 'ArrowRight' || e.code === 'PageDown') {
         e.preventDefault();
         nextStep();
-      } else if (e.code === 'ArrowLeft') {
+      } else if (e.code === 'ArrowLeft' || e.code === 'PageUp') {
         e.preventDefault();
         prevStep();
       } else if (e.key === 'x' || e.key === 'X') {
@@ -318,6 +337,7 @@ export function useTourPlayer(
     stepIndex,
     seek,
     playScene,
+    open,
     replayStep,
     returnToMap,
     isPlaying,

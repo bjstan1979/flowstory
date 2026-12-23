@@ -30,6 +30,38 @@
 
 点「看个例子」跟一次具体任务，点「首页概览」看图，点「完整结构」查看剧本里的全部站点和连线。播放时按 **X** 打开[技术透视](./docs/media/orca-xray.png)，查看剧本记录的文件、符号和行号。
 
+## 一条命令拆解整个项目
+
+```bash
+node dist/cli.js analyze /path/to/project -o dist/tour.html
+```
+
+不需要剧本，也不调用模型。命令在本机读取源码，不执行、不上传，生成三个文件。
+
+| 文件 | 内容 |
+| --- | --- |
+| `tour.html` | 可离线播放的分幕讲解。先看由哪些模块组成，再从入口往里走，然后进入联系最多的几个模块。 |
+| `tour.story.json` | 可在 Studio 继续修改的剧本。 |
+| `tour.report.md` | 模块、引用出处、改动影响最大的文件、循环引用和需要人工核对的事项。 |
+
+任何同名输出都不会覆盖，除非加 `--force`。命令行跳过超过 1 MB 的文件，最多读取 6000 个文件、合计 32 MB。生成物可能包含项目中的路径、标识符和简短说明，分享前请先检查。
+
+支持 JS、TS、Vue、Svelte、Python、Go、Rust、Java、Kotlin、C、C++ 和 Ruby。C#、PHP、Swift 只统计文件和名称。加 `--lang en` 生成英文版。也可以在 Studio 点「打开 → 拆解整个项目」选择文件夹。
+
+箭头表示代码里的引用，从使用者指向被使用者，**不代表执行顺序**。模块类型按目录名推断。反射、依赖注入和网络调用不会出现在图里。它适合摸清结构和准备底稿，要讲清一件具体的事，请接着修改剧本或交给 Agent。
+
+## 当众讲解
+
+| 操作 | 快捷键 | 说明 |
+| --- | --- | --- |
+| 演示模式 | F | 全屏，只留画面和字幕。每镜播完停下等你，按 A 改为自动连播。支持翻页笔。 |
+| 讲者视图 | S | 在另一个窗口显示旁白、备注、源码出处、下一镜和计时，并能控制播放。打开后把它移到自己的屏幕，回到演示窗口按 F 恢复全屏。 |
+| 激光笔、黑屏 | L、B | 仅在演示时可用。 |
+| 目录与检索 | O 或 / | 按镜头、站点、旁白或源码文件名查找。 |
+| 快捷键一览 | ? | |
+
+「完整结构」里的关系图可以点选站点，查看上下游和牵连范围。右上角「⋯」可以打印讲义（在打印窗口另存为 PDF），或复制直达当前镜头的链接。备注在 Studio 的「镜头」里填写，会随导出文件保存，请勿写入机密。
+
 ## 制作自己的讲解
 
 **在浏览器里编辑。** 进入 [Studio](https://bjstan1979.github.io/flowstory/demos/studio.html?lang=zh)，点「打开」，载入示例、剧本 JSON 或导出的 HTML。选中镜头，在「导演」中调整关键帧，预览后导出。导入 HTML 能保留内嵌音轨。修改旁白后，该镜头切换为字幕，恢复原文或替换音轨即可恢复配音。[编辑器指南](./STUDIO.md) · [动画示例](./ANIMATIONS.md)
@@ -70,13 +102,14 @@ npm run build:studio
 
 | 接在 `node dist/cli.js` 后的命令 | 用途 |
 | --- | --- |
+| `analyze . -o dist/tour.html` | 拆解整个项目，见上文。 |
 | `storyboard --lang zh src/shared/html.ts -o dist/draft.json` | 本地提取最多五个 JS/TS 顶层函数生成草稿。需复核推测的职责和执行顺序。 |
 | `direct --lang zh src/shared/html.ts -o dist/plan.json` | 将所选源码发给 `FLOWSTORY_CHAT_URL` 指定的 Chat Completions 接口。设置 `FLOWSTORY_MODEL`，按需设置 `FLOWSTORY_API_KEY`。 |
 | `animate examples/orca.json -o dist/animated.json` | 补齐缺失的场景，保留已有动画。 |
-| `video dist/tour.html -o dist/tour.mp4 --act 0` | 导出第一幕。去掉 `--act` 导出全部。HTML 输入复用内嵌音轨。 |
+| `video dist/tour.html -o dist/tour.mp4 --act 0` | 导出第一幕。去掉 `--act` 导出全部。HTML 输入复用内嵌音轨。加 `--clean` 只录画面和字幕，不带控制栏。 |
 
 两种生成草稿的命令默认使用中文，输出请选择新路径。MP4 导出需要 Chrome 或 Chromium、支持 libx264 的 FFmpeg 和 ffprobe。可用 `CHROME_BIN` 指定浏览器位置。
 
 ## 开发与验证
 
-运行 `npm run typecheck` 和 `npm test`。构建 Studio 后，使用 Python Playwright 和 Chrome 运行 `python3 tests/i18n_browser.py` 做双语离线回归测试。[参与开发](./CONTRIBUTING.md) · [MIT 许可](./LICENSE)
+运行 `npm run typecheck` 和 `npm test`。构建 Studio 后，使用 Python Playwright 和 Chrome 运行 `python3 tests/i18n_browser.py` 做双语离线回归测试，再构建 CLI 后运行 `python3 tests/present_browser.py` 检查拆解和演示。[参与开发](./CONTRIBUTING.md) · [MIT 许可](./LICENSE)

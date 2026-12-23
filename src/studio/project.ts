@@ -10,7 +10,6 @@ import {
   type ActSpec,
   type TourStepSpec,
 } from '../schema/explainer';
-import { LESSONS } from '../schema/lessons';
 import { sequenceFor, type Action } from '../schema/actions';
 
 export function actionNames(lang: Lang): Record<Action, string> {
@@ -34,17 +33,7 @@ export interface Project {
   tracks: Record<string, { text: string; audio: string }>;
 }
 export type Selection = { a: number; s: number };
-export function title(step: TourStepSpec, lang: Lang = 'zh') {
-  const tr = copy(lang);
-  const k = step.scene;
-  if (!k) return step.highlightNote || step.packetText || step.narration.slice(0, 14);
-  if (k === 'sequence') return step.animation?.title || tr('未命名动画', 'Untitled animation');
-  if (k === 'arrange') return tr('全景排版', 'Map layout');
-  if (k === 'routes') return tr('通道切换', 'Route switch');
-  if (k === 'pack_html') return tr('打包厂 · 封装', 'Packer · Package');
-  if (k === 'open_html') return tr('打包厂 · 输出', 'Packer · Export');
-  return tr(LESSONS[k].title, LESSONS[k].en);
-}
+export { stepTitle as title } from '../shared/steps';
 
 export function checked(input: unknown, lang: Lang = 'zh') {
   const tr = copy(lang);

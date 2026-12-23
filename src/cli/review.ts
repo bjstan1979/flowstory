@@ -166,6 +166,8 @@ export async function captureReview(file: string, report: Audit) {
       await page.locator('.answers button').nth(spec.guide!.quiz.correct).click();
       await shot('answer');
       await page.locator('.walk-tabs button').nth(2).click();
+      // The cards show every station's text at once, which is what the reviewer has to read.
+      await page.locator('.atlas-view button').nth(1).click();
       for (const [i] of spec.acts.entries()) {
         if (spec.acts.length > 1) await page.locator('.atlas-tabs button').nth(i).click();
         await shot('act-' + (i + 1) + '-structure');

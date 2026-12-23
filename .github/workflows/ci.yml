@@ -38,6 +38,9 @@ jobs:
       - name: Check reader review workflow
         run: CHROME_BIN="$(command -v google-chrome)" python3 tests/reader_browser.py
 
+      - name: Check breakdown, presentation and Studio folder import
+        run: CHROME_BIN="$(command -v google-chrome)" "$RUNNER_TEMP/browser-tests/bin/python" tests/present_browser.py
+
       - name: Run unit tests
         run: npm test
 

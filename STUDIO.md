@@ -44,6 +44,18 @@ CLI 可直接调用 Chat Completions 兼容接口。环境变量 FLOWSTORY_CHAT_
 npm run flowstory -- direct src/cli/compiler.ts src/cli/tts.ts src/shared/html.ts src/player/hooks/useTourPlayer.ts -o dist/ai-story.json
 ```
 
+## 拆解整个项目
+
+点「打开 → 拆解整个项目」，选择项目文件夹。文件只在本机解析。完成后得到按模块、入口和重点目录分好的几幕，每镜附带讲者备注。拆解报告在「导出」里下载，打开别的作品后不再提供，请及时保存。
+
+浏览器不读取 .gitignore，会跳过 node_modules、dist 等常见目录和超过 1 MB 的文件，最多 6000 个、合计 32 MB。更大的项目请选择子目录，或用命令行 `analyze` 跳过超出限额的文件。
+
+箭头表示代码引用，不代表执行顺序。模块类型按目录名推断，请核对后再用于正式讲解。
+
+## 讲者备注
+
+在「镜头」里填写「讲者备注」。它只在讲者视图显示，不配音，也不进入打印讲义。备注会随 HTML 和 JSON 一起导出，拿到文件的人可以读到，请勿写入机密。
+
 ## 从源码生成
 
 先导出正在编辑的作品。点「打开 → 从源码生成分镜」，或拖入 JS、TS、JSX、TSX、MJS、CJS 文件。浏览器每批最多 2 MB，解析在本地进行，不运行上传的代码。每个文件优先选一个函数，再补到最多五个镜头。支持顶层函数声明和直接赋给变量的函数，包括箭头函数。

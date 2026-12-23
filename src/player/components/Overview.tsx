@@ -2,11 +2,21 @@ import { copy } from '../../shared/language';
 import { guideKey } from '../../shared/narration';
 import { useLang, useUI } from '../../shared/i18n';
 import { GuideVoice } from './GuideVoice';
-import { Guide, Structure } from './Guide';
+import { Guide } from './Guide';
+import { Structure } from './Structure';
 import './lesson.css';
 import { LESSONS } from '../../schema/lessons';
-import { useRef, useState } from 'react';
-import { ArrowUpRight, ChevronRight, Layers, Play, Volume2, VolumeX } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Layers,
+  ListTree,
+  Play,
+  Presentation,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { ExplainerSpec } from '../../schema/explainer';
 import { StationArt } from './StationArt';
 import { PALETTE } from '../theme';
@@ -24,6 +34,10 @@ interface Props {
   muted: boolean;
   onSample: (act: number, step: number, muted: boolean) => void;
   onStart: (muted: boolean, actIndex?: number, stationId?: string) => void;
+  onPresent: (muted: boolean) => void;
+  outlineOpen: boolean;
+  onOutline: () => void;
+  menu: ReactNode;
 }
 
 const shortTitle = (title: string) => title.replace(/^(?:第\d+幕|Act\s*\d+)[：:\-·]\s*/i, '');
@@ -41,6 +55,10 @@ export function Overview({
   muted,
   onSample,
   onStart,
+  onPresent,
+  outlineOpen,
+  onOutline,
+  menu,
 }: Props) {
   const t = useUI();
   const lang = useLang();
@@ -125,6 +143,16 @@ export function Overview({
         ) : (
           <span className="ov-volume">{t.subtitleNarration}</span>
         )}
+        <button
+          className="fs-outline-btn"
+          aria-pressed={outlineOpen}
+          title={t.outlineTitle}
+          onClick={onOutline}
+        >
+          <ListTree size={16} />
+          {t.outline}
+        </button>
+        {menu}
       </header>
       {page === 'guide' && spec.guide ? (
         <Guide
@@ -136,7 +164,7 @@ export function Overview({
           complete={() => setPage('atlas')}
         />
       ) : page === 'atlas' ? (
-        <Structure {...content} />
+        <Structure {...content} watch={(a, i) => onSample(a, i, silent)} />
       ) : (
         <div className="ov-body">
           <section className="ov-intro">
@@ -170,6 +198,14 @@ export function Overview({
               <button className="fs-primary-cta" onClick={() => onStart(silent)}>
                 <Play fill="currentColor" size={17} />
                 {t.startFullTour}
+              </button>
+              <button
+                className="fs-present-cta"
+                onClick={() => onPresent(silent)}
+                title={t.presentTitle}
+              >
+                <Presentation size={17} />
+                {t.startPresent}
               </button>
               {!!samples.length && (
                 <button className="fs-scene-cta" onClick={() => library.current?.showModal()}>

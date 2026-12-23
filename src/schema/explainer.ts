@@ -163,6 +163,8 @@ export const TourStepSchema = z.object({
   animation: AnimationSchema.optional(),
   packetText: z.string().min(1).optional(),
   highlightNote: z.string().min(1).optional(),
+  // Speaker notes. Shown only in the speaker window, but stored in the exported file like any text.
+  notes: z.string().max(4000).optional(),
 });
 
 export const ActSchema = z.object({
@@ -170,6 +172,8 @@ export const ActSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().min(1),
   summary: z.string().min(1),
+  // 'dependency' arrows point from the user to what it uses, instead of along a process.
+  relation: z.enum(['flow', 'dependency']).optional(),
   lanes: z.array(LaneSchema).optional(),
   stations: z.array(StationSchema).min(1),
   edges: z.array(EdgeSchema),

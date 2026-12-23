@@ -14,8 +14,25 @@ import {
   precheckSpec,
 } from './precheck';
 import { exportVideo } from './video';
+import { analyzeCommand } from './analyze';
 
 const COMMAND_HELP: Record<string, string> = {
+  analyze: `Usage:
+  flowstory analyze <project-root> -o <output.html> [--lang en|zh] [--force]
+
+Break a whole project down without a script or a model. Writes three files:
+  <output>.html         Interactive breakdown that works offline
+  <output>.story.json   Editable story for Studio, the agent command or video
+  <output>.report.md    Modules, links, wide-reach files, cycles and open questions
+
+Reads JS, TS, Vue, Svelte, Python, Go, Rust, Java, Kotlin, C, C++ and Ruby.
+Analysis runs locally. Project code is never executed or uploaded.
+
+Options:
+  -o, --output <path>   Output HTML path
+  --lang <en|zh>        Story language (default: zh)
+  --force               Replace existing HTML, story and report files
+  -h, --help            Show help`,
   agent: `Usage:
   flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]
 
@@ -71,7 +88,7 @@ Options:
   --voice <name>        edge-tts voice (e.g. en-US-AriaNeural, zh-CN-XiaoxiaoNeural)
   -h, --help            Show help`,
   video: `Usage:
-  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio]
+  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio] [--clean]
 
 Options:
   -o, --output <path>   Output MP4 path (default: dist/<name>.mp4)
@@ -80,6 +97,7 @@ Options:
   --height <n>          Video height in pixels (default: 720)
   --act <index>         Export only a single 0-based act to video
   --no-audio            Export silent video
+  --clean               Record picture and captions only, without the player controls
   -h, --help            Show help`,
 };
 
@@ -87,6 +105,7 @@ function printUsage(): void {
   console.log(`FlowStory CLI — Turn complex codebases into interactive stories & videos
 
 Usage:
+  flowstory analyze <project-root> -o <output.html> [--lang en|zh] [--force]
   flowstory agent <project-root> <story.json> -o <output.html> [--audio] [--capture] [--no-precheck]
   flowstory precheck <story.json> [--json]
   flowstory review <project-root> <output.html> <review.json>
@@ -95,11 +114,11 @@ Usage:
   flowstory validate <input.json>
   flowstory animate <input.json> -o <animated.json>
   flowstory build <input.json> [-o <output.html>] [--auto-scenes] [--no-audio] [--voice <voiceName>]
-  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio]
+  flowstory video <input.html|input.json> [-o <output.mp4>] [--fps 24] [--width 1280] [--height 720] [--act <0-based>] [--no-audio] [--clean]
 
 Options:
   -o, --output <path>   Output path (default: dist/<name>.html or dist/<name>.mp4)
-  --lang <en|zh>        Story language for storyboard and direct (default: zh)
+  --lang <en|zh>        Story language for analyze, storyboard and direct (default: zh)
   --auto-scenes         Auto-populate animations for steps without custom scenes
   --capture             Capture desktop/mobile review evidence in Chrome
   --no-precheck         Skip default TypeSafe Jev semantic precheck in agent mode
@@ -110,6 +129,7 @@ Options:
   --width <n>           Video width in pixels (default: 1280)
   --height <n>          Video height in pixels (default: 720)
   --act <index>         Export only a single 0-based act to video
+  --clean               Export video without the player controls
   -h, --help            Show help
 `);
 }
@@ -225,6 +245,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === 'analyze') {
+    await analyzeCommand(args.slice(1));
+    return;
+  }
   if (command === 'review') {
     if (args.length !== 4)
       throw Error('Usage: flowstory review <project-root> <output.html> <review.json>');
@@ -455,6 +479,7 @@ async function main(): Promise<void> {
     let height: number | undefined;
     let actIndex: number | undefined;
     let noAudio = false;
+    let clean = false;
 
     for (let i = 0; i < rest.length; i++) {
       const arg = rest[i];
@@ -472,6 +497,7 @@ async function main(): Promise<void> {
       else if (arg === '--height') height = Number(rest[++i]);
       else if (arg === '--act') actIndex = Number(rest[++i]);
       else if (arg === '--no-audio') noAudio = true;
+      else if (arg === '--clean') clean = true;
       else if (!arg.startsWith('-') && !inputPath) inputPath = arg;
       else throw new Error(`Unknown argument for video: ${arg}`);
     }
@@ -491,6 +517,7 @@ async function main(): Promise<void> {
       height,
       actIndex,
       noAudio,
+      clean,
     });
     const sizeMb = (res.bytes / (1024 * 1024)).toFixed(2);
     console.log(

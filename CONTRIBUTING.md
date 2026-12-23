@@ -11,7 +11,7 @@ Thank you for your interest in contributing to FlowStory! Whether you want to su
 2. **Localization & Accessibility**
    - Help localize Player UI and Studio UI strings (`en`, `zh`, `ja`, etc.).
 3. **Pure-Node TTS & Multi-Language Storyboarding**
-   - Add zero-Python TTS providers or expand `storyboard` AST extraction beyond JS/TS (Python, Go, Rust).
+   - Add zero-Python TTS providers or teach `analyze` to follow links in more languages (C#, PHP, Swift).
 4. **Bug Fixes & Visual Polish**
    - Improve responsive layouts, custom SVG stage primitives, or Studio editing workflows.
 

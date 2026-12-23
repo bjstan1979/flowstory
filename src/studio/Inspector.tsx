@@ -594,6 +594,23 @@ export function Inspector({
                     'Captions set the pace. Import an MP3 to add voice.',
                   )}
             </p>
+            <Field
+              area
+              label={tr('讲者备注', 'Speaker notes')}
+              value={step.notes ?? ''}
+              onChange={(v) =>
+                edit((_, a, s) => {
+                  if (v) s.notes = v;
+                  else delete s.notes;
+                })
+              }
+            />
+            <small className="field-hint">
+              {tr(
+                '只在讲者视图显示，不配音。备注会随导出文件保存，请勿写入机密。',
+                'Shown only in the speaker view and never narrated. Notes are saved in exported files, so leave out secrets.',
+              )}
+            </small>
             <input
               hidden
               ref={file}

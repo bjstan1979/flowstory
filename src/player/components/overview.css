@@ -7,7 +7,8 @@
     linear-gradient(155deg, #eaf3ff, #f5faff 58%, #e2f5f1);
 }
 .fs-overview button,
-.fs-home-link {
+.fs-home-link,
+.fs-outline-btn {
   cursor: pointer;
   font-family: inherit;
 }
@@ -17,7 +18,8 @@
 .ov-actions,
 .ov-actions button,
 .ov-chapters button,
-.fs-home-link {
+.fs-home-link,
+.fs-outline-btn {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -43,7 +45,8 @@
   stroke-width: 2.6;
 }
 .ov-volume,
-.fs-home-link {
+.fs-home-link,
+.fs-outline-btn {
   border: 1px solid #dce6f1;
   color: #27486c;
   background: white;
@@ -57,7 +60,8 @@
   margin-left: auto;
 }
 .ov-volume:hover,
-.fs-home-link:hover {
+.fs-home-link:hover,
+.fs-outline-btn:hover {
   background: #edf6ff;
 }
 .ov-body {

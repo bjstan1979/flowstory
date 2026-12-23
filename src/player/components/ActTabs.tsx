@@ -1,4 +1,4 @@
-import { House } from 'lucide-react';
+import { House, ListTree, Presentation } from 'lucide-react';
 import React from 'react';
 import type { ActSpec, ProjectMeta } from '../../schema/explainer';
 import { useUI, useLang } from '../../shared/i18n';
@@ -12,7 +12,10 @@ interface ActTabsProps {
   xrayMode: boolean;
   onSelectAct: (index: number) => void;
   onToggleXray: () => void;
-  onResetCamera: () => void;
+  outlineOpen: boolean;
+  onOutline: () => void;
+  onPresent: () => void;
+  menu: React.ReactNode;
 }
 
 export const ActTabs: React.FC<ActTabsProps> = ({
@@ -24,7 +27,10 @@ export const ActTabs: React.FC<ActTabsProps> = ({
   xrayMode,
   onSelectAct,
   onToggleXray,
-  onResetCamera,
+  outlineOpen,
+  onOutline,
+  onPresent,
+  menu,
 }) => {
   const t = useUI();
   const lang = useLang();
@@ -34,6 +40,15 @@ export const ActTabs: React.FC<ActTabsProps> = ({
         <button className="fs-home-link" onClick={onHome}>
           <House size={16} />
           {t.homeOverview}
+        </button>
+        <button
+          className="fs-outline-btn"
+          aria-pressed={outlineOpen}
+          title={t.outlineTitle}
+          onClick={onOutline}
+        >
+          <ListTree size={16} />
+          {t.outline}
         </button>
         <div className="fs-brand-text">
           <div className="fs-brand-title-row">
@@ -75,14 +90,6 @@ export const ActTabs: React.FC<ActTabsProps> = ({
         </button>
         <button
           type="button"
-          className="fs-chip-btn"
-          onClick={onResetCamera}
-          title={t.resetCameraTitle}
-        >
-          {t.resetCamera}
-        </button>
-        <button
-          type="button"
           className={`fs-chip-btn fs-xray-btn ${xrayMode ? 'is-active' : ''}`}
           onClick={onToggleXray}
           aria-pressed={xrayMode}
@@ -91,6 +98,16 @@ export const ActTabs: React.FC<ActTabsProps> = ({
           <span className="fs-xray-indicator" />
           {t.xray}
         </button>
+        <button
+          type="button"
+          className="fs-chip-btn fs-present-btn"
+          onClick={onPresent}
+          title={t.presentTitle}
+        >
+          <Presentation size={15} />
+          {t.present}
+        </button>
+        {menu}
       </div>
     </header>
   );

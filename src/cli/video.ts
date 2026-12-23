@@ -22,6 +22,8 @@ export interface ExportVideoOptions {
   height?: number;
   actIndex?: number;
   noAudio?: boolean;
+  /** Record the presentation view: picture and captions, without the player's controls. */
+  clean?: boolean;
   chromeBin?: string;
 }
 
@@ -307,12 +309,17 @@ export async function exportVideo(options: ExportVideoOptions): Promise<ExportVi
     browser = await chromium.launch(chromeLaunchOptions(chromeBin));
     const page = await browser.newPage({ offline: true, viewport: { width, height } });
     page.setDefaultTimeout(10000);
-    await page.goto(pathToFileURL(renderPath).href);
+    await page.goto(pathToFileURL(renderPath).href + (options.clean ? '?present=1' : ''));
     if (bundle.spec.guide) await page.locator('.walk-tabs button').nth(1).click();
     await page.locator('.fs-primary-cta').click();
     await page.locator('.fs-app:not(.is-paused) .fs-play-btn').click();
     await page.locator('.fs-app.is-paused').waitFor();
     await page.addStyleTag({ content: '* { transition:none!important; }' });
+    if (options.clean)
+      await page.addStyleTag({
+        content:
+          '.fs-present-bar, .fs-controls-left, .fs-progress-track { display:none!important; }',
+      });
     await page.evaluate(() => document.fonts.ready.then(() => true));
 
     await fs.mkdir(path.dirname(absOutput), { recursive: true });

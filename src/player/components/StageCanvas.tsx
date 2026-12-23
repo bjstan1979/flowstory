@@ -44,7 +44,8 @@ function computeCameraTarget(
   const fitScale = Math.min(
     (safeW - 22) / layoutWidth,
     (safeH - 24) / layoutHeight,
-    scene ? 1.32 : 1.05,
+    // Let a projector or a large monitor use its extra room.
+    Math.max(scene ? 1.32 : 1.05, Math.min(safeW / 1150, safeH / 640)),
   );
 
   const centerBox = (boxX: number, boxY: number, boxW: number, boxH: number, maxScale: number) => {
@@ -715,7 +716,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         <aside className="fs-diag-legend" aria-label={t.legendAria}>
           <span className="fs-diag-legend-item">
             <i className="fs-legend-line is-normal" />
-            {t.legendMain}
+            {act.relation === 'dependency' ? t.legendDepends : t.legendMain}
           </span>
           {hasFallbackEdge && (
             <span className="fs-diag-legend-item">
